@@ -17,7 +17,7 @@ async function getJSON(url, options = {}, seconds = 25) {
 /** ひらがなで打っている途中や、中点・空白の違いでも一致させる */
 export const plain = s => s.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[\s・･\-]/g, '')
 
-export const nameOf = t => (t['name:ja'] || t['name:en'] || t.name || '').split(';')[0].trim()
+export const nameOf = (t, japan = false) => (t['name:ja'] || ((japan || /[ぁ-ヿ]/.test(t.name ?? '')) && t.name) || t['name:en'] || t.name || '').split(';')[0].trim()
 
 /** 行き先を名前で探す。日本語名に強い方、だめなら広く拾う方 */
 export async function search(text, near) {
@@ -43,28 +43,35 @@ const KINDS = {
   water: ['[natural=beach][name]', '[waterway=waterfall][name]', '[natural=water][name][wikidata]', '[amenity=ferry_terminal][name]', '[leisure=marina][name]'],
   view: ['[tourism=viewpoint][name]', '[leisure~"^(park|garden|nature_reserve)$"][name][wikidata]', '[natural=peak][name][wikidata]'],
   town: ['[amenity=place_of_worship][name][wikidata]', '[amenity=marketplace][name]', '[historic][name][wikidata]', '[tourism=attraction][name][wikidata]'],
-  // 行き先の候補
-  popular: ['[tourism~"^(attraction|museum)$"][name][wikidata]', '[amenity=place_of_worship][name][wikidata]', '[amenity=marketplace][name][wikidata]', '[shop=mall][name][wikidata]', '[leisure=park][name][wikidata]'],
+  temple: ['[amenity=place_of_worship][name][wikidata]'],
+  history: ['[historic~"^(castle|palace|monument|ruins|archaeological_site|fort|city_gate|temple|building)$"][name][wikidata]'],
+  art: ['[tourism~"^(museum|gallery)$"][name]', '[tourism=artwork][name][wikidata]'],
+  market: ['[amenity=marketplace][name]', '[shop=mall][name][wikidata]'],
+  play: ['[tourism~"^(zoo|aquarium|theme_park)$"][name]', '[leisure=water_park][name]'],
+  bath: ['[amenity=public_bath][name]', '[natural=hot_spring][name]', '[shop=massage][name]'],
+  sights: ['[tourism~"^(attraction|museum)$"][name][wikidata]', '[amenity=place_of_worship][name][wikidata]', '[historic][name][wikidata]', '[amenity=marketplace][name][wikidata]'],
+  // 飲食店を除いた人気の場所。行き先の候補にも使う
+  popular: ['[tourism~"^(attraction|museum|zoo|aquarium|theme_park|viewpoint)$"][name][wikidata]', '[amenity=place_of_worship][name][wikidata]', '[amenity=marketplace][name][wikidata]', '[shop=mall][name][wikidata]', '[leisure=park][name][wikidata]'],
 }
 const groupOf = t => t.amenity === 'place_of_worship' ? 'worship' : t.amenity === 'marketplace' ? 'market' : t.shop === 'mall' ? 'mall'
-  : t.amenity === 'ferry_terminal' ? 'pier' : t.natural || t.waterway || (t.tourism === 'viewpoint' ? 'viewpoint' : t.leisure) || 'sight'
-// 歓楽街
-const SKIP = /patpong|พัฒน์พงษ์|nana plaza|soi cowboy|歌舞伎町/i
+  : t.amenity === 'ferry_terminal' ? 'pier' : t.natural || t.waterway || (t.tourism === 'viewpoint' ? 'viewpoint' : t.leisure) || (t.amenity === 'public_bath' && 'bath') || (t.shop === 'massage' && 'massage') || 'sight'
+// 歓楽街と治療院
+const SKIP = /整骨|接骨|整体|鍼灸|patpong|พัฒน์พงษ์|nana plaza|soi cowboy|歌舞伎町/i
 const NIGHT = /night|กลางคืน|ナイト|夜市/i
 
 /** 有名さの目安。多くの言語で書かれ、百科事典に載っている場所ほど高い */
 const fame = t => Object.keys(t).filter(k => k.startsWith('name:')).length + (t.wikidata ? 3 : 0) + (t.wikipedia ? 3 : 0)
 
-export function toPlaces(elements) {
+export function toPlaces(elements, famousFirst = false) {
   const seen = new Set(), groups = {}
   const all = elements.flatMap(({ tags: t, lat, lon, center }) => {
-    const name = nameOf(t ?? {})
+    const x = lon ?? center?.lon, y = lat ?? center?.lat, name = nameOf(t ?? {}, x > 122 && y > 24)
     if (!name || SKIP.test(Object.values(t).join(' ')) || /^(private|no)$/.test(t.access) || t.disused || t.abandoned) return []
     return [{
-      name, alias: [t['name:ja'], t['name:en'], t.name].join(' '), lat: lat ?? center?.lat, lon: lon ?? center?.lon, group: groupOf(t),
+      name, local: t.name || name, id: /^Q\d+$/.test(t.wikidata ?? '') ? t.wikidata : null, alias: [t['name:ja'], t['name:en'], t.name].join(' '), lat: lat ?? center?.lat, lon: lon ?? center?.lon, group: groupOf(t),
       // 毎回同じ顔ぶれにならないよう、少しだけ揺らす
       score: fame(t) + Math.random() * 4,
-      daytime: (t.amenity === 'place_of_worship' && t.religion !== 'shinto') || !!t.historic?.match(/castle|palace/) || t.leisure === 'garden',
+      daytime: (t.amenity === 'place_of_worship' && t.religion !== 'shinto') || !!t.historic?.match(/castle|palace/) || t.leisure === 'garden' || /^(museum|gallery|zoo|aquarium|theme_park)$/.test(t.tourism ?? ''),
       weekend: /weekend|ウィークエンド/i.test(`${name} ${t['name:en'] ?? ''}`),
       night: NIGHT.test(`${t.name} ${t['name:en'] ?? ''}`),
     }]
@@ -74,15 +81,77 @@ export function toPlaces(elements) {
     seen.add(p.name);
     (groups[p.group] ??= []).push(p)
   }
-  return interleave(Object.values(groups))
+  // 日本語でも英字でも読めない名前は後回し
+  const hard = p => !/[ぁ-ヿ一-鿿a-z]/i.test(p.name)
+  const list = famousFirst ? Object.values(groups).flat().sort((a, b) => b.score - a.score) : interleave(Object.values(groups))
+  return list.sort((a, b) => hard(a) - hard(b))
 }
 
+const WIKI = 'format=json&origin=*'
+/** 有名な50か所を、Wikipedia（日本語と英語）の直近30日の閲覧数で並べ直す */
+async function byViews(places) {
+  const top = [...places].sort((a, b) => b.score - a.score).filter(p => p.id).slice(0, 50)
+  if (!top.length) return places
+  const r = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&props=sitelinks&sitefilter=enwiki|jawiki&ids=${top.map(p => p.id).join('|')}&${WIKI}`)
+  const views = {}
+  await Promise.all(['ja', 'en'].map(async lang => {
+    const titles = top.map(p => r?.entities?.[p.id]?.sitelinks?.[`${lang}wiki`]?.title).filter(Boolean)
+    if (!titles.length) return
+    const url = `https://${lang}.wikipedia.org/w/api.php?action=query&prop=pageviews&pvipdays=30&titles=${encodeURIComponent(titles.join('|'))}&${WIKI}`
+    // 1回で全部は返らないので、続きを聞く
+    for (let more = {}, i = 0; more && i < 6; i++) {
+      const d = await getJSON(`${url}&${new URLSearchParams(more)}`)
+      for (const p of Object.values(d?.query?.pages ?? {})) if (p.pageviews) views[lang + p.title] = Object.values(p.pageviews).reduce((a, b) => a + b, 0)
+      more = d?.continue
+    }
+  }))
+  const count = p => ['ja', 'en'].reduce((n, l) => n + (views[l + r?.entities?.[p.id]?.sitelinks?.[`${l}wiki`]?.title] ?? 0), 0)
+  return top.map(p => ({ ...p, views: count(p) })).sort((a, b) => b.views - a.views)
+}
+
+const KIND = { worship: 'お寺・神社・教会など', market: '市場', mall: 'ショッピングモール', pier: '船着き場', viewpoint: '展望スポット', park: '公園', garden: '庭園', nature_reserve: '自然保護区', marina: 'マリーナ', beach: 'ビーチ', waterfall: '滝', water: '池・湖', peak: '山', hot_spring: '温泉', bath: '温泉・銭湯', massage: 'マッサージ' }
+/** 場所に短い説明と、あれば日本語の名前を付ける。取れなければ種類だけ */
+export async function describe(places) {
+  for (const p of places) p.about ??= KIND[p.group] ?? ''
+  const some = places.filter(p => p.id).slice(0, 20)
+  if (!some.length) return
+  const r = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&props=labels|descriptions|sitelinks&languages=ja&sitefilter=jawiki&ids=${some.map(p => p.id).join('|')}&${WIKI}`, {}, 8)
+  const title = p => r?.entities?.[p.id]?.sitelinks?.jawiki?.title
+  for (const p of some) {
+    const e = r?.entities?.[p.id], label = e?.labels?.ja?.value
+    if (label && !/[ぁ-ヿ一-鿿]/.test(p.name)) p.name = label
+    p.about = e?.descriptions?.ja?.value || p.about
+  }
+  const titles = some.map(title).filter(Boolean)
+  if (!titles.length) return
+  const d = await getJSON(`https://ja.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exlimit=20&titles=${encodeURIComponent(titles.join('|'))}&${WIKI}`, {}, 8)
+  const text = Object.fromEntries(Object.values(d?.query?.pages ?? {}).map(x => [x.title, x.extract]))
+  for (const p of some) {
+    const about = brief(text[title(p)])
+    if (about) { p.about = about; p.wiki = `https://ja.wikipedia.org/wiki/${encodeURIComponent(title(p))}` }
+  }
+}
+/** 読みがなや外国語の入ったかっこを外し、最初の1〜2文だけにする */
+export function brief(text = '') {
+  let s = text, before
+  do { before = s; s = s.replace(/[（(][^（()）]*[）)]/g, '') } while (s !== before)
+  const parts = s.replace(/\s+/g, ' ').trim().match(/[^。]+。?/g) ?? []
+  const out = parts[0] && (parts[0].length + (parts[1]?.length ?? 99) <= 90) ? parts[0] + parts[1] : parts[0] ?? ''
+  return out.length > 110 ? `${out.slice(0, 108)}…` : out
+}
+
+const BY_FAME = new Set(['popular', 'sights', 'temple', 'history', 'art'])
 const asked = new Map()
+/** 人気順だけは、場所を調べたあとに閲覧数で並べ直す。閲覧数が取れなければ有名な順のまま */
 export async function spots(theme, center, radius) {
+  const places = await nearby(theme, center, radius)
+  return theme === 'popular' ? byViews(places).catch(() => places) : places
+}
+async function nearby(theme, center, radius) {
   // 現在地の細かいゆれで聞き直さないよう、約100m単位に丸める
   const around = `(around:${Math.round(radius)},${center.lat.toFixed(3)},${center.lon.toFixed(3)})`
-  const data = `[out:json][timeout:20];(${KINDS[theme].map(k => `nwr${k}${around};`).join('')});out center tags 1500;`
-  if (asked.has(data)) return toPlaces(asked.get(data))
+  const data = `[out:json][timeout:20];(${(KINDS[theme] ?? [...KINDS.water, ...KINDS.view, ...KINDS.town]).map(k => `nwr${k}${around};`).join('')});out center tags 1500;`
+  if (asked.has(data)) return toPlaces(asked.get(data), BY_FAME.has(theme))
   let error
   for (const url of OVERPASS) {
     try {
@@ -90,7 +159,7 @@ export async function spots(theme, center, radius) {
       // 時間切れでも200で返り、remarkに理由が入る
       if (r && !(r.remark && !r.elements.length)) {
         asked.set(data, r.elements)
-        return toPlaces(r.elements)
+        return toPlaces(r.elements, BY_FAME.has(theme))
       }
     } catch (e) { error = e }
   }
@@ -106,11 +175,22 @@ function costing(mode, avoid) {
   const name = mode === 'car' ? 'auto' : 'motorcycle'
   return { costing: name, ...(avoid && { costing_options: { [name]: off } }) }
 }
-const ask = (what, body) => getJSON(`${VALHALLA}${what}?json=${encodeURIComponent(JSON.stringify(body))}`)
+// 一度に頼むと断られるので1つずつ順番に。だめなら少し待って1回だけやり直す
+let queue = Promise.resolve()
+const ask = (what, body) => {
+  const go = () => getJSON(`${VALHALLA}${what}?json=${encodeURIComponent(JSON.stringify(body))}`)
+  const mine = queue.then(() => go().catch(() => new Promise(ok => setTimeout(ok, 1500)).then(go)))
+  queue = mine.catch(() => {})
+  return mine
+}
 const at = p => ({ lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) })
+
+/** タイのバイクは高速道路を走れないので、選択にかかわらず使わない */
+export const mustAvoid = (mode, avoid, p) => avoid || (mode === 'motorcycle' && inThailand(p))
 
 /** 全地点どうしの移動時間を1回で聞く */
 export async function timeTable(points, mode, avoid) {
+  avoid = mustAvoid(mode, avoid, points[0])
   const list = points.map(at)
   const r = await ask('sources_to_targets', { sources: list, targets: list, ...costing(mode, avoid) })
   if (!r) throw new Trouble('ここからの道が見つかりませんでした。移動手段か行き先を変えてお試しください。')
@@ -122,6 +202,7 @@ export async function timeTable(points, mode, avoid) {
 
 /** 地図に引く道の線 [[lon, lat], ...] */
 export async function line(points, mode, avoid) {
+  avoid = mustAvoid(mode, avoid, points[0])
   const r = await ask('route', { locations: points.map(at), directions_type: 'none', ...costing(mode, avoid) })
   return (r?.trip.legs ?? []).flatMap(l => decode(l.shape))
 }
@@ -138,14 +219,19 @@ export function decode(s) {
   return out
 }
 
-/** Googleマップの自転車案内はタイで使えず、車の道になってしまう（おおよその枠で判定） */
-export const noBikeGuide = p => p.lat > 5.5 && p.lat < 20.6 && p.lon > 97.3 && p.lon < 105.7
+/** タイのおおよその枠。Googleマップの案内は、自転車がタイで、バイクが日本で使えない（2027-01の対応表） */
+export const inThailand = p => p.lat > 5.5 && p.lat < 20.6 && p.lon > 97.3 && p.lon < 105.7
+
+/** 写真と口コミはGoogleマップで見てもらう（件数や点数を取り込むのは有料） */
+export const reviewLink = p => `https://www.google.com/maps/search/?${new URLSearchParams({ api: 1, query: p.local ?? p.name })}`
 
 /** Googleマップで案内を始めるリンク。料金も鍵もいらない
  * shortcut: 経由地はアプリなら9つまで、アプリのないスマホのブラウザでは3つまで。観光で4つ寄る時に困る人が出たら減らす */
 export function mapsLink(to, via, mode, avoid) {
   const p = x => `${x.lat},${x.lon}`
-  if (mode === 'bicycle' && noBikeGuide(to)) mode = 'walk'
+  avoid = mustAvoid(mode, avoid, to)
+  if (mode === 'bicycle' && inThailand(to)) mode = 'walk'
+  if (mode === 'motorcycle' && !inThailand(to)) mode = 'car'
   const q = new URLSearchParams({
     api: 1, destination: p(to),
     travelmode: { car: 'driving', motorcycle: 'two-wheeler', bicycle: 'bicycling', walk: 'walking' }[mode],

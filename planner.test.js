@@ -88,3 +88,45 @@ test('片方向だけ空の移動時間は逆向きで補う', async () => {
   globalThis.fetch = async () => Response.json({ sources_to_targets: [[{ time: 0 }, { time: null }], [{ time: 60 }, { time: 0 }]] })
   try { assert.equal((await timeTable([{ lat: 13, lon: 100 }, { lat: 13.1, lon: 100 }], 'bicycle', true))[0][1], 60) } finally { globalThis.fetch = real }
 })
+
+test('いくつも作る時、同じ場所は二度使わない', async () => {
+  const { plans } = await import('./planner.js')
+  const places = Array.from({ length: 8 }, (_, i) => ({ name: `p${i}`, lat: 13.7 + i * .01, lon: 100.5 }))
+  const points = [{ lat: 13.6, lon: 100.4 }, { lat: 13.6, lon: 100.4 }, ...places]
+  const times = Object.assign(points.map((_, i) => points.map((_, j) => i === j || i + j === 1 ? 0 : 300)), { points })
+  const all = plans(places, times, { ride: false, now: new Date(2027, 0, 5, 10), budget: 3 * 3600, gap: 500 })
+  const names = all.flatMap(c => c.stops.map(x => x.place.name))
+  assert.equal(all.length, 2)
+  assert.equal(new Set(names).size, names.length)
+})
+
+test('観光名所は種類に関係なく有名な順に並ぶ', async () => {
+  const { toPlaces } = await import('./services.js')
+  const make = (name, langs, tags) => ({ lat: 13.7, lon: 100.5, tags: { name, ...tags, ...Object.fromEntries(Array.from({ length: langs }, (_, i) => [`name:x${i}`, name])) } })
+  const list = [make('Small Market', 0, { amenity: 'marketplace' }), make('Wat A', 40, { amenity: 'place_of_worship' }), make('Wat B', 20, { amenity: 'place_of_worship' })]
+  assert.deepEqual(toPlaces(list, true).map(p => p.name), ['Wat A', 'Wat B', 'Small Market'])
+})
+
+test('日本のバイクは車の案内、タイのバイクはバイクの案内で開く', async () => {
+  const { mapsLink } = await import('./services.js')
+  const mode = to => new URL(mapsLink(to, [], 'motorcycle', true)).searchParams.get('travelmode')
+  assert.equal(mode({ lat: 35.68, lon: 139.77 }), 'driving')
+  assert.equal(mode({ lat: 13.7, lon: 100.5 }), 'two-wheeler')
+})
+
+test('タイのバイクは、選択にかかわらず高速を避ける', async () => {
+  const { mapsLink } = await import('./services.js')
+  const avoids = (mode, to) => new URL(mapsLink(to, [], mode, false)).searchParams.has('avoid')
+  const bkk = { lat: 13.7, lon: 100.5 }
+  assert.equal(avoids('motorcycle', bkk), true)
+  assert.equal(avoids('car', bkk), false)
+  assert.equal(avoids('motorcycle', { lat: 35.68, lon: 139.77 }), false)
+})
+
+test('説明は、かっこの読みがなを外して短くする', async () => {
+  const { brief, nameOf } = await import('./services.js')
+  assert.equal(brief('清水寺（きよみずでら（注））は、京都市にある寺院。山号は音羽山。本尊は千手観音で、とても長い歴史がある。'), '清水寺は、京都市にある寺院。山号は音羽山。')
+  assert.equal(brief(undefined), '')
+  assert.equal(nameOf({ name: '清水寺', 'name:en': 'Kiyomizu-dera' }, true), '清水寺')
+  assert.equal(nameOf({ name: 'วัดอรุณ', 'name:en': 'Wat Arun' }), 'Wat Arun')
+})

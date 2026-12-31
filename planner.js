@@ -60,12 +60,12 @@ export function stayFor(places, legs, now, budget) {
  * places[i] は times の i+2 番目。0 が出発地、1 が行き先。
  * 戻り値 { stops: [{ place, travel, stay }], finalTravel }。作れなければ null。
  */
-export function plan(places, times, { ride, now, budget, gap }) {
+export function plan(places, times, { ride, now, budget, gap, skip = [] }) {
   const far = (order, n) => {
     const near = i => i === 0 || i === 1 ? times.points[i] : places[i - 2]
     return [0, 1, ...order].every(i => distance(near(i), places[n - 2]) >= gap)
   }
-  const nodes = places.map((_, i) => i + 2).filter(n => far([], n))
+  const nodes = places.map((_, i) => i + 2).filter(n => far([], n) && !skip.includes(places[n - 2]))
   let order = []
   if (ride) {
     // 少しずつ輪を広げ、選んだ時間をほぼ走って使い切る
@@ -88,6 +88,13 @@ export function plan(places, times, { ride, now, budget, gap }) {
   const chosen = order.map(i => places[i - 2]), legs = legsOf(order, times)
   const stay = ride ? 0 : stayFor(chosen, legs, now, budget)
   return { stops: chosen.map((place, i) => ({ place, travel: legs[i], stay })), finalTravel: legs.at(-1) }
+}
+
+/** 同じ場所を使わないコースを、作れるだけ作る */
+export function plans(places, times, options) {
+  const found = [], skip = []
+  for (let c; (c = plan(places, times, { ...options, skip })); skip.push(...c.stops.map(x => x.place))) found.push(c)
+  return found
 }
 
 /** 残りの順番は変えず、時間に収まるまで後ろから減らす */

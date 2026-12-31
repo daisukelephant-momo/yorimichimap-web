@@ -6,12 +6,10 @@ button, input { font: inherit; color: inherit; border: 0; background: none }
 button, a, label { touch-action: manipulation }
 button { cursor: pointer }
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px }
-#page { max-width: 520px; margin: auto; min-height: 100dvh; display: flex; flex-direction: column }
+html, body { height: 100%; overflow: hidden }
+#page { position: fixed; inset: 0; max-width: 520px; margin: auto; overflow: hidden; --high: calc(100dvh - env(safe-area-inset-top) - 60px) }
 html { overscroll-behavior: none }
-#map { height: 60dvh; position: sticky; top: 0; background: #e5ecec }
-[data-screen=home] #map { height: 66dvh }
-[data-screen=pick] #map { height: calc(100dvh - 210px) }
-[data-searching] #map { height: calc(env(safe-area-inset-top) + 72px) }
+#map { position: absolute !important; z-index: 0; inset: 0 0 auto; height: calc(100dvh - var(--low, 300px) + 24px); background: #e5ecec }
 [data-searching] :is(#bottom, #locate, #body > :not(:first-child)) { display: none }
 /* ホーム画面から開くと時計の裏まで地図になる。白い時計が読めるよう上だけ少し暗くする */
 #map::after { content: ""; position: absolute; inset: 0 0 auto; z-index: 3; height: env(safe-area-inset-top); background: linear-gradient(#17262b99, #17262b00); pointer-events: none }
@@ -22,10 +20,14 @@ html { overscroll-behavior: none }
 [data-screen=pick] #aim { display: block }
 .me { width: 20px; height: 20px; border-radius: 50%; background: #1f74e0; border: 3px solid #fff; box-shadow: 0 0 0 7px #1f74e033, 0 1px 5px #17262b80 }
 .maplibregl-ctrl-bottom-right { bottom: 24px }
-#body { flex: 1; position: relative; z-index: 1; margin-top: -24px; padding: 22px 20px; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -2px 14px #17262b1f; display: flex; flex-direction: column; gap: 22px }
-/* 上へ引き出せる印 */
-#body::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #c9d2d3 }
-#bottom { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center }
+#sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: var(--high); display: flex; flex-direction: column; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -2px 14px #17262b1f; transform: translateY(calc(var(--high) - var(--low, 300px))); transition: transform .24s cubic-bezier(.2, .9, .25, 1); will-change: transform }
+[data-sheet=high] #sheet { transform: none }
+#grip { flex: none; height: 26px; width: 100%; display: grid; place-items: center }
+#grip::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: #c9d2d3 }
+#body { flex: 1; min-height: 0; overflow: hidden; overscroll-behavior: contain; padding: 0 20px 190px; display: flex; flex-direction: column; gap: 22px }
+#body > * { flex: none }
+[data-sheet=high] #body { overflow-y: auto }
+#bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: #fff; padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center }
 h1 { font-size: 24px; line-height: 1.3; overflow-wrap: anywhere }
 h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .icon { width: 22px; height: 22px; fill: currentColor; flex: none }
@@ -39,6 +41,9 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .quiet .icon { width: 18px; height: 18px }
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px }
 .choice button { min-height: 44px; padding: 6px 2px; border-radius: 12px; background: var(--tile); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px }
+.choice .line { width: 28px; height: 5px; border-radius: 3px; background: var(--c) }
+.choice b { font-size: 17px; line-height: 1.1 }
+.choice.many { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr) }
 .choice .tall { min-height: 62px }
 .choice [aria-pressed=true] { background: var(--ink); color: #fff }
 .choice + .note, [role=group] + .note { margin-top: 8px }
@@ -54,7 +59,10 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px }
 .check input { width: 22px; height: 22px; accent-color: var(--go) }
 .stops { list-style: none; padding: 0 }
-.stops li { position: relative; padding: 2px 0 24px 46px }
+.about { margin-top: 4px; font-size: 13px; line-height: 1.55 }
+.links { display: flex; gap: 18px }
+.stops .quiet { min-height: 36px; font-size: 13px }
+.stops li { position: relative; padding: 2px 0 14px 46px }
 .stops li:not(.goal)::before { content: ""; position: absolute; left: 12.5px; top: 28px; bottom: 0; width: 3px; background: var(--route) }
 .stops .goal { padding-bottom: 0 }
 .mark { position: absolute; left: 0; top: 0; width: 28px; height: 28px }
@@ -65,6 +73,24 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .stack { display: flex; flex-direction: column }
 #busy { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #17262b59 }
 #busy div { padding: 26px 30px; border-radius: 20px; background: #fff; font-weight: 600; text-align: center }
-#busy i { display: block; width: 28px; height: 28px; margin: 0 auto 12px; border: 3px solid var(--tile); border-top-color: var(--route); border-radius: 50%; animation: spin .9s linear infinite }
-@keyframes spin { to { transform: rotate(1turn) } }
-@media (prefers-reduced-motion: reduce) { #busy i { animation-duration: 4s } }
+#busy svg { display: block; width: 170px; margin: 0 auto 8px; overflow: hidden }
+#busy path { fill: none }
+#busy svg > path { stroke: var(--route); stroke-width: 5; stroke-linecap: round; animation: slide 1.6s linear infinite }
+#busy use { transform-origin: 60px 76px; animation: crawl .8s ease-in-out infinite alternate }
+@keyframes slide { to { transform: translateX(-40px) } }
+@keyframes crawl { from { transform: scaleX(.93) } to { transform: scaleX(1.05) } }
+
+/* 開いた時の画面。動きだけで自然に消えるので、プログラムが止まっても残らない */
+#hello { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #fff7e8; animation: bye .45s 2.6s ease-in forwards }
+.seen #hello { display: none }
+#hello svg { position: absolute; inset: 0; width: 100%; height: 100% }
+#hello p { position: absolute; left: 0; right: 0; top: 9%; text-align: center; font: 900 60px/1.15 "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif; color: var(--ink); letter-spacing: .04em; animation: rise .8s .1s cubic-bezier(.2, .8, .2, 1) backwards }
+#hello span { display: block; margin-top: 6px; font-size: 21px; letter-spacing: .22em; text-indent: .22em; color: var(--route) }
+.road { fill: none; stroke: var(--route); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 11; opacity: .75 }
+.sun { animation: rise 1.6s cubic-bezier(.2, .8, .2, 1) backwards }
+.far { animation: rise 1.1s cubic-bezier(.2, .8, .2, 1) backwards }
+.walker { animation: walk 2.6s cubic-bezier(.3, .6, .4, 1) backwards }
+@keyframes rise { from { transform: translateY(26px); opacity: 0 } }
+@keyframes walk { from { transform: translateX(-90px) } }
+@keyframes bye { to { opacity: 0; visibility: hidden } }
+@media (prefers-reduced-motion: reduce) { #sheet { transition: none } #busy *, #hello :is(p, .sun, .far, .walker) { animation: none } #hello { animation-delay: 1.2s } }
