@@ -1,0 +1,44 @@
+/* 開いた時の画面（絵はCodexの画像生成で作成）。動きだけで自然に消えるので、プログラムが止まっても残らない */
+#hello { position: fixed; inset: 0; z-index: 10; background: #fff1d7; animation: bye .45s 3s ease-in forwards }
+.seen #hello { display: none }
+@keyframes bye { to { opacity: 0; visibility: hidden } }
+.opening { position:relative; isolation:isolate; width:100%; height:100%; overflow:hidden; background:#fff1d7 }
+.land { position:absolute; inset:0; background-image:url(landscape.webp); background-size:100% 100%; background-repeat:no-repeat }
+.land--sky { animation:sky-arrive 2.6s cubic-bezier(.18,.7,.25,1) both }
+.land--far { -webkit-mask-image:linear-gradient(transparent 36%,#000 43%,#000 59%,transparent 67%); mask-image:linear-gradient(transparent 36%,#000 43%,#000 59%,transparent 67%); animation:far-arrive 2.6s cubic-bezier(.18,.7,.25,1) both }
+.land--near { -webkit-mask-image:linear-gradient(transparent 55%,#000 66%); mask-image:linear-gradient(transparent 55%,#000 66%); animation:near-arrive 2.6s cubic-bezier(.18,.7,.25,1) both }
+.tree-window { position:absolute; inset:0; -webkit-mask-image:linear-gradient(90deg,#000,transparent 22%),linear-gradient(transparent 36%,#000 41%,#000 48%,transparent 51%); -webkit-mask-composite:source-in; mask-image:linear-gradient(90deg,#000,transparent 22%),linear-gradient(transparent 36%,#000 41%,#000 48%,transparent 51%); mask-composite:intersect }
+.land--tree { transform-origin:0 49%; animation:tree-sway 2.6s ease-in-out both }
+.atmosphere,.route { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none }
+.cloud { fill:#fff9e9; opacity:.46; animation:cloud-drift 2.6s ease-out both }
+.cloud--two { opacity:.3; animation-name:cloud-drift-two }
+.route { animation:near-arrive 2.6s cubic-bezier(.18,.7,.25,1) both }
+.route-dot { fill:var(--route); opacity:.68; transform-box:fill-box; transform-origin:center; animation:dot-arrive .32s var(--delay) ease-out both }
+.heading { font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; position:absolute; z-index:3; inset:14.7% 0 auto; margin:0; color:var(--ink); text-align:center; animation:title-arrive 1s .12s cubic-bezier(.2,.7,.2,1) both }
+.heading-main { display:block; font-size:clamp(48px,15.4vw,66px); font-weight:900; -webkit-text-stroke:.8px currentColor; line-height:1.22; letter-spacing:.055em; text-indent:.055em }
+.heading-sub { display:block; margin-top:9px; color:var(--route); font-size:clamp(17px,5.1vw,22px); font-weight:800; line-height:1.7; letter-spacing:.18em; text-indent:.18em }
+.snail-position { position:absolute; left:20%; top:67.3%; width:64.1%; aspect-ratio:1; z-index:2; animation:crawl-arrive 2.6s cubic-bezier(.25,.45,.3,1) both }
+.snail-shadow { position:absolute; left:7%; top:82.6%; width:87%; height:4%; border-radius:50%; background:#3c3924; opacity:.19; filter:blur(3px); transform:rotate(-2deg); animation:shadow-breathe 1.3s 2 ease-in-out }
+.snail { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.anatomy { transform-origin:640px 1065px; animation:body-crawl 1.3s ease-in-out 2 }
+.stalk-left { transform-origin:1070px 465px; animation:feel-left 1.3s ease-in-out 2 }
+.stalk-right { transform-origin:1140px 465px; animation:feel-right 1.3s ease-in-out 2 }
+.eye-left { transform-origin:1020px 242px; animation:blink 2.6s linear both }
+.eye-right { transform-origin:1210px 242px; animation:blink 2.565s .035s linear both }
+@keyframes sky-arrive { from { transform:scale(1.015) translateY(3px) } to { transform:none } }
+@keyframes far-arrive { from { transform:translate3d(0,14px,0); opacity:.45 } to { transform:none; opacity:1 } }
+@keyframes near-arrive { from { transform:translate3d(0,30px,0) scale(1.025); opacity:.35 } to { transform:none; opacity:1 } }
+@keyframes tree-sway { 0%,100% { transform:none } 40% { transform:rotate(-.65deg) } 73% { transform:rotate(.3deg) } }
+@keyframes cloud-drift { from { transform:translateX(-13px); opacity:.15 } to { transform:none; opacity:.46 } }
+@keyframes cloud-drift-two { from { transform:translateX(-8px); opacity:.1 } to { transform:none; opacity:.3 } }
+@keyframes title-arrive { from { transform:translateY(10px); opacity:0 } to { transform:none; opacity:1 } }
+@keyframes dot-arrive { from { opacity:0; transform:scale(.3) } to { opacity:.68; transform:scale(1) } }
+@keyframes crawl-arrive { from { transform:translate3d(-48px,6px,0); opacity:0 } 14% { opacity:1 } to { transform:none; opacity:1 } }
+@keyframes body-crawl { 0%,100% { transform:none } 40% { transform:scale(1.035,.981) } 72% { transform:scale(.992,1.008) } }
+@keyframes feel-left { 0%,100% { transform:none } 42% { transform:rotate(-3deg) } 76% { transform:rotate(1.2deg) } }
+@keyframes feel-right { 0%,100% { transform:none } 32% { transform:rotate(2.7deg) } 70% { transform:rotate(-1.5deg) } }
+@keyframes blink { 0%,62%,69%,100% { transform:scaleY(1) } 65%,67% { transform:scaleY(.1) } }
+@keyframes shadow-breathe { 0%,100% { transform:rotate(-2deg) scaleX(1); opacity:.19 } 40% { transform:rotate(-2deg) scaleX(1.035); opacity:.16 } }
+@media (prefers-reduced-motion:reduce) { .opening *, .opening *::before,.opening *::after { animation:none!important; transition:none!important } }
+@media (min-width:600px) { .opening { width:min(100%,462px); margin-inline:auto } .heading-main { font-size:66px } .heading-sub { font-size:22px } }
+@media (max-height:650px) { .heading { top:12% } .snail-position { top:auto; bottom:1.5%; width:56%; left:24% } }
