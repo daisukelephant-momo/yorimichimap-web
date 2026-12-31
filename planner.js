@@ -67,19 +67,22 @@ export function plan(places, times, { ride, now, budget, gap, skip = [] }) {
   }
   const nodes = places.map((_, i) => i + 2).filter(n => far([], n) && !skip.includes(places[n - 2]))
   let order = []
+  // まだ入っていない種類を先に選ぶ
+  const fresh = n => !order.some(i => places[i - 2].theme === places[n - 2].theme)
   if (ride) {
     // 少しずつ輪を広げ、選んだ時間をほぼ走って使い切る
     for (const share of [0.65, 0.85, 1].slice(0, MAX_RIDE_POINTS)) {
-      const options = nodes.filter(n => !order.includes(n) && far(order, n)).map(n =>
+      const all = nodes.filter(n => !order.includes(n) && far(order, n)).map(n =>
         insertions(order, n).map(o => ({ o, t: sum(legsOf(o, times)) })).reduce((x, y) => y.t < x.t ? y : x))
         .filter(x => x.t <= budget)
-      if (!options.length) break
+      if (!all.length) break
+      const mixed = all.filter(x => fresh(x.o.find(n => !order.includes(n)))), options = mixed.length ? mixed : all
       order = options.reduce((x, y) => Math.abs(y.t - share * budget) < Math.abs(x.t - share * budget) ? y : x).o
     }
   } else {
-    for (const n of nodes) {
+    for (const [n, first] of [...nodes.map(n => [n, true]), ...nodes.map(n => [n, false])]) {
       if (order.length === MAX_STOPS) break
-      if (!far(order, n)) continue
+      if (order.includes(n) || (first && !fresh(n)) || !far(order, n)) continue
       const best = insertions(order, n).reduce((x, y) => sum(legsOf(y, times)) < sum(legsOf(x, times)) ? y : x)
       if (stayFor(best.map(i => places[i - 2]), legsOf(best, times), now, budget) != null) order = best
     }

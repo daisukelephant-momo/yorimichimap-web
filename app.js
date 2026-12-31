@@ -5,6 +5,7 @@ const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自�
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
 const MODES = { car: '車', motorcycle: 'バイク', bicycle: '自転車', walk: '徒歩' }
 // 出すコースの数だけ、地図で見分けやすい色
+const MAX_FEELINGS = 3
 const COLORS = ['#cc4919', '#2563c9', '#8b3fc4']
 const TOKYO = { lat: 35.6812, lon: 139.7671 }, BANGKOK = { lat: 13.7466, lon: 100.5347 }
 const HOME = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Tokyo' ? TOKYO : BANGKOK
@@ -12,8 +13,9 @@ const $ = id => document.getElementById(id)
 const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch { return d } }
 const save = (k, v) => { try { localStorage[k] = JSON.stringify(v) } catch { /* 保存できなくても使える */ } }
 
+const { feeling: old, ...settings } = load('settings', {}) // 1つだけ選べた頃の設定も引き継ぐ
 const s = {
-  hours: 2, feeling: '', mode: 'car', ride: false, avoid: true, ...load('settings', {}),
+  hours: 2, feelings: old ? [old] : [], mode: 'car', ride: false, avoid: true, ...settings,
   dest: null, loop: false, results: [], start: null, course: null, courses: [], used: [], trip: load('trip', null), picking: false, busy: '', error: '', trouble: false,
 }
 // お試し用: ?from=緯度,経度 で出発地を決める
@@ -43,15 +45,19 @@ const main = (label, onclick, disabled = false) => el('button', { type: 'button'
 const note = (text, className = 'note') => el('p', { className }, text)
 const link = (label, className, href, onclick) => el('a', { className, href, target: '_blank', rel: 'noopener', onclick }, label)
 
-function choice(title, options, key) {
-  const id = `c-${key}`
+const saveSettings = () => save('settings', { hours: s.hours, feelings: s.feelings, mode: s.mode, ride: s.ride, avoid: s.avoid })
+/** maxを渡すと、その数まで選べる。値が空の選択肢は「何も選ばない」 */
+function choice(title, options, key, max) {
+  const id = `c-${key}`, now = s[key]
+  const on = v => !max ? now === v : v ? now.includes(v) : !now.length
+  const pick = v => !max ? v : !v ? [] : now.includes(v) ? now.filter(x => x !== v) : [...now, v]
   return el('div', { attrs: { role: 'group', 'aria-labelledby': id } }, el('h2', { id }, title),
     el('div', { className: options.length > 5 ? 'choice many' : 'choice' }, options.map(([value, label, i]) =>
       el('button', {
-        type: 'button', className: i ? 'tall' : '', attrs: { 'aria-pressed': s[key] === value, 'data-key': `${key}-${value}` },
+        type: 'button', className: i ? 'tall' : '', disabled: !!max && !!value && now.length >= max && !on(value), attrs: { 'aria-pressed': on(value), 'data-key': `${key}-${value}` },
         onclick: () => {
-          s[key] = value; s.error = ''
-          save('settings', { hours: s.hours, feeling: s.feeling, mode: s.mode, ride: s.ride, avoid: s.avoid })
+          s[key] = pick(value); s.error = ''
+          saveSettings()
           draw()
         },
       }, i && icon(i), label))))
@@ -179,7 +185,7 @@ const find = (more = false) => run('コースを3つ考えています', async (
     throw new Trouble(`${MODES[s.mode]}では遠すぎます（直線で約${Math.round(distance(o, dest) / 1000)}km）。車かバイクにするか、近い行き先を選んでください。`)
   const { mode, avoid } = s, ride = onlyRide(), detour = s.hours * 3600, now = new Date()
   const center = { lat: (o.lat + dest.lat) / 2, lon: (o.lon + dest.lon) / 2 }
-  const places = await spots(s.feeling || 'all', center, radius(detour, mode, ride))
+  const places = await spots(s.feelings, center, radius(detour, mode, ride))
   const make = async used => {
     // 経路のサービスは1回10地点までなので、候補を8か所ずつ3組に分ける
     let pool = places.filter(p => !used.includes(p.local))
@@ -237,7 +243,7 @@ async function loadPopular() {
   if (loading) return
   loading = true
   try {
-    popular = (await spots('popular', near, 10000)).slice(0, 60).map(({ name, alias, lat, lon }) => ({ name, alias, lat, lon }))
+    popular = (await spots(['popular'], near, 10000)).slice(0, 60).map(({ name, alias, lat, lon }) => ({ name, alias, lat, lon }))
     save('popular', { at: Date.now(), near, places: popular })
   } catch { /* 候補が出ないだけで、検索はできる */ }
   loading = false
@@ -318,14 +324,14 @@ function home() {
   const motor = s.mode === 'car' || s.mode === 'motorcycle'
   const body = [top,
     choice('寄り道の時間', [[1, '1時間'], [2, '2時間'], [3, '3時間'], [5, '半日']], 'hours'),
-    el('div', {}, choice('どんな感じ？', [['', 'おまかせ', 'shuffle'], ...Object.entries(THEMES).map(([k, v]) => [k, v, k])], 'feeling'), ABOUT[s.feeling] && note(ABOUT[s.feeling])),
+    el('div', {}, choice(`どんな感じ？（${MAX_FEELINGS}つまで）`, [['', 'おまかせ', 'shuffle'], ...Object.entries(THEMES).map(([k, v]) => [k, v, k])], 'feelings', MAX_FEELINGS), s.feelings.filter(f => ABOUT[f]).map(f => note(`${THEMES[f]}：${ABOUT[f]}`))),
     choice('移動手段', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode'),
     s.mode !== 'walk' && el('div', {}, choice('楽しみ方', [[false, '降りて観光', 'camera'], [true, '走るだけ', 'road']], 'ride'),
       note(s.ride ? '止まらずに、選んだ時間いっぱい遠回りします' : '着いた場所で、20分から1時間ずつ過ごします')),
-    motor && (mustAvoid(s.mode, false, nearby()) ? note('タイではバイクは高速道路を走れないので、使わない道にします。') : el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: s.avoid, onchange: e => { s.avoid = e.target.checked; save('settings', { hours: s.hours, feeling: s.feeling, mode: s.mode, ride: s.ride, avoid: s.avoid }) } }), '高速・有料道路をなるべく使わない')),
+    motor && (mustAvoid(s.mode, false, nearby()) ? note('タイではバイクは高速道路を走れないので、使わない道にします。') : el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: s.avoid, onchange: e => { s.avoid = e.target.checked; saveSettings() } }), '高速・有料道路をなるべく使わない')),
     s.mode === 'motorcycle' && note('原付や125cc以下では通れない道を含むことがあります。標識を確認してください。'),
     note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')]
-  const hint = s.error ? note(s.error, 'note bad') : !ready ? note('先に行き先を選んでください') : quiet(`${s.hours === 5 ? '半日' : `${s.hours}時間`} ・ ${THEMES[s.feeling] ?? 'おまかせ'} ・ ${MODES[s.mode]}${onlyRide() ? 'で走るだけ' : ''}`, () => sheet(true))
+  const hint = s.error ? note(s.error, 'note bad') : !ready ? note('先に行き先を選んでください') : quiet(`${s.hours === 5 ? '半日' : `${s.hours}時間`} ・ ${THEMES[s.feelings[0]] ?? 'おまかせ'}${s.feelings.length > 1 ? `ほか${s.feelings.length - 1}つ` : ''} ・ ${MODES[s.mode]}${onlyRide() ? 'で走るだけ' : ''}`, () => sheet(true))
   pins(ready && !s.loop ? [{ ...s.dest, kind: 'goal' }] : [])
   return { body, bottom: [hint, s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; showMe(p); s.error = ''; s.trouble = false; draw() }))), main('寄り道を探す', () => find(), !ready)], peek: ready ? 2 : 1 }
 }

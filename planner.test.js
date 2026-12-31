@@ -130,3 +130,27 @@ test('説明は、かっこの読みがなを外して短くする', async () =>
   assert.equal(nameOf({ name: '清水寺', 'name:en': 'Kiyomizu-dera' }, true), '清水寺')
   assert.equal(nameOf({ name: 'วัดอรุณ', 'name:en': 'Wat Arun' }), 'Wat Arun')
 })
+
+test('選んだ種類は1つのコースに混ざる', () => {
+  const names = ['temple', 'temple', 'temple', 'temple', 'art', 'market']
+  const places = names.map((theme, i) => ({ name: `${i}`, theme, lat: 13 + i / 100, lon: 100 }))
+  const points = [{ lat: 13.2, lon: 100.2 }, { lat: 13.2, lon: 100.3 }, ...places]
+  const times = Object.assign(points.map((_, i) => points.map((_, j) => i === j ? 0 : 600)), { points })
+  for (const ride of [false, true]) {
+    const c = plan(places, times, { ride, now: new Date(2027, 0, 5, 10), budget: 4 * 3600, gap: 100 })
+    assert.equal(new Set(c.stops.map(x => x.place.theme)).size, 3)
+  }
+})
+
+test('種類ごとの結果は1回で聞き、同じ場所を重ねずかわるがわる並べる', async () => {
+  const { spots } = await import('./services.js'), real = globalThis.fetch
+  const at = (name, i) => ({ type: 'node', lat: 13 + i / 100, lon: 100, tags: { name, tourism: 'museum' } }), end = { type: 'count', tags: { total: '2' } }
+  let calls = 0
+  globalThis.fetch = async () => (calls++, { ok: true, json: async () => ({ elements: [at('A', 1), at('B', 2), end, end, at('A', 1), at('C', 3), end] }) })
+  try {
+    const got = await spots(['history', 'bath', 'art'], { lat: 13, lon: 100 }, 1000)
+    assert.equal(calls, 1)
+    assert.deepEqual(got.map(p => p.name).sort(), ['A', 'B', 'C'])
+    assert.equal(got.find(p => p.name === 'C').theme, 'art')
+  } finally { globalThis.fetch = real }
+})

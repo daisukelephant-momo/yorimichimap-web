@@ -142,24 +142,33 @@ export function brief(text = '') {
 
 const BY_FAME = new Set(['popular', 'sights', 'temple', 'history', 'art'])
 const asked = new Map()
-/** 人気順だけは、場所を調べたあとに閲覧数で並べ直す。閲覧数が取れなければ有名な順のまま */
-export async function spots(theme, center, radius) {
-  const places = await nearby(theme, center, radius)
-  return theme === 'popular' ? byViews(places).catch(() => places) : places
+/** 選んだ種類ごとに調べ、かわるがわる並べる。人気順だけは閲覧数で並べ直し、取れなければ有名な順のまま */
+export async function spots(themes, center, radius) {
+  if (!themes.length) themes = ['all']
+  const found = await nearby(themes, center, radius), seen = new Set()
+  const lists = await Promise.all(themes.map(async (theme, i) => {
+    const places = toPlaces(found[i], BY_FAME.has(theme))
+    return (theme === 'popular' ? await byViews(places).catch(() => places) : places).map(p => ({ ...p, theme }))
+  }))
+  return interleave(lists).filter(p => !seen.has(p.local) && seen.add(p.local))
 }
-async function nearby(theme, center, radius) {
+/** 種類ごとの結果。無料サービスに頼む回数を増やさないよう1回で聞き、間に入れた件数（count）で区切る */
+async function nearby(themes, center, radius) {
   // 現在地の細かいゆれで聞き直さないよう、約100m単位に丸める
   const around = `(around:${Math.round(radius)},${center.lat.toFixed(3)},${center.lon.toFixed(3)})`
-  const data = `[out:json][timeout:20];(${(KINDS[theme] ?? [...KINDS.water, ...KINDS.view, ...KINDS.town]).map(k => `nwr${k}${around};`).join('')});out center tags 1500;`
-  if (asked.has(data)) return toPlaces(asked.get(data), BY_FAME.has(theme))
+  const data = `[out:json][timeout:20];${themes.map(theme => `(${(KINDS[theme] ?? [...KINDS.water, ...KINDS.view, ...KINDS.town]).map(k => `nwr${k}${around};`).join('')});out center tags 1500;out count;`).join('')}`
+  if (asked.has(data)) return asked.get(data)
   let error
   for (const url of OVERPASS) {
     try {
       const r = await getJSON(url, { method: 'POST', body: new URLSearchParams({ data }) })
       // 時間切れでも200で返り、remarkに理由が入る
-      if (r && !(r.remark && !r.elements.length)) {
-        asked.set(data, r.elements)
-        return toPlaces(r.elements, BY_FAME.has(theme))
+      if (r && !(r.remark && !r.elements.some(e => e.type !== 'count'))) {
+        const lists = themes.map(() => [])
+        let i = 0
+        for (const e of r.elements) e.type === 'count' ? i++ : lists[i].push(e)
+        asked.set(data, lists)
+        return lists
       }
     } catch (e) { error = e }
   }
