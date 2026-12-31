@@ -150,7 +150,8 @@ export async function spots(themes, center, radius) {
     const places = toPlaces(found[i], BY_FAME.has(theme))
     return (theme === 'popular' ? await byViews(places).catch(() => places) : places).map(p => ({ ...p, theme }))
   }))
-  return interleave(lists).filter(p => !seen.has(p.local) && seen.add(p.local))
+  // 名前違いの二重登録もあるので、百科事典の番号でも見分ける
+  return interleave(lists).filter(p => ![p.local, p.id].some(k => k && seen.has(k)) && seen.add(p.local).add(p.id))
 }
 /** 種類ごとの結果。無料サービスに頼む回数を増やさないよう1回で聞き、間に入れた件数（count）で区切る */
 async function nearby(themes, center, radius) {

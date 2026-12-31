@@ -144,9 +144,9 @@ test('選んだ種類は1つのコースに混ざる', () => {
 
 test('種類ごとの結果は1回で聞き、同じ場所を重ねずかわるがわる並べる', async () => {
   const { spots } = await import('./services.js'), real = globalThis.fetch
-  const at = (name, i) => ({ type: 'node', lat: 13 + i / 100, lon: 100, tags: { name, tourism: 'museum' } }), end = { type: 'count', tags: { total: '2' } }
+  const at = (name, i, more) => ({ type: 'node', lat: 13 + i / 100, lon: 100, tags: { name, tourism: 'museum', ...more } }), same = { wikidata: 'Q1' }, end = { type: 'count', tags: { total: '2' } }
   let calls = 0
-  globalThis.fetch = async () => (calls++, { ok: true, json: async () => ({ elements: [at('A', 1), at('B', 2), end, end, at('A', 1), at('C', 3), end] }) })
+  globalThis.fetch = async () => (calls++, { ok: true, json: async () => ({ elements: [at('A', 1), at('B', 2, same), end, end, at('A', 1), at('B2', 2, same), at('C', 3), end] }) })
   try {
     const got = await spots(['history', 'bath', 'art'], { lat: 13, lon: 100 }, 1000)
     assert.equal(calls, 1)
