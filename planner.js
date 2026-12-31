@@ -22,14 +22,37 @@ export const radius = (detour, mode, ride) =>
 export const estimate = (a, b, mode) => distance(a, b) * 1.4 / (SPEED[mode] / 3.6)
 
 /** 道を調べる前に、時間に合いそうな候補を8か所まで絞る（経路の無料サービスは1回10地点まで） */
-export function shortlist(places, from, to, { mode, ride, detour, count = 8 }) {
+export function shortlist(places, from, to, { mode, ride, detour, count = 8, reach = ride ? 1 : 0.4 }) {
   const direct = estimate(from, to, mode)
   const share = p => (estimate(from, p, mode) + estimate(p, to, mode) - direct) / detour
-  const fit = places.filter(p => share(p) <= (ride ? 1 : 0.4))
+  const fit = places.filter(p => share(p) <= reach)
   if (!ride) return fit.slice(0, count)
   // 走るだけは、有名な場所の中から遠いところと近いところを混ぜる
   const far = fit.slice(0, 60).filter(p => share(p) >= 0.35).slice(0, count - 2)
   return [...far, ...fit.filter(p => !far.includes(p))].slice(0, count)
+}
+
+/** 手書きの線 [[lon, lat], ...] が輪になっているか。始まりと終わりが離れていれば、ただの線とみなす */
+export function areaOf(points) {
+  const lons = points.map(p => p[0]), lats = points.map(p => p[1])
+  const low = { lon: Math.min(...lons), lat: Math.min(...lats) }, high = { lon: Math.max(...lons), lat: Math.max(...lats) }
+  const at = i => ({ lon: points.at(i)[0], lat: points.at(i)[1] })
+  const size = distance(low, high), closed = distance(at(0), at(-1)) < size * .5
+  const margin = closed ? 0 : Math.max(300, size * .08)
+  return { points, closed, margin, center: { lat: (low.lat + high.lat) / 2, lon: (low.lon + high.lon) / 2 }, radius: size / 2 + margin }
+}
+/** 輪なら中、線なら線の近く */
+export function inArea({ lat, lon }, { points, closed, margin }) {
+  if (closed) return points.reduce((inside, [x, y], i) => {
+    const [px, py] = points.at(i - 1)
+    return (y > lat) !== (py > lat) && lon < (px - x) * (lat - y) / (py - y) + x ? !inside : inside
+  }, false)
+  const kx = 111320 * Math.cos(lat * Math.PI / 180), xy = points.map(([x, y]) => [(x - lon) * kx, (y - lat) * 111320])
+  return xy.slice(1).some(([bx, by], i) => {
+    const [ax, ay] = xy[i], dx = bx - ax, dy = by - ay
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
+    return Math.hypot(ax + t * dx, ay + t * dy) <= margin
+  })
 }
 
 const legsOf = (order, times) => {

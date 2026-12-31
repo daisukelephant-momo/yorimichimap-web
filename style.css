@@ -10,10 +10,14 @@ html, body { height: 100%; overflow: hidden }
 #page { position: fixed; inset: 0; max-width: 520px; margin: auto; overflow: hidden; --high: calc(100dvh - env(safe-area-inset-top) - 60px) }
 html { overscroll-behavior: none }
 #map { position: absolute !important; z-index: 0; inset: 0 0 auto; height: calc(100dvh - var(--low, 300px) + 24px); background: #e5ecec }
-[data-searching] :is(#bottom, #locate, #body > :not(:first-child)) { display: none }
+[data-searching] :is(#bottom, #locate, #draw, #body > :not(:first-child)) { display: none }
 /* ホーム画面から開くと時計の裏まで地図になる。白い時計が読めるよう上だけ少し暗くする */
 #map::after { content: ""; position: absolute; inset: 0 0 auto; z-index: 3; height: env(safe-area-inset-top); background: linear-gradient(#17262b99, #17262b00); pointer-events: none }
 #locate { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 12px); width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px #17262b40 }
+#draw { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 68px); min-height: 46px; padding: 0 16px 0 13px; display: none; align-items: center; gap: 7px; border-radius: 23px; background: #fff; color: var(--go); font-size: 14px; font-weight: 600; box-shadow: 0 2px 8px #17262b40 }
+[data-screen=home] #draw { display: flex }
+#pad { position: absolute; z-index: 2; inset: 0; touch-action: none; cursor: crosshair; display: none }
+[data-screen=draw] #pad { display: block }
 #aim { position: absolute; z-index: 3; left: 50%; top: 50%; width: 40px; height: 56px; transform: translate(-50%, -100%); pointer-events: none; display: none }
 #aim .pin { width: 40px; height: 40px }
 #aim::after { content: ""; position: absolute; left: 18.5px; top: 40px; bottom: 0; width: 3px; background: var(--ink) }

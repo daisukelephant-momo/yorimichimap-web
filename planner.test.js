@@ -154,3 +154,14 @@ test('種類ごとの結果は1回で聞き、同じ場所を重ねずかわる�
     assert.equal(got.find(p => p.name === 'C').theme, 'art')
   } finally { globalThis.fetch = real }
 })
+
+test('囲んだら中だけ、線なら近くだけを選ぶ', async () => {
+  const { areaOf, inArea } = await import('./planner.js'), p = (lon, lat) => ({ lon, lat })
+  // へこみのあるコの字。少し開いていても輪とみなす
+  const ring = areaOf([[100, 13], [100.1, 13], [100.1, 13.1], [100.07, 13.1], [100.07, 13.03], [100.03, 13.03], [100.03, 13.1], [100, 13.1], [100, 13.01]])
+  assert.ok(ring.closed && inArea(p(100.05, 13.01), ring) && inArea(p(100.01, 13.08), ring))
+  assert.ok(!inArea(p(100.05, 13.08), ring) && !inArea(p(100.2, 13.05), ring))
+  assert.ok(distance(ring.center, p(100, 13)) <= ring.radius + 1)
+  const line = areaOf([[100, 13], [100.05, 13], [100.1, 13]])
+  assert.ok(!line.closed && inArea(p(100.07, 13.003), line) && !inArea(p(100.07, 13.02), line))
+})
