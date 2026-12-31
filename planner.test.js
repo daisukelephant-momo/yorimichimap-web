@@ -73,3 +73,18 @@ test('候補はひらがなの途中入力や中点の違いでも一致する',
   assert.ok(plain('ワット･アルン').includes(plain('わっとある')))
   assert.ok(plain('Wat Pho').includes(plain('wat ph')))
 })
+
+test('Googleマップへは全部の寄り道を渡し、タイの自転車は徒歩の案内にする', async () => {
+  const { mapsLink } = await import('./services.js')
+  const link = (to, mode) => new URL(mapsLink(to, [{ lat: 1, lon: 2 }, { lat: 3, lon: 4 }], mode, true)).searchParams
+  const bkk = { lat: 13.7, lon: 100.6 }
+  assert.equal(link(bkk, 'bicycle').get('waypoints'), '1,2|3,4')
+  assert.equal(link(bkk, 'bicycle').get('travelmode'), 'walking')
+  assert.equal(link({ lat: 36.5, lon: 136.6 }, 'bicycle').get('travelmode'), 'bicycling')
+})
+
+test('片方向だけ空の移動時間は逆向きで補う', async () => {
+  const { timeTable } = await import('./services.js'), real = globalThis.fetch
+  globalThis.fetch = async () => Response.json({ sources_to_targets: [[{ time: 0 }, { time: null }], [{ time: 60 }, { time: 0 }]] })
+  try { assert.equal((await timeTable([{ lat: 13, lon: 100 }, { lat: 13.1, lon: 100 }], 'bicycle', true))[0][1], 60) } finally { globalThis.fetch = real }
+})

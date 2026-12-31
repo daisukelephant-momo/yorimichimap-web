@@ -1,11 +1,11 @@
-:root { --ink: #17262b; --slate: #5a6b70; --tile: #f0f3f3; --route: #cc4919; color-scheme: light }
+:root { --ink: #17262b; --slate: #5a6b70; --tile: #f0f3f3; --route: #cc4919; --go: #0d7466; color-scheme: light }
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
 body { font: 16px/1.5 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--ink); background: #fff; -webkit-tap-highlight-color: transparent }
 button, input { font: inherit; color: inherit; border: 0; background: none }
 button, a, label { touch-action: manipulation }
 button { cursor: pointer }
-:focus-visible { outline: 3px solid var(--route); outline-offset: 2px }
+:focus-visible { outline: 3px solid var(--go); outline-offset: 2px }
 #page { max-width: 520px; margin: auto; min-height: 100dvh; display: flex; flex-direction: column }
 html { overscroll-behavior: none }
 #map { height: 60dvh; position: sticky; top: 0; background: #e5ecec }
@@ -27,15 +27,14 @@ html { overscroll-behavior: none }
 #body::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #c9d2d3 }
 #bottom { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center }
 h1 { font-size: 24px; line-height: 1.3; overflow-wrap: anywhere }
-h1.big { font-size: 32px }
 h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .icon { width: 22px; height: 22px; fill: currentColor; flex: none }
 .note { font-size: 13px; color: var(--slate) }
 .bad { color: var(--route) }
-.main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 16px; background: var(--route); color: #fff; font-weight: 600; font-size: 17px; text-decoration: none }
+.main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 16px; background: var(--go); color: #fff; font-weight: 600; font-size: 17px; text-decoration: none }
 .main:disabled { background: var(--tile); color: var(--slate); cursor: default }
 .main:active, .quiet:active { opacity: .75 }
-.quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; color: var(--route); font-size: 15px; font-weight: 600; text-decoration: none; align-self: flex-start; white-space: nowrap }
+.quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; color: var(--go); font-size: 15px; font-weight: 600; text-decoration: none; align-self: flex-start; white-space: nowrap }
 #bottom .quiet { align-self: center }
 .quiet .icon { width: 18px; height: 18px }
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px }
@@ -53,7 +52,7 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .result { display: block; width: 100%; min-height: 52px; padding: 8px 0; text-align: left; border-top: 1px solid var(--tile) }
 .result small, .stops small { display: block; font-size: 13px; color: var(--slate) }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px }
-.check input { width: 22px; height: 22px; accent-color: var(--route) }
+.check input { width: 22px; height: 22px; accent-color: var(--go) }
 .stops { list-style: none; padding: 0 }
 .stops li { position: relative; padding: 2px 0 24px 46px }
 .stops li:not(.goal)::before { content: ""; position: absolute; left: 12.5px; top: 28px; bottom: 0; width: 3px; background: var(--route) }
@@ -63,8 +62,6 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .goal .mark, .pin.goal { background: var(--route) }
 .mark .icon, .pin .icon { width: 15px; height: 15px }
 .pin { width: 34px; height: 34px; border: 3px solid #fff; box-shadow: 0 2px 6px #17262b59 }
-.leave { font-size: 22px; font-weight: 700; color: var(--route) }
-.later { font-weight: 600; margin-top: 6px }
 .stack { display: flex; flex-direction: column }
 #busy { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #17262b59 }
 #busy div { padding: 26px 30px; border-radius: 20px; background: #fff; font-weight: 600; text-align: center }

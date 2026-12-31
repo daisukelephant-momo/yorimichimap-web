@@ -77,15 +77,21 @@ export function toPlaces(elements) {
   return interleave(Object.values(groups))
 }
 
+const asked = new Map()
 export async function spots(theme, center, radius) {
-  const around = `(around:${Math.round(radius)},${center.lat},${center.lon})`
+  // 現在地の細かいゆれで聞き直さないよう、約100m単位に丸める
+  const around = `(around:${Math.round(radius)},${center.lat.toFixed(3)},${center.lon.toFixed(3)})`
   const data = `[out:json][timeout:20];(${KINDS[theme].map(k => `nwr${k}${around};`).join('')});out center tags 1500;`
+  if (asked.has(data)) return toPlaces(asked.get(data))
   let error
   for (const url of OVERPASS) {
     try {
       const r = await getJSON(url, { method: 'POST', body: new URLSearchParams({ data }) })
       // 時間切れでも200で返り、remarkに理由が入る
-      if (r && !(r.remark && !r.elements.length)) return toPlaces(r.elements)
+      if (r && !(r.remark && !r.elements.length)) {
+        asked.set(data, r.elements)
+        return toPlaces(r.elements)
+      }
     } catch (e) { error = e }
   }
   throw error ?? new Trouble('場所を調べられませんでした。少し待ってから、もう一度お試しください。')
@@ -108,7 +114,9 @@ export async function timeTable(points, mode, avoid) {
   const list = points.map(at)
   const r = await ask('sources_to_targets', { sources: list, targets: list, ...costing(mode, avoid) })
   if (!r) throw new Trouble('ここからの道が見つかりませんでした。移動手段か行き先を変えてお試しください。')
-  const times = r.sources_to_targets.map((row, i) => row.map((c, j) => distance(points[i], points[j]) < 50 ? 0 : c.time ?? Infinity))
+  const m = r.sources_to_targets
+  // つながっているのに片方向だけ空で返ることがあるので、逆向きの時間で補う
+  const times = m.map((row, i) => row.map((c, j) => distance(points[i], points[j]) < 50 ? 0 : c.time ?? m[j][i].time ?? Infinity))
   return Object.assign(times, { points })
 }
 
@@ -130,9 +138,14 @@ export function decode(s) {
   return out
 }
 
-/** Googleマップで案内を始めるリンク。料金も鍵もいらない */
+/** Googleマップの自転車案内はタイで使えず、車の道になってしまう（おおよその枠で判定） */
+export const noBikeGuide = p => p.lat > 5.5 && p.lat < 20.6 && p.lon > 97.3 && p.lon < 105.7
+
+/** Googleマップで案内を始めるリンク。料金も鍵もいらない
+ * shortcut: 経由地はアプリなら9つまで、アプリのないスマホのブラウザでは3つまで。観光で4つ寄る時に困る人が出たら減らす */
 export function mapsLink(to, via, mode, avoid) {
   const p = x => `${x.lat},${x.lon}`
+  if (mode === 'bicycle' && noBikeGuide(to)) mode = 'walk'
   const q = new URLSearchParams({
     api: 1, destination: p(to),
     travelmode: { car: 'driving', motorcycle: 'two-wheeler', bicycle: 'bicycling', walk: 'walking' }[mode],
