@@ -14,6 +14,9 @@ async function getJSON(url, options = {}, seconds = 25) {
   throw new Trouble('地図の無料サービスが混み合っています。少し待ってから、もう一度お試しください。')
 }
 
+/** ひらがなで打っている途中や、中点・空白の違いでも一致させる */
+export const plain = s => s.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[\s・･\-]/g, '')
+
 export const nameOf = t => (t['name:ja'] || t['name:en'] || t.name || '').split(';')[0].trim()
 
 /** 行き先を名前で探す。日本語名に強い方、だめなら広く拾う方 */
@@ -23,7 +26,12 @@ export async function search(text, near) {
   const box = near ? `&viewbox=${near.lon - 1},${near.lat + 1},${near.lon + 1},${near.lat - 1}` : ''
   const a = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ja,en&q=${encodeURIComponent(text)}${box}`)
   if (a?.length) return a.map(x => ({ name: x.name || x.display_name.split(',')[0], address: x.display_name, lat: +x.lat, lon: +x.lon }))
-  const b = await getJSON(`https://photon.komoot.io/api/?limit=6&q=${encodeURIComponent(text)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ''}`)
+  return suggest(text, near)
+}
+
+/** 途中まで打った文字でも探せる方。日本の外では、読めるように英語の名前で受け取る */
+export async function suggest(text, near) {
+  const b = await getJSON(`https://photon.komoot.io/api/?limit=6&q=${encodeURIComponent(text)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ''}${near?.lon < 122 ? '&lang=en' : ''}`)
   return (b?.features ?? []).map(({ properties: p, geometry: g }) => ({
     name: p.name || p.street || text, address: [p.district, p.city, p.state, p.country].filter(Boolean).join('、'),
     lat: g.coordinates[1], lon: g.coordinates[0],
@@ -35,8 +43,10 @@ const KINDS = {
   water: ['[natural=beach][name]', '[waterway=waterfall][name]', '[natural=water][name][wikidata]', '[amenity=ferry_terminal][name]', '[leisure=marina][name]'],
   view: ['[tourism=viewpoint][name]', '[leisure~"^(park|garden|nature_reserve)$"][name][wikidata]', '[natural=peak][name][wikidata]'],
   town: ['[amenity=place_of_worship][name][wikidata]', '[amenity=marketplace][name]', '[historic][name][wikidata]', '[tourism=attraction][name][wikidata]'],
+  // 行き先の候補
+  popular: ['[tourism~"^(attraction|museum)$"][name][wikidata]', '[amenity=place_of_worship][name][wikidata]', '[amenity=marketplace][name][wikidata]', '[shop=mall][name][wikidata]', '[leisure=park][name][wikidata]'],
 }
-const groupOf = t => t.amenity === 'place_of_worship' ? 'worship' : t.amenity === 'marketplace' ? 'market'
+const groupOf = t => t.amenity === 'place_of_worship' ? 'worship' : t.amenity === 'marketplace' ? 'market' : t.shop === 'mall' ? 'mall'
   : t.amenity === 'ferry_terminal' ? 'pier' : t.natural || t.waterway || (t.tourism === 'viewpoint' ? 'viewpoint' : t.leisure) || 'sight'
 // 歓楽街
 const SKIP = /patpong|พัฒน์พงษ์|nana plaza|soi cowboy|歌舞伎町/i
@@ -51,7 +61,7 @@ export function toPlaces(elements) {
     const name = nameOf(t ?? {})
     if (!name || SKIP.test(Object.values(t).join(' ')) || /^(private|no)$/.test(t.access) || t.disused || t.abandoned) return []
     return [{
-      name, lat: lat ?? center?.lat, lon: lon ?? center?.lon, group: groupOf(t),
+      name, alias: [t['name:ja'], t['name:en'], t.name].join(' '), lat: lat ?? center?.lat, lon: lon ?? center?.lon, group: groupOf(t),
       // 毎回同じ顔ぶれにならないよう、少しだけ揺らす
       score: fame(t) + Math.random() * 4,
       daytime: (t.amenity === 'place_of_worship' && t.religion !== 'shinto') || !!t.historic?.match(/castle|palace/) || t.leisure === 'garden',

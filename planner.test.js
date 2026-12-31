@@ -67,3 +67,9 @@ test('候補は8か所まで。観光は遠すぎる所を外し、走るだけ�
   assert.equal(pick(true).length, 8)
   assert.ok(pick(true).includes(far))
 })
+
+test('候補はひらがなの途中入力や中点の違いでも一致する', async () => {
+  const { plain } = await import('./services.js')
+  assert.ok(plain('ワット･アルン').includes(plain('わっとある')))
+  assert.ok(plain('Wat Pho').includes(plain('wat ph')))
+})

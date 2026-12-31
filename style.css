@@ -7,10 +7,24 @@ button, a, label { touch-action: manipulation }
 button { cursor: pointer }
 :focus-visible { outline: 3px solid var(--route); outline-offset: 2px }
 #page { max-width: 520px; margin: auto; min-height: 100dvh; display: flex; flex-direction: column }
-#map { height: 42dvh; position: sticky; top: 0; background: #e5ecec }
-[data-screen=home] #map { height: 30dvh }
+html { overscroll-behavior: none }
+#map { height: 60dvh; position: sticky; top: 0; background: #e5ecec }
+[data-screen=home] #map { height: 66dvh }
+[data-screen=pick] #map { height: calc(100dvh - 210px) }
+[data-searching] #map { height: calc(env(safe-area-inset-top) + 72px) }
+[data-searching] :is(#bottom, #locate, #body > :not(:first-child)) { display: none }
+/* ホーム画面から開くと時計の裏まで地図になる。白い時計が読めるよう上だけ少し暗くする */
+#map::after { content: ""; position: absolute; inset: 0 0 auto; z-index: 3; height: env(safe-area-inset-top); background: linear-gradient(#17262b99, #17262b00); pointer-events: none }
+#locate { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 12px); width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px #17262b40 }
+#aim { position: absolute; z-index: 3; left: 50%; top: 50%; width: 40px; height: 56px; transform: translate(-50%, -100%); pointer-events: none; display: none }
+#aim .pin { width: 40px; height: 40px }
+#aim::after { content: ""; position: absolute; left: 18.5px; top: 40px; bottom: 0; width: 3px; background: var(--ink) }
+[data-screen=pick] #aim { display: block }
+.me { width: 20px; height: 20px; border-radius: 50%; background: #1f74e0; border: 3px solid #fff; box-shadow: 0 0 0 7px #1f74e033, 0 1px 5px #17262b80 }
 .maplibregl-ctrl-bottom-right { bottom: 24px }
 #body { flex: 1; position: relative; z-index: 1; margin-top: -24px; padding: 22px 20px; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -2px 14px #17262b1f; display: flex; flex-direction: column; gap: 22px }
+/* 上へ引き出せる印 */
+#body::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #c9d2d3 }
 #bottom { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: 10px 20px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center }
 h1 { font-size: 24px; line-height: 1.3; overflow-wrap: anywhere }
 h1.big { font-size: 32px }
@@ -29,10 +43,6 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .choice .tall { min-height: 62px }
 .choice [aria-pressed=true] { background: var(--ink); color: #fff }
 .choice + .note, [role=group] + .note { margin-top: 8px }
-.wander { margin-top: 10px }
-.wander svg { display: block; width: 100%; height: 44px }
-.wander path { fill: none; stroke: var(--route); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round }
-.wander circle { fill: var(--ink) }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 .row .quiet { align-self: center }
 .search { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 14px; background: var(--tile) }
