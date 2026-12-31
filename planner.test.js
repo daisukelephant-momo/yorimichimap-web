@@ -1,0 +1,69 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { plan, refit, stayFor, radius, interleave, distance, shortlist } from './planner.js'
+
+const o = { lat: 13.75, lon: 100.53 }
+const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
+const day = h => new Date(2027, 0, 10, h)
+// 1kmを2分で走る表
+const table = (places, dest = o) => {
+  const points = [o, dest, ...places]
+  return Object.assign(points.map(a => points.map(b => distance(a, b) / 1000 * 120)), { points })
+}
+const around = [at(.03, 0), at(0, .03), at(-.03, 0), at(0, -.03), at(.06, 0), at(.12, 0), at(0, .1)]
+const total = c => c.finalTravel + c.stops.reduce((s, x) => s + x.travel + x.stay, 0)
+const run = (places, extra) => plan(places, table(places), { ride: false, now: day(10), budget: 3 * 3600, gap: 500, ...extra })
+
+test('観光は4か所まで、20分以上いて時間内に戻る', () => {
+  const c = run(around)
+  assert.equal(c.stops.length, 4)
+  assert.ok(c.stops.every(s => s.stay >= 1200 && s.stay <= 3600))
+  assert.ok(total(c) <= 3 * 3600 + 1)
+})
+test('走るだけは止まらず、時間をほぼ使い切って超えない', () => {
+  const c = run(around, { ride: true, budget: 3600 })
+  assert.ok(c.stops.length >= 1 && c.stops.length <= 3)
+  assert.ok(c.stops.every(s => s.stay === 0))
+  assert.ok(total(c) <= 3600 && total(c) > 3600 * .7)
+})
+test('夜のお寺と昼の夜市は外し、走るだけなら通れる', () => {
+  assert.equal(run([at(.03, 0, { daytime: true })], { now: day(19) }), null)
+  assert.equal(run([at(.03, 0, { night: true })]), null)
+  assert.ok(run([at(.03, 0, { night: true })], { now: day(18) }))
+  assert.ok(run([at(.03, 0, { daytime: true })], { ride: true, now: day(19) }))
+})
+test('週末だけの市場は平日に外す', () => {
+  const p = [at(.03, 0, { weekend: true })]
+  assert.ok(run(p)) // 2027-01-10は日曜
+  assert.equal(run(p, { now: new Date(2027, 0, 11, 10) }), null)
+})
+test('候補なし、時間不足、道がない場所では作らない', () => {
+  assert.equal(run([]), null)
+  assert.equal(run(around, { budget: 600 }), null)
+  const t = table([around[0]]); t[0][2] = t[2][1] = Infinity
+  for (const ride of [true, false]) assert.equal(plan([around[0]], t, { ride, now: day(10), budget: 10800, gap: 500 }), null)
+})
+test('出発地と同じ場所や、近すぎる場所は選ばない', () => {
+  assert.equal(run([at(0, 0)]), null)
+  assert.equal(run([at(.03, 0), at(.0301, 0)]).stops.length, 1)
+})
+test('遅れたら後ろから減らす', () => {
+  const p = around.slice(0, 3)
+  assert.equal(refit(p, table(p), day(10), 10800).length, 3)
+  assert.equal(refit(p, table(p), day(10), 3000).length, 1)
+  assert.equal(refit(p, table(p), day(10), 0).length, 0)
+})
+test('範囲、滞在、交互の並び', () => {
+  assert.ok(radius(3600, 'car', true) > radius(3600, 'car', false))
+  assert.equal(radius(1e6, 'walk', false), 3000)
+  assert.equal(stayFor([at(0, 0)], [600, 600], day(10), 5 * 3600), 3600)
+  assert.deepEqual(interleave([[1, 2], [], [3]]), [1, 3, 2])
+})
+test('候補は8か所まで。観光は遠すぎる所を外し、走るだけは遠い所を入れる', () => {
+  const near = Array.from({ length: 20 }, (_, i) => at(.005 + i * .0001, 0)), far = at(.12, 0)
+  const pick = ride => shortlist([...near, far], o, o, { mode: 'car', ride, detour: 5400 })
+  assert.equal(pick(false).length, 8)
+  assert.ok(!pick(false).includes(far))
+  assert.equal(pick(true).length, 8)
+  assert.ok(pick(true).includes(far))
+})

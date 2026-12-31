@@ -1,0 +1,265 @@
+import { plan, refit, radius, buffer, estimate, shortlist } from './planner.js'
+import { search, spots, timeTable, line, mapsLink, Trouble } from './services.js'
+
+const THEMES = { water: '水辺', view: '眺めと自然', town: '町歩き' }
+const MODES = { car: '車', motorcycle: 'バイク', bicycle: '自転車', walk: '徒歩' }
+const BANGKOK = { lat: 13.7466, lon: 100.5347 }
+const $ = id => document.getElementById(id)
+const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch { return d } }
+const save = (k, v) => { try { localStorage[k] = JSON.stringify(v) } catch { /* 保存できなくても使える */ } }
+
+const s = {
+  hours: 2, feeling: '', mode: 'car', ride: false, avoid: true, ...load('settings', {}),
+  dest: null, loop: false, results: [], start: null, course: null, trip: load('trip', null), busy: '', error: '', trouble: false,
+}
+// お試し用: ?from=緯度,経度 で出発地を決める
+const from = new URLSearchParams(location.search).get('from')?.split(',').map(Number)
+if (from?.length === 2 && from.every(Number.isFinite)) s.start = { lat: from[0], lon: from[1] }
+
+/** 文字は必ず文字として入れる（地図のデータをHTMLとして解釈しない） */
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props)
+  for (const [k, v] of Object.entries(props.attrs ?? {})) e.setAttribute(k, v)
+  e.append(...kids.flat().filter(k => k != null && k !== false))
+  return e
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS(svg.namespaceURI, 'use')
+  svg.setAttribute('class', 'icon'); svg.setAttribute('aria-hidden', 'true')
+  use.setAttribute('href', `#i-${name}`); svg.append(use)
+  return svg
+}
+const clock = d => new Date(d).toLocaleTimeString('ja-JP', { hour: 'numeric', minute: '2-digit' })
+const minutes = t => {
+  const m = Math.round(t / 60)
+  return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? `${m % 60}分` : ''}`
+}
+const quiet = (label, onclick, i) => el('button', { type: 'button', className: 'quiet', onclick }, i && icon(i), label)
+const main = (label, onclick, disabled = false) => el('button', { type: 'button', className: 'main', onclick, disabled }, label)
+const note = (text, className = 'note') => el('p', { className }, text)
+const link = (label, className, href, onclick) => el('a', { className, href, target: '_blank', rel: 'noopener', onclick }, label)
+
+function choice(title, options, key) {
+  const id = `c-${key}`
+  return el('div', { attrs: { role: 'group', 'aria-labelledby': id } }, el('h2', { id }, title),
+    el('div', { className: 'choice' }, options.map(([value, label, i]) =>
+      el('button', {
+        type: 'button', className: i ? 'tall' : '', attrs: { 'aria-pressed': s[key] === value, 'data-key': `${key}-${value}` },
+        onclick: () => {
+          s[key] = value
+          save('settings', { hours: s.hours, feeling: s.feeling, mode: s.mode, ride: s.ride, avoid: s.avoid })
+          draw()
+        },
+      }, i && icon(i), label))))
+}
+
+/** 時間が長いほど曲がりくねる線。一周なら輪 */
+function wander(bends, loop) {
+  const W = 340, H = 44, pts = []
+  if (loop) {
+    for (let i = 0; i < 200; i++) {
+      const a = 2 * Math.PI * i / 200, r = .86 + .12 * Math.sin(a * (bends + 1))
+      pts.push([W / 2 - Math.cos(a) * r * 50, H / 2 - Math.sin(a) * r * H * .46])
+    }
+  } else {
+    let x = 0, y = 0
+    const raw = [[0, 0]], swing = .7 + bends * .22
+    for (let i = 0; i < 300; i++) { const a = swing * Math.cos(2 * Math.PI * bends * i / 300); raw.push([x += Math.cos(a), y -= Math.sin(a)]) }
+    const ys = raw.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.min((W - 20) / x, (H - 20) / (y1 - y0))
+    for (const p of raw) pts.push([10 + p[0] / x * (W - 20), H / 2 + (p[1] - (y0 + y1) / 2) * k])
+  }
+  const dot = ([x, y], r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`
+  const box = el('div', { className: 'wander', attrs: { 'aria-hidden': 'true' } })
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><path d="M${pts.map(p => p.map(n => n.toFixed(1))).join('L')}${loop ? 'Z' : ''}"/>${loop ? '' : dot(pts[0], 6)}${dot(pts[loop ? 0 : pts.length - 1], 8)}</svg>`
+  return box
+}
+
+// ---- 地図 ----
+let map, markers = [], pathData = []
+function startMap() {
+  const c = s.start ?? BANGKOK
+  try {
+    map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [c.lon, c.lat], zoom: 11, attributionControl: { compact: false } })
+  } catch { $('map').append(note('地図を表示できませんでした。')); return }
+  map.on('load', () => {
+    // 地名を日本語、なければ英語にする
+    for (const l of map.getStyle().layers)
+      if (l.type === 'symbol' && JSON.stringify(l.layout?.['text-field'] ?? '').includes('name'))
+        map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:ja'], ['get', 'name:en'], ['get', 'name']])
+    map.addSource('path', { type: 'geojson', data: feature(pathData) })
+    map.addLayer({ id: 'path', type: 'line', source: 'path', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#cc4919', 'line-width': 5 } })
+  })
+  map.on('click', e => {
+    if (s.busy || s.course || s.trip || s.loop) return
+    s.dest = { name: '地図で選んだ場所', lat: e.lngLat.lat, lon: e.lngLat.lng }
+    s.results = []; s.error = ''
+    draw()
+  })
+}
+const feature = coordinates => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })
+function pins(list, path = []) {
+  if (!map) return
+  markers.forEach(m => m.remove())
+  markers = list.map(p => new maplibregl.Marker({ element: el('div', { className: `pin ${p.kind}` }, p.mark ?? icon('flag')), anchor: 'center' }).setLngLat([p.lon, p.lat]).addTo(map))
+  pathData = path
+  map.getSource('path')?.setData(feature(path))
+  const all = [...list.map(p => [p.lon, p.lat]), ...path]
+  if (!all.length) return
+  const b = all.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(all[0], all[0]))
+  map.fitBounds(b, { padding: { top: 60, bottom: 60, left: 45, right: 45 }, maxZoom: 14, animate: !matchMedia('(prefers-reduced-motion: reduce)').matches })
+}
+
+// ---- 動き ----
+async function run(label, work) {
+  if (s.busy) return
+  s.busy = label; s.error = ''; s.trouble = false
+  draw()
+  try { await work() } catch (e) {
+    if (!(e instanceof Trouble)) console.error(e)
+    s.error = e instanceof Trouble ? e.message : 'うまくいきませんでした。もう一度お試しください。'
+  }
+  s.busy = ''
+  draw()
+}
+function here() {
+  if (s.start) return Promise.resolve(s.start)
+  return new Promise((ok, no) => {
+    const fail = () => { s.trouble = true; no(new Trouble('現在地を使えません。ブラウザの設定で位置情報を許可するか、バンコク中心で試してください。')) }
+    if (!navigator.geolocation) return fail()
+    navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 })
+  })
+}
+const onlyRide = () => s.ride && s.mode !== 'walk'
+
+const find = () => run('寄り道を探しています', async () => {
+  const o = await here(), dest = s.loop ? { name: '出発した場所', ...o } : s.dest
+  const ride = onlyRide(), detour = s.hours * 3600, now = new Date()
+  const center = { lat: (o.lat + dest.lat) / 2, lon: (o.lon + dest.lon) / 2 }, r = radius(detour, s.mode, ride)
+  const themes = s.feeling ? [s.feeling] : Object.keys(THEMES).sort(() => Math.random() - .5)
+  for (const theme of themes) {
+    const places = shortlist(await spots(theme, center, r), o, dest, { mode: s.mode, ride, detour })
+    if (!places.length) continue
+    const times = await timeTable([o, dest, ...places], s.mode, s.avoid), direct = times[0][1]
+    if (!Number.isFinite(direct)) throw new Trouble('行き先までの道が見つかりませんでした。移動手段か行き先を変えてお試しください。')
+    const course = plan(places, times, { ride, now, budget: direct + detour, gap: s.mode === 'walk' ? 150 : 500 })
+    if (!course) continue
+    const path = await line([o, ...course.stops.map(x => x.place), dest], s.mode, s.avoid).catch(() => [])
+    s.course = { ...course, theme, dest, ride, mode: s.mode, avoid: s.avoid, loop: s.loop, path, hidden: !s.feeling, start: o, madeAt: +now, arriveBy: +now + (direct + detour + buffer(direct)) * 1000 }
+    return
+  }
+  throw new Trouble('近くに寄れる場所が見つかりませんでした。時間や「どんな感じ」を変えると、見つかることがあります。')
+})
+
+const lookup = () => {
+  const text = $('q').value.trim()
+  if (!text) return
+  s.text = text
+  return run('検索しています', async () => {
+    const c = map?.getCenter()
+    s.results = await search(text, c && { lat: c.lat, lon: c.lng })
+    if (!s.results.length) throw new Trouble('見つかりませんでした。英語の名前で探すか、地図をタップして選んでください。')
+  })
+}
+const setTrip = t => { s.trip = t; save('trip', t) }
+const depart = () => {
+  const c = s.course
+  setTrip({ dest: c.dest, mode: c.mode, avoid: c.avoid, ride: c.ride, secret: c.hidden, stops: c.stops, arriveBy: c.arriveBy, leaveAt: null })
+  s.course = null
+  // リンクが開くのを待ってから画面を替える
+  setTimeout(draw, 100)
+}
+const arrive = () => {
+  const t = s.trip
+  if (!t.stops.length) return finish()
+  // 行き先へ直行して間に合う時刻より遅くはしない（平均の速さでのおおよそ）
+  const latest = t.arriveBy - (600 + estimate(t.stops[0].place, t.dest, t.mode)) * 1000
+  setTrip({ ...t, leaveAt: Math.max(Date.now(), Math.min(Date.now() + t.stops[0].stay * 1000, latest)) })
+  draw()
+}
+const next = () => run('残り時間を計算しています', async () => {
+  const t = s.trip, rest = t.stops.slice(1).map(x => x.place)
+  let stops = []
+  s.message = ''
+  if (rest.length) {
+    const o = await here().catch(e => { if (t.leaveAt) return t.stops[0].place; throw e })
+    stops = refit(rest, await timeTable([o, t.dest, ...rest], t.mode, t.avoid), new Date(), (t.arriveBy - Date.now()) / 1000 - 600)
+    if (stops.length < rest.length) s.message = `時間に間に合うよう、寄り道を${rest.length - stops.length}か所減らしました。`
+  }
+  setTrip({ ...t, stops, leaveAt: null })
+})
+const finish = () => { setTrip(null); s.message = ''; draw() }
+
+// ---- 画面 ----
+function home() {
+  const ready = s.dest || s.loop
+  const top = ready
+    ? el('div', { className: 'row' }, el('h1', {}, s.loop ? 'ここに戻ってくる' : s.dest.name), quiet('変更', () => { s.dest = null; s.loop = false; draw() }))
+    : el('div', {},
+      el('form', { className: 'search', onsubmit: e => { e.preventDefault(); lookup() } }, icon('search'),
+        el('input', { id: 'q', type: 'search', placeholder: 'どこへ行く？', value: s.text ?? '', enterKeyHint: 'search', attrs: { 'aria-label': '行き先の名前や住所' } }),
+        el('button', { className: 'quiet' }, '検索')),
+      quiet('ここに戻ってくる', () => { s.loop = true; s.results = []; s.error = ''; draw() }, 'loop'),
+      s.results.map(p => el('button', { type: 'button', className: 'result', onclick: () => { s.dest = p; s.results = []; draw() } }, el('b', {}, p.name), el('small', {}, p.address))))
+  const motor = s.mode === 'car' || s.mode === 'motorcycle'
+  const body = [top,
+    el('div', {}, choice('寄り道の時間', [[1, '1時間'], [2, '2時間'], [3, '3時間'], [5, '半日']], 'hours'), wander(s.hours, s.loop)),
+    choice('どんな感じ？', [['', 'おまかせ', 'shuffle'], ...Object.entries(THEMES).map(([k, v]) => [k, v, k])], 'feeling'),
+    choice('移動手段', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode'),
+    s.mode !== 'walk' && el('div', {}, choice('楽しみ方', [[false, '降りて観光', 'camera'], [true, '走るだけ', 'road']], 'ride'),
+      note(s.ride ? '止まらずに、選んだ時間いっぱい遠回りします' : '着いた場所で、20分から1時間ずつ過ごします')),
+    motor && el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: s.avoid, onchange: e => { s.avoid = e.target.checked; save('settings', { hours: s.hours, feeling: s.feeling, mode: s.mode, ride: s.ride, avoid: s.avoid }) } }), '高速・有料道路をなるべく使わない'),
+    s.mode === 'motorcycle' && note('原付や125cc以下では通れない道を含むことがあります。標識を確認してください。'),
+    note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')]
+  const hint = s.error ? note(s.error, 'note bad') : !ready ? note('先に行き先を選んでください（地図のタップでも選べます）') : !s.feeling && note('寄る場所は、出発するまでひみつです')
+  pins(ready && !s.loop ? [{ ...s.dest, kind: 'goal' }] : [])
+  return { body, bottom: [hint, s.trouble && quiet('バンコク中心で試す', () => { s.start = BANGKOK; s.error = ''; s.trouble = false; draw() }), main('寄り道を探す', find, !ready)], short: true }
+}
+
+function courseView() {
+  const c = s.course, total = c.stops.reduce((t, x) => t + x.travel + x.stay, c.finalTravel)
+  const row = (name, detail, mark) => el('li', { className: mark ? '' : 'goal' }, el('span', { className: 'mark' }, mark ?? icon('flag')), el('b', {}, name), el('small', {}, detail))
+  pins(c.hidden ? [] : [...c.stops.map((x, i) => ({ ...x.place, kind: 'stop', mark: String(i + 1) })), { ...c.dest, kind: 'goal' }], c.hidden ? [] : c.path)
+  const href = mapsLink(c.ride ? c.dest : c.stops[0].place, c.ride ? c.stops.map(x => x.place) : [], c.mode, c.avoid)
+  return {
+    body: [quiet('条件を変える', () => { s.course = null; draw() }, 'back'),
+      el('div', {}, el('h1', {}, c.hidden ? '寄り道は、おたのしみ' : THEMES[c.theme]), note(`${clock(c.madeAt + total * 1000)} ごろ到着 ・ ${c.ride ? '走るだけ' : `${MODES[c.mode]}で観光`} ${minutes(total)}`)),
+      c.hidden && wander(c.stops.length, c.loop),
+      el('ol', { className: 'stops' }, c.stops.map((x, i) => row(c.hidden ? `寄り道${i + 1}` : x.place.name, `移動${minutes(x.travel)}${c.ride ? '' : ` ・ 滞在${minutes(x.stay)}`}`, String(i + 1))), row(c.dest.name, `移動${minutes(c.finalTravel)}`)),
+      note(`${c.ride ? '' : '営業時間は要確認です。'}移動時間に渋滞は入っていません。混む時間は長めに見てください。`)],
+    bottom: [c.hidden ? quiet('中身を見る', () => { c.hidden = false; draw() }) : quiet('別のコースを探す', find), s.error && note(s.error, 'note bad'),
+      link('このコースで出発', 'main', href, depart)],
+  }
+}
+
+function tripView() {
+  const t = s.trip, target = t.ride || !t.stops.length ? t.dest : t.stops[0].place, later = t.ride ? [] : t.stops.slice(1)
+  const href = mapsLink(target, t.ride ? t.stops.map(x => x.place) : [], t.mode, t.avoid)
+  pins([{ ...target, kind: 'goal' }])
+  const end = quiet('寄り道をやめる', finish)
+  return {
+    body: [s.message && note(s.message, 'note bad'),
+      el('div', {}, note(t.leaveAt ? 'ここは' : t.ride ? '遠回りして向かっています' : t.stops.length ? '寄り道先へ向かっています' : '行き先へ向かっています'), el('h1', { className: 'big' }, target.name),
+        t.leaveAt && el('p', { className: 'leave' }, `${clock(t.leaveAt)} に出発`)),
+      later.length > 0 && el('div', {}, note('このあと'), later.map(x => el('p', { className: 'later' }, t.secret ? 'ひみつの寄り道' : x.place.name))),
+      !t.ride && t.stops.length > 0 && el('div', {}, note('行き先'), el('p', { className: 'later' }, t.dest.name), note(`${clock(t.arriveBy)} ごろまでに到着`)),
+      t.ride && note('経由地はGoogleマップにまとめて渡しました。走り終わるまで、この画面を触る必要はありません。'),
+      el('div', { className: 'stack' }, !t.ride && !t.leaveAt && t.stops.length > 0 && quiet('この寄り道を飛ばす', next),
+        !t.ride && t.stops.length > 0 && quiet('まっすぐ行き先へ', () => { setTrip({ ...t, stops: [], leaveAt: null }); draw() }), end)],
+    bottom: [s.error && note(s.error, 'note bad'), ...t.leaveAt ? [main('次へ', next)]
+      : [link('マップで案内を開く', 'quiet', href), main(t.ride ? '走り終わった' : '着いた', t.ride ? finish : arrive)]],
+  }
+}
+
+function draw() {
+  const focus = document.activeElement?.dataset?.key, screen = s.trip ? 'trip' : s.course ? 'course' : 'home'
+  const v = { trip: tripView, course: courseView, home }[screen]()
+  const flat = a => a.flat().filter(Boolean)
+  $('body').replaceChildren(...flat(v.body)); $('bottom').replaceChildren(...flat(v.bottom))
+  if (document.body.dataset.screen !== screen) scrollTo(0, 0)
+  document.body.dataset.screen = screen
+  $('busy').hidden = !s.busy; $('busyText').textContent = s.busy
+  $('page').inert = !!s.busy
+  if (focus) document.querySelector(`[data-key="${focus}"]`)?.focus()
+}
+startMap()
+draw()
