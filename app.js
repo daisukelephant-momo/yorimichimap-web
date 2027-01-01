@@ -100,8 +100,15 @@ function startMap() {
     el('div', { id: 'ring' }, el('span', { id: 'area' })),
     el('div', { id: 'aim', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'pin goal' }, icon('flag'))))
   if (s.start) showMe(s.start)
-  // 地図の出どころの表示は、少し見せたらⓘに畳む
-  setTimeout(() => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 8000)
+  // 地図の出典は起動画面で見せるので、地図の上では初めからⓘに畳む。起動画面を飛ばした時だけ、5秒見せてから畳む
+  const fold = () => {
+    const open = document.querySelector('.maplibregl-compact-show')
+    if (!open) return
+    map.off('sourcedata', fold); map.off('styledata', fold)
+    const close = () => open.classList.remove('maplibregl-compact-show')
+    document.documentElement.classList.contains('uncredited') ? setTimeout(close, 5000) : close()
+  }
+  map.on('sourcedata', fold); map.on('styledata', fold)
   // 指で動かした時（離した後に滑っている間も）だけ、そこを丸の場所として覚える。時間や乗りものを変えても戻らないように
   map.on('move', e => { if (e.originalEvent && placing()) keepCenter(); drawRing() })
   // 丸を合わせる画面では、地図に触れた瞬間に下の画面を下げ、全部の指が離れたら戻す
@@ -574,7 +581,8 @@ const option = (i, name, about, onclick, on) => el('button', { type: 'button', c
 function settingsView() {
   return { body: [title('設定'), el('div', { className: 'options' },
     option('log', '記録', '行ったコースとお気に入り', () => go('log')),
-    option('help', '使い方', '困った時の戻り方も', () => go('help')))] }
+    option('help', '使い方', '困った時の戻り方も', () => go('help'))),
+  el('p', { className: 'note' }, '地図の出典：', ...[['OpenFreeMap', 'https://openfreemap.org/'], ['© OpenMapTiles', 'https://openmaptiles.org/'], ['© OpenStreetMap', 'https://www.openstreetmap.org/copyright']].flatMap(([name, href]) => [link(name, '', href), ' ']))] }
 }
 /** 出発地（from）か行き先（where）を選ぶ画面。最初の1つ以外は同じ */
 function placeView(end, text, first) {

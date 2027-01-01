@@ -1,6 +1,8 @@
 /* 開いた時の画面（絵はCodexの画像生成で作成）。動きだけで自然に消えるので、プログラムが止まっても残らない */
-#hello { position: fixed; inset: 0; z-index: 10; background: #fff1d7; animation: bye .45s 3s ease-in forwards }
+#hello { position: fixed; inset: 0; z-index: 10; background: #fff1d7; animation: bye .45s 5s ease-in forwards } /* 地図の出典を5秒は見せる決まり（OpenStreetMap）。急ぐ時は触れば消える */
 .seen #hello { display: none }
+/* 地図の出典。ここで見せる代わりに、地図の上では小さなⓘだけにする */
+.credit { display:block; margin-top:6px; font-family:-apple-system,"Hiragino Sans",sans-serif; font-size:11px; font-weight:600; line-height:1.45 }
 @keyframes bye { to { opacity: 0; visibility: hidden } }
 .opening { position:relative; isolation:isolate; width:100%; height:100%; overflow:hidden; background:#fff1d7 }
 .land { position:absolute; inset:0; background-image:url(landscape.webp); background-size:100% 100%; background-repeat:no-repeat }

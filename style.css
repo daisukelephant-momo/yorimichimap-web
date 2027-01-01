@@ -53,6 +53,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .option .pic { width: 52px; height: 52px; margin-block: -6px }
 .tile .pic { width: 30px; height: 30px }
 .note { font-size: 14px; color: var(--slate) }
+.note a { color: var(--go) }
 .bad { color: var(--route) }
 .main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 16px; background: var(--go); color: #fff; font-weight: 600; font-size: 17px; text-decoration: none }
 .send { font-size: clamp(13px, 4.1vw, 17px); white-space: nowrap }
