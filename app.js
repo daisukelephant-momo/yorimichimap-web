@@ -104,8 +104,8 @@ function startMap() {
   setTimeout(() => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 8000)
   // 指で動かした時（離した後に滑っている間も）だけ、そこを丸の場所として覚える。時間や乗りものを変えても戻らないように
   map.on('move', e => { if (e.originalEvent && placing()) keepCenter(); drawRing() })
-  map.on('dragstart', () => { dragging = true })
-  map.on('dragend', () => { dragging = false; if (placing()) showBar(pushed); pushed = false })
+  map.on('dragstart', () => { dragging = true; document.body.toggleAttribute('data-drag', placing()) }) // 丸を動かす間は、下の画面を下げる
+  map.on('dragend', () => { dragging = false; document.body.removeAttribute('data-drag'); if (placing()) showBar(pushed); pushed = false })
   map.on('moveend', e => { if (e.originalEvent && placing()) drawNav() })
   map.on('load', () => {
     // 地名を日本語、なければ英語にする
@@ -146,7 +146,7 @@ function keepIn(c, p = s.from ?? me ?? s.start) {
   const most = reach() * .92, far = p ? distance(p, c) : 0
   return far <= most ? c : { lat: p.lat + (c.lat - p.lat) * most / far, lon: p.lon + (c.lon - p.lon) * most / far }
 }
-let dragging = false, pushed = false
+let dragging = false, pushed = false, pad = 0
 /** 丸をこれ以上動かせない時は、地図の上に、出発地を変えるバーを出す */
 const showBar = on => {
   document.body.toggleAttribute('data-stop', on)
@@ -173,7 +173,7 @@ function frame() {
   if (placing() && s.center) s.center = keepIn(s.center) // 時間や乗りものを変えて、丸が小さくなった時
   const key = view()
   if (placing() && key !== framed) {
-    const c = s.center ?? s.from ?? me ?? s.start ?? HOME, { clientWidth: w, clientHeight: h } = map.getContainer()
+    const c = s.center ?? s.from ?? me ?? s.start ?? HOME, { clientWidth: w, clientHeight } = map.getContainer(), h = clientHeight - pad
     map.jumpTo({ center: [c.lon, c.lat], zoom: Math.log2(40075017 * Math.cos(c.lat * Math.PI / 180) / 512 / (2 * reach() / Math.min(w * .8, (h - 48) * .8))) })
   }
   framed = key
@@ -723,14 +723,18 @@ function sheet(to) {
   step = to
   document.body.dataset.sheet = to
   $('sheet').style.transform = ''
-  $('page').style.setProperty('--low', `${to === 'down' ? heights.down : heights.low}px`)
+  // 丸を合わせる画面では、地図を下の画面の裏（pad）まで広げておく。動かす間だけ下の画面を下げても、丸の位置がずれないように
+  const low = to === 'down' ? heights.down : heights.low, under = placing() ? Math.max(0, low - heights.down) : 0
+  for (const [k, v] of Object.entries({ low, pad: under, down: heights.down })) $('page').style.setProperty(`--${k}`, `${v}px`)
   $('nav').inert = $('body').inert = to === 'down'
   if (to !== 'high') $('body').scrollTop = 0
   $('grip').ariaExpanded = String(to !== 'down')
   $('grip').replaceChildren(...to === 'down' ? [icon('back'), '引き上げて、メニューを出す'] : [])
   if (to !== 'down') $('grip').ariaLabel = 'メニューを下げて、地図を広く見る'; else $('grip').removeAttribute('aria-label')
   if ($('more')) $('more').firstChild.textContent = moreText()
-  map?.resize(); if (map) drawRing()
+  map?.resize()
+  if (map && under !== pad) map.setPadding({ top: 0, left: 0, right: 0, bottom: pad = under })
+  if (map) drawRing()
 }
 /** 低い段の高さは、見せたい項目（先頭からpeek個、なければ全部）がちょうど収まるように決める */
 function measure(peek) {

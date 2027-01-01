@@ -11,7 +11,7 @@ html, body { height: 100%; overflow: hidden }
 #page { position: fixed; inset: 0; max-width: 520px; margin: auto; overflow: hidden; overflow: clip; --high: calc(100dvh - env(safe-area-inset-top) - 60px) }
 html { overscroll-behavior: none }
 #page { background: #e5ecec }
-#map { position: absolute !important; z-index: 0; inset: 0 0 auto; height: calc(100dvh - var(--low, 300px) + 24px); background: #e5ecec }
+#map { position: absolute !important; z-index: 0; inset: 0 0 auto; height: calc(100dvh - var(--low, 300px) + var(--pad, 0px) + 24px); background: #e5ecec }
 /* どの画面でも、左上が戻る、右上がたまに使うもの、一番下の緑が次へ進む */
 #nav { flex: none; display: flex; justify-content: space-between; gap: 8px; padding: 0 20px 10px }
 #nav .quiet { color: var(--ink) }
@@ -168,7 +168,7 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 @media (prefers-reduced-motion: reduce) { #over[open] > div, #over[open]::backdrop { animation: none } }
 #over > div:focus { outline: 0 }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
-#ring { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
+#ring { position: absolute; z-index: 1; left: 50%; top: calc(50% - var(--pad, 0px) / 2); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
 [data-base=start] #ring { display: block }
 /* 記録とお気に入り */
 .titled, .log { display: flex; align-items: center; justify-content: space-between; gap: 8px }
@@ -224,7 +224,7 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 #hint, #again { left: 0; right: 0; width: fit-content; margin: 0 auto }
 #hint { top: calc(env(safe-area-inset-top) + 52px) }
 #again { top: calc(env(safe-area-inset-top) + 52px); height: 42px }
-:is([data-say], [data-stop]) #state { top: calc(env(safe-area-inset-top) + 88px) }
+:is([data-say], [data-stop]) #state { --rope: 28px; top: calc(env(safe-area-inset-top) + 88px) }
 :is([data-say], [data-stop]) #again { top: calc(env(safe-area-inset-top) + 122px) }
 /* 縦の短い画面では、看板まで出すと丸が隠れる */
 @media (max-height: 640px) {
@@ -233,3 +233,11 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
   #again { left: 12px; margin: 0; top: calc(env(safe-area-inset-top) + 10px) }
   :is([data-say], [data-stop]) #again { top: calc(env(safe-area-inset-top) + 76px) }
 }
+/* 丸を動かしている間は下の画面を下げ、指を離すと勢いよく戻す */
+#map .maplibregl-ctrl-bottom-right { bottom: calc(var(--pad, 0px) + 24px) }
+#reset[hidden] { display: flex !important; visibility: hidden } /* 後から出ても、画面の高さが変わらないように場所だけ取っておく */
+#sheet > :is(#nav, #body) { transition: opacity .15s }
+[data-base=start] #sheet { transition: transform .42s cubic-bezier(.3, 1.45, .5, 1) }
+[data-drag] #sheet { transform: translateY(calc(var(--high) - var(--down))); transition: transform .22s ease-out }
+[data-drag] #sheet > :is(#nav, #body) { opacity: 0 }
+@media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #sheet > :is(#nav, #body) { transition: none } }
