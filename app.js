@@ -333,7 +333,7 @@ const lookup = () => {
     const found = await search(text, c && { lat: c.lat, lon: c.lng })
     unless(mine)
     s.results = found
-    if (!s.results.length) throw new Trouble('見つかりませんでした。英語の名前で探すか、「戻る」を押して「地図にピンを立てる」をお試しください。')
+    if (!s.results.length) throw new Trouble('見つかりませんでした。英語の名前で探すか、「選び直す」を押して「地図にピンを立てる」をお試しください。')
   })
 }
 
@@ -529,11 +529,14 @@ function drawSay() {
   box.replaceChildren(...text ? [el('span', {}, text), !s.error && !s.sent && quiet(s.undo.back, undo)].filter(Boolean) : [])
   document.body.toggleAttribute('data-say', !!text)
 }
-/** 「戻る」は、どの画面でも地図の左上。白い画面の一番上は、その画面でたまに使うものだけ */
+/** 左上のボタンの文字。「戻る」ではなく、押すと何をするかを書く */
+const backLabel = () => s.shared ? (s.shared.mine ? '記録一覧' : '閉じる') : s.trip ? '選び直す' : s.course ? '作り直す' : s.page === 'search' || s.page === 'pick' ? '選び直す' : '閉じる'
+/** 1つ前に戻るボタンは、どの画面でも地図の左上。白い画面の一番上は、その画面でたまに使うものだけ */
 function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
   if ($('reset')) $('reset').hidden = untouched()
   $('back').hidden = !back; $('back').onclick = back
+  $('back').replaceChildren(icon('back'), backLabel())
   document.body.toggleAttribute('data-back', !!back)
   // 今、何をしている所か
   const now = home ? 'コース作成中' : s.shared ? (s.shared.mine ? '記録を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
@@ -628,7 +631,7 @@ function startView() {
 const helpView = () => ({
   body: [title('使い方'),
     el('ol', { className: 'help' }, ['時間と乗りものを選び、地図を動かして、丸を行きたい辺りに合わせます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースを「Googleマップに送る」と、Googleマップが道を案内します。', '行ったコースは「記録」に残ります。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
-    el('div', {}, el('h2', {}, '間違えた時は'), note('どの画面でも、左上の「戻る」で1つ前に戻ります。作ったコースは消えないので、「さっき作った地図に戻る」でまた開けます。最初の画面の「最初から」を押すと、全部まっさらになります。')),
+    el('div', {}, el('h2', {}, '間違えた時は'), note('どの画面でも、左上の黒いボタンで1つ前に戻ります。「作り直す」を押しても、作ったコースは消えません。「さっき作った地図に戻る」でまた開けます。最初の画面の「最初から」を押すと、全部まっさらになります。')),
     el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')),
     quiet('このアプリを友達に教える', () => send('よりみちマップ：時間と場所を選ぶと寄り道コースができて、Googleマップに送れます', PAGE), 'send')],
 })
@@ -796,7 +799,7 @@ function startSheet() {
 function drawOver(view) {
   const box = $('over')
   if (!view) { $('sheet').before($('back')); return box.close() }
-  box.append($('back')) // 重ねた画面の外は押せなくなるので、同じ「戻る」を同じ場所のまま中へ移す
+  box.append($('back')) // 重ねた画面の外は押せなくなるので、同じボタンを同じ場所のまま中へ移す
   $('title')?.removeAttribute('id') // 後ろの画面の見出しではなく、重ねた画面の見出しを読ませる
   const { body, bottom = [] } = view()
   box.firstElementChild.replaceChildren(...[...body, ...bottom].flat().filter(Boolean))
