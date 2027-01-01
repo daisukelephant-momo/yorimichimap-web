@@ -132,7 +132,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 /* 丸の動かし方を、カタツムリがしゃべる。現在地ボタンと同じく下の画面に乗せ、左下に出す */
 #hint { position: absolute; left: 8px; bottom: calc(100% + 6px); align-items: flex-end; gap: 10px; pointer-events: none; display: none }
 #hint img { width: 62px; height: 62px; filter: drop-shadow(0 1px 2px #17262b40) }
-#hint p { position: relative; margin-bottom: 8px; padding: 7px 13px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px #17262b33; font-size: min(14px, 4vw); font-weight: 700; line-height: 1.35; white-space: nowrap }
+#hint p { position: relative; margin-bottom: 8px; padding: 7px 13px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px #17262b33; font-size: min(14px, 3.7vw); font-weight: 700; line-height: 1.35; white-space: nowrap }
 #hint p::before { content: ""; position: absolute; right: 100%; bottom: 14px; margin-right: -1px; border: solid transparent; border-width: 6px 10px 6px 0; border-right-color: #fff }
 [data-base=start] #hint { display: flex }
 @media (max-height: 700px) {

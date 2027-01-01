@@ -98,7 +98,7 @@ function startMap() {
       } })
   } catch { $('map').append(note('地図を表示できませんでした。')); return }
   $('map').append(
-    el('button', { id: 'bar', type: 'button', onclick: () => go('from') }, pic('flag'), el('span', {}, el('small', {}, 'もっと遠くへ行きたい時は'), el('b', {}, 'ここを押して出発地を変更')), icon('back')),
+    el('button', { id: 'bar', type: 'button', onclick: () => go('from') }, pic('flag'), el('span', {}, el('small'), el('b', {}, 'ここを押して出発地を変更')), icon('back')),
     el('div', { id: 'ring' }, el('span', { id: 'area' })),
     el('div', { id: 'aim', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'pin goal' }, icon('flag'))))
   if (s.start) showMe(s.start)
@@ -166,7 +166,8 @@ let dragging = false, pushed = false, pad = 0, head = 0, foot = 0
 /** 丸をこれ以上動かせない時は、地図の上に、出発地を変えるバーを出す */
 const showBar = on => {
   document.body.toggleAttribute('data-stop', on)
-  $('hint').lastChild.replaceChildren(...on ? ['もっと遠くに行くなら、', el('br'), '上のバーを押してね'] : ['地図を動かして、', el('br'), '行動範囲を決めてね'])
+  $('bar').querySelector('small').textContent = s.from ? '出発地をもっと遠くにしたい時は' : '現在地から出発しない時は'
+  $('hint').lastChild.replaceChildren(...on ? [s.from ? '出発地を遠くにしたいなら、' : '現在地から出発しないなら、', el('br'), '上のバーを押してね'] : ['地図を動かして、', el('br'), '行動範囲を決めてね'])
   if (on) { s.error = ''; s.undo = null; drawSay() }
 }
 const placing = () => document.body.dataset.base === 'start'
