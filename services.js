@@ -216,10 +216,12 @@ export async function travel(from, to, mode, avoid) {
   return r?.trip.summary.time ?? Infinity
 }
 
-/** 地図に引く道の線 [[lon, lat], ...] */
-export async function line(points, mode, avoid) {
+/** 地図に引く道の線 [[lon, lat], ...]。shortestは、早さを気にせず一番短い道 */
+export async function line(points, mode, avoid, shortest = false) {
   avoid = mustAvoid(mode, avoid, points[0])
-  const r = await ask('route', { locations: points.map(at), directions_type: 'none', ...costing(mode, avoid) })
+  const way = costing(mode, avoid)
+  if (shortest) way.costing_options = { [way.costing]: { ...way.costing_options?.[way.costing], shortest: true } }
+  const r = await ask('route', { locations: points.map(at), directions_type: 'none', ...way })
   return (r?.trip.legs ?? []).flatMap(l => decode(l.shape))
 }
 
@@ -235,7 +237,7 @@ export function decode(s) {
   return out
 }
 
-/** タイのおおよその枠。Googleマップの案内は、自転車がタイで、バイクが日本で使えない（2027-01の対応表） */
+/** タイのおおよその枠。Googleマップのバイクの案内は、日本で使えない（2027-01の対応表） */
 export const inThailand = p => p.lat > 5.5 && p.lat < 20.6 && p.lon > 97.3 && p.lon < 105.7
 
 /** 写真と口コミはGoogleマップで見てもらう（件数や点数を取り込むのは有料） */
@@ -246,11 +248,11 @@ export const reviewLink = p => `https://www.google.com/maps/search/?${new URLSea
 export function mapsLink(to, via, mode, avoid) {
   const p = x => `${x.lat},${x.lon}`
   avoid = mustAvoid(mode, avoid, to)
-  if (mode === 'bicycle' && inThailand(to)) mode = 'walk'
+  if (mode === 'bicycle') mode = 'walk' // タイは対象外、京都でも道を出せなかった（2027-01に確認）。徒歩なら同じ道で出る
   if (mode === 'motorcycle' && !inThailand(to)) mode = 'car'
   const q = new URLSearchParams({
     api: 1, destination: p(to),
-    travelmode: { car: 'driving', motorcycle: 'two-wheeler', bicycle: 'bicycling', walk: 'walking' }[mode],
+    travelmode: { car: 'driving', motorcycle: 'two-wheeler', walk: 'walking' }[mode],
   })
   if (via.length) q.set('waypoints', via.map(p).join('|'))
   if (avoid && (mode === 'car' || mode === 'motorcycle')) q.set('avoid', 'tolls,highways')

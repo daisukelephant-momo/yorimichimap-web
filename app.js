@@ -1,8 +1,8 @@
 import { refit, radius, buffer, estimate, distance, circle, approach, guide } from './planner.js'
-import { courses } from './courses.js'
+import { courses, steer, SAME } from './courses.js'
 import { pack, unpack } from './share.js'
 import { record, same, put } from './log.js'
-import { search, suggest, plain, spots, describe, timeTable, line, mapsLink, reviewLink, inThailand, mustAvoid, Trouble } from './services.js'
+import { search, suggest, plain, spots, describe, timeTable, line, mapsLink, reviewLink, mustAvoid, Trouble } from './services.js'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -359,7 +359,11 @@ function open(rec, mine = false) {
   s.undo = null; s.error = ''; s.sent = ''
   draw()
   const update = () => { if (s.shared === view) draw() }
-  line(points, rec.mode, rec.avoid).then(path => { if (path.length) { view.path = path; update() } }).catch(() => {})
+  line(points, rec.mode, rec.avoid).then(async path => {
+    if (!path.length) return
+    view.path = path; update()
+    view.keep = (await steer(path, places.slice(0, -1).map(place => ({ place })), rec.mode, rec.avoid)).keep; update()
+  }).catch(() => {})
   describe(rec.stops).then(update).catch(update)
 }
 const closeShared = () => { const { mine } = s.shared; s.shared = null; hash = ''; history.replaceState(null, '', PAGE + location.search); go(mine ? 'log' : 'start') }
@@ -399,7 +403,7 @@ const depart = () => {
   const c = s.course, rec = courseRecord(c)
   s.leftAt = logged(rec)?.at
   ride(rec)
-  setTrip({ dest: c.dest, mode: c.mode, avoid: c.avoid, path: c.path, color: c.color, stops: c.stops, arriveBy: c.arriveBy, at: Date.now() })
+  setTrip({ dest: c.dest, mode: c.mode, avoid: c.avoid, path: c.path, keep: c.keep, color: c.color, stops: c.stops, arriveBy: c.arriveBy, at: Date.now() })
   s.course = null; s.undo = null; s.left = c
   // リンクが開くのを待ってから画面を替える
   setTimeout(draw, 100)
@@ -413,9 +417,10 @@ const next = () => run('残り時間を計算しています', async mine => {
     if (stops.length < rest.length) message = `時間に間に合うよう、寄り道を${rest.length - stops.length}か所減らしました。`
   }
   const path = await line([o, ...stops.map(x => x.place), t.dest], t.mode, t.avoid).catch(() => [])
+  const { keep } = await steer(path, stops, t.mode, t.avoid)
   unless(mine)
   s.message = message; s.left = null // 進んだ後は、コース選びには戻らない
-  setTrip({ ...t, stops, path, at: Date.now() })
+  setTrip({ ...t, stops, path, keep, at: Date.now() })
 })
 const finish = () => { setTrip(null); s.message = ''; s.ending = false; s.left = null; s.center = s.dest = null; go('start') }
 /** 1か所の滞在する・しないを変えたコース。着く時刻もその分ずらす */
@@ -527,8 +532,8 @@ const helpView = () => ({
     quiet('このアプリを人に教える', () => send('よりみちマップ：時間と場所を選ぶと寄り道コースができて、Googleマップに送れます', PAGE), 'send'), s.sent && note(s.sent)],
 })
 
-const walkGuide = c => c.mode === 'bicycle' && inThailand(c.dest) &&
-  note('タイではGoogleマップの自転車案内が使えないため、徒歩の案内で開きます。表示時間は長めに出ます。自転車向きの道は、この画面の地図の線を見てください。')
+const walkGuide = c => c.mode === 'bicycle' &&
+  note('Googleマップの自転車案内は使えない地域が多いため、徒歩の案内で開きます。時間は長めに出るので、この画面の時間を見てください。自転車で通れない道や階段は、避けてください。')
 
 const stayChoice = (x, i, change) => el('div', { className: 'choice stay', attrs: { role: 'group', 'aria-label': `${x.place.name}に滞在するか` } }, [[true, '滞在する'], [false, '滞在しない']].map(([on, label]) =>
   el('button', { type: 'button', attrs: { 'aria-pressed': on === !!x.stay, 'data-key': `stay-${i}-${on}` }, onclick: () => { if (on !== !!x.stay) change() } }, label)))
@@ -557,14 +562,14 @@ function courseView() {
       c.again > .2 && note('この辺りは道が少ないため、一部で同じ道を通ります。'),
       walkGuide(c),
       note(`${!stays ? '' : '営業時間は要確認です。Googleマップに出るのは移動時間だけで、滞在の時間は入りません。'}移動時間に渋滞は入っていません。混む時間は長めに見てください。`),
-      note('Googleマップでも同じ道を通るよう、途中の曲がり角も経由地として送ります。それでも一部の道は変わることがあります。')],
+      note(c.miss > SAME ? 'この辺りは道が入り組んでいて、Googleマップでは一部が違う道になりそうです。丸を少し動かすと、合うコースが見つかることがあります。' : 'Googleマップでもほぼ同じ道になるよう、途中の点も経由地として送ります。渋滞などで、一部だけ変わることがあります。')],
     peek: s.courses.length > 1 ? 2 : 1,
-    bottom: [link('Googleマップに送る', 'main', mapsLink(c.dest, guide(c.path, c.stops, c.mode), c.mode, c.avoid), depart)],
+    bottom: [link('Googleマップに送る', 'main', mapsLink(c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid), depart)],
   }
 }
 
 function sharedView() {
-  const { rec, mine, places, mode, toDest, path } = s.shared, last = places.at(-1), at = mine && logged(rec)?.at
+  const { rec, mine, places, mode, toDest, path, keep } = s.shared, last = places.at(-1), at = mine && logged(rec)?.at
   pins(places.map((p, i) => toDest && p === last ? { ...p, kind: 'goal' } : { ...p, kind: 'stop', mark: String(i + 1) }), [{ path, color: COLORS[0], on: true }])
   return {
     body: [el('div', {}, note(!mine ? '送られてきたコース' : at ? `${day(at)}に行ったコース` : 'お気に入りのコース'), el('div', { className: 'titled' }, el('h1', {}, `${MODES[mode]}で${rec.stops.length}か所`), heart(rec)), more()),
@@ -573,7 +578,7 @@ function sharedView() {
       note('1つ目の場所までは、今いる所から案内します。営業時間は要確認です。')],
     peek: 1,
     bottom: [mine ? logged(rec) && quiet('この記録を消す', () => dropLog('記録を消しました', () => { setLog(s.log.filter(x => !same(x, rec))); s.shared = null; s.page = 'log' })) : quiet('自分でコースを作る', closeShared),
-      link('Googleマップで案内を開く', 'main', mapsLink(last, guide(path, places.slice(0, -1).map(place => ({ place })), mode), mode, rec.avoid), () => { ride(rec); setTimeout(draw, 100) })],
+      link('Googleマップで案内を開く', 'main', mapsLink(last, guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid), () => { ride(rec); setTimeout(draw, 100) })],
   }
 }
 
@@ -597,7 +602,7 @@ function tripView() {
     peek: s.message ? 2 : 1,
     bottom: s.ending ? [note('このコースを終了しますか？ Googleマップの案内は、Googleマップで止めてください。'), quiet('続ける', () => ending(false)), main('終了する', finish)]
       : [sights && quiet(t.stops.length > 1 ? 'ここは終わり。次の場所へ' : 'ここは終わり。最後の場所へ', next),
-      link('Googleマップで案内を開く', 'main', mapsLink(t.dest, guide(t.path ?? [], t.stops, t.mode), t.mode, t.avoid))],
+      link('Googleマップで案内を開く', 'main', mapsLink(t.dest, guide(t.path ?? [], t.stops, t.mode, t.keep), t.mode, t.avoid))],
   }
 }
 

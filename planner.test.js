@@ -74,13 +74,13 @@ test('候補はひらがなの途中入力や中点の違いでも一致する',
   assert.ok(plain('Wat Pho').includes(plain('wat ph')))
 })
 
-test('Googleマップへは全部の寄り道を渡し、タイの自転車は徒歩の案内にする', async () => {
+test('Googleマップへは全部の寄り道を渡し、自転車は徒歩の案内にする', async () => {
   const { mapsLink } = await import('./services.js')
   const link = (to, mode) => new URL(mapsLink(to, [{ lat: 1, lon: 2 }, { lat: 3, lon: 4 }], mode, true)).searchParams
   const bkk = { lat: 13.7, lon: 100.6 }
   assert.equal(link(bkk, 'bicycle').get('waypoints'), '1,2|3,4')
   assert.equal(link(bkk, 'bicycle').get('travelmode'), 'walking')
-  assert.equal(link({ lat: 36.5, lon: 136.6 }, 'bicycle').get('travelmode'), 'bicycling')
+  assert.equal(link({ lat: 36.5, lon: 136.6 }, 'bicycle').get('travelmode'), 'walking')
 })
 
 test('片方向だけ空の移動時間は逆向きで補う', async () => {
@@ -229,4 +229,25 @@ test('Googleマップへ渡す経由地に曲がり角を足し、順番と9つ�
   const order = [B, C, D].map(c => got.findIndex(p => near(p, c)))
   assert.ok(order.every(i => i >= 0) && order[0] < order[1] && order[1] < got.indexOf(museum) && got.indexOf(museum) < order[2])
   assert.deepEqual(guide([A, B, C, D], stops, 'car'), stops.map(x => x.place))
+  const keep = [75, 190], kept = guide(path, stops, 'car', keep)
+  const mid = kept.findIndex(p => p.lat === 13.025 && p.lon === 100.05)
+  // 確かめた点は必ず入り、残りは曲がり角で埋める。通る順と9つまでを守る
+  assert.ok(mid > 0 && mid < kept.indexOf(museum) && kept.length > 4 && kept.length <= 9)
+  assert.ok([B, C, D].every(c => kept.some(p => near(p, c))))
+})
+
+test('ほかの道を選ばれそうな所に点を足し、合うまで確かめる', async () => {
+  const { steer } = await import('./courses.js'), { misses } = await import('./planner.js'), real = globalThis.fetch
+  const side = (a, b) => Array.from({ length: 50 }, (_, i) => [a[0] + (b[0] - a[0]) * i / 50, a[1] + (b[1] - a[1]) * i / 50])
+  const A = [100, 13], B = [100.05, 13], C = [100.05, 13.05], path = [...side(A, B), ...side(B, C), C]
+  assert.equal(misses(path, path).share, 0)
+  assert.ok(misses(path, [A, C]).share > .9)
+  let asked = 0
+  const enc = pts => { let s = '', p = [0, 0]; const put = v => { v = v < 0 ? ~(v << 1) : v << 1; while (v >= 32) { s += String.fromCharCode((32 | v & 31) + 63); v >>>= 5 } s += String.fromCharCode(v + 63) }; for (const [lon, lat] of pts) { const q = [Math.round(lat * 1e6), Math.round(lon * 1e6)]; put(q[0] - p[0]); put(q[1] - p[1]); p = q } return s }
+  // 経由地をまっすぐ結ぶ相手。点がなければ斜めに近道する
+  globalThis.fetch = async url => { asked++; const { locations, costing_options } = JSON.parse(new URL(url).searchParams.get('json')); assert.ok(locations.length <= 10 && costing_options.auto.shortest); return Response.json({ trip: { legs: [{ shape: enc(locations.map(p => [p.lon, p.lat])) }] } }) }
+  try {
+    const got = await steer(path, [], 'car', true)
+    assert.ok(asked > 1 && got.keep.length && got.miss < .1, JSON.stringify(got))
+  } finally { globalThis.fetch = real }
 })
