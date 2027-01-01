@@ -119,7 +119,6 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .help { padding-left: 1.4em }
 .help li + li { margin-top: 8px }
 #busy .quiet { display: flex; justify-content: center; margin: 12px auto 0 }
-.steps { margin-bottom: 4px; color: var(--go); font-weight: 600 }
 /* 最初の画面に重ねて出す設定 */
 #over { width: 100%; max-width: 520px; max-height: none; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit }
 #over::backdrop { background: #17262b80 }
@@ -135,4 +134,4 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 #over > div:focus { outline: 0 }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
 #ring { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
-:is([data-screen=start], [data-screen=place]) #ring { display: block }
+[data-screen=start] #ring { display: block }

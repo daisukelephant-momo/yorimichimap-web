@@ -79,13 +79,15 @@ function startMap() {
   } catch { $('map').append(note('地図を表示できませんでした。')); return }
   $('map').append(
     el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')),
-    el('button', { id: 'draw', type: 'button', onclick: () => go('place') }, icon('here'), '丸を動かす'),
+    el('button', { id: 'draw', type: 'button', onclick: () => go('start') }, icon('here'), '丸を動かす'),
     el('div', { id: 'ring', attrs: { 'aria-hidden': 'true' } }),
     el('div', { id: 'aim', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'pin goal' }, icon('flag'))))
   if (s.start) showMe(s.start)
   // 地図の出どころの表示は、少し見せたらⓘに畳む
   setTimeout(() => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 8000)
   map.on('move', drawRing)
+  // 指で動かした時だけ、そこを丸の場所として覚える（時間や乗りものを変えても戻らないように）
+  map.on('moveend', e => { if (e.originalEvent && placing()) { keepCenter(); drawNav() } })
   map.on('load', () => {
     // 地名を日本語、なければ英語にする
     for (const l of map.getStyle().layers)
@@ -119,7 +121,7 @@ function choosePoint({ lat, lng }) {
 // ---- 走る辺りの丸 ----
 // 丸の中心はs.center、大きさは時間と乗りもので決まる。合わせている間は、いつも地図の真ん中に出す
 const reach = () => circle(s.hours * 3600, s.mode, s.ride)
-const placing = () => ['start', 'place'].includes(document.body.dataset.screen)
+const placing = () => document.body.dataset.screen === 'start'
 const meters = (lat, zoom) => 40075017 * Math.cos(lat * Math.PI / 180) / 512 / 2 ** zoom // 1ピクセルの長さ
 let areaData = { type: 'FeatureCollection', features: [] }, framed = ''
 function drawRing() {
@@ -133,9 +135,11 @@ function showArea(on) {
   map?.getSource('area')?.setData(areaData)
 }
 /** 丸がちょうど収まる所へ。自分で動かした後は、大きさが変わるまで触らない */
+const keepCenter = () => { const c = map.getCenter(); s.center = { lat: c.lat, lon: c.lng }; framed = view() }
+const view = () => [document.body.dataset.screen, reach(), s.center?.lat, s.center?.lon, placing() && !!me].join()
 function frame() {
   if (!map) return
-  const near = placing(), key = [document.body.dataset.screen, reach(), s.center?.lat, s.center?.lon, near && !!me].join()
+  const near = placing(), key = view()
   if ((near || (document.body.dataset.screen === 'home' && !s.dest && s.center)) && key !== framed) {
     const c = s.center ?? me ?? s.start ?? HOME, { clientWidth: w, clientHeight: h } = map.getContainer()
     map.jumpTo({ center: [c.lon, c.lat], zoom: Math.log2(40075017 * Math.cos(c.lat * Math.PI / 180) / 512 / (2 * reach() / Math.min(w * .8, (h - 48) * .8))) })
@@ -167,7 +171,8 @@ async function locate() {
   try {
     const p = await here()
     showMe(p); watch()
-    map.easeTo({ center: [p.lon, p.lat], ...(!placing() && { zoom: Math.max(map.getZoom(), 14) }) })
+    if (placing()) { s.center = p; frame(); return }
+    map.easeTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 14) })
   } catch (e) { s.error = e.message; draw() }
 }
 // 選んだ線を一番上に描く
@@ -399,7 +404,7 @@ function backward() {
   if (s.shared) return closeShared
   if (s.trip) return s.ending ? () => ending(false) : s.left ? () => { setTrip(null); s.course = s.left; s.left = null; draw() } : null
   if (s.course) return () => undoable('コース選びをやめました', () => { s.course = null; s.page = 'home' })
-  return s.page === 'start' ? null : () => go({ search: 'where', pick: 'where', home: map ? 'place' : 'start', place: 'start', help: 'start' }[s.page] ?? 'home')
+  return s.page === 'start' ? null : () => go({ search: 'where', pick: 'where', home: 'start', help: 'start' }[s.page] ?? 'home')
 }
 /** 白い画面の一番上のボタン。どの画面でも同じ場所に出す */
 function drawNav() {
@@ -483,16 +488,9 @@ function pickView() {
 function startView() {
   pins([])
   return {
-    body: [el('div', {}, note('時間 → 場所 → Googleマップに送る', 'note steps'), title('何時間、寄り道する？')), choice('', HOURS, 'hours'),
-      choice('乗りもの', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode')],
-    bottom: [main('次へ', () => go(map ? 'place' : 'home'))],
-  }
-}
-function placeView() {
-  pins([])
-  return {
-    body: [title(`どの辺りを${s.mode === 'walk' ? '歩く' : '走る'}？`, '地図を動かして、丸を行きたい辺りに合わせてください')],
-    bottom: [main('これでOK', () => { const c = map.getCenter(); s.center = { lat: c.lat, lon: c.lng }; go('home') })],
+    body: [title('何時間、どの辺り？', map ? '地図を動かして、丸を行きたい辺りに合わせてください' : '地図を表示できないため、今いる場所の近くで探します'), choice('', HOURS, 'hours'),
+      choice('', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode')],
+    bottom: [main('これでOK', () => { if (map) keepCenter(); go('home') })],
   }
 }
 
@@ -637,13 +635,13 @@ function draw() {
   const over = MODALS[screen], base = over ? 'home' : screen
   document.body.dataset.screen = screen
   document.body.toggleAttribute('data-over', !!over)
-  const v = { shared: sharedView, trip: tripView, course: courseView, home, search: searchView, pick: pickView, start: startView, place: placeView, help: helpView }[base]()
+  const v = { shared: sharedView, trip: tripView, course: courseView, home, search: searchView, pick: pickView, start: startView, help: helpView }[base]()
   document.body.toggleAttribute('data-fit', !v.peek) // 1段で全部見せる画面
   const flat = a => a.flat().filter(Boolean)
   $('body').replaceChildren(...flat(v.body)); $('bottom').replaceChildren(...flat([s.error && screen !== 'search' && note(s.error, 'note bad'), s.undo && el('div', { id: 'undo', attrs: { role: 'status' } }, s.undo.text, quiet('元に戻す', undo)), ...v.bottom ?? []]))
   drawNav()
   if (screen === 'search') showHints()
-  showArea(!['start', 'place', 'pick', 'trip', 'shared'].includes(screen))
+  showArea(!['start', 'pick', 'trip', 'shared'].includes(screen))
   const tall = measure(v.peek)
   fit()
   frame()
