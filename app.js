@@ -351,7 +351,8 @@ const next = () => run('残り時間を計算しています', async () => {
   const path = await line([o, ...stops.map(x => x.place), t.dest], t.mode, t.avoid).catch(() => [])
   setTrip({ ...t, stops, path, at: Date.now() })
 })
-const finish = () => { setTrip(null); s.message = ''; draw() }
+const finish = () => { setTrip(null); s.message = ''; s.ending = false; draw() }
+const ending = on => { s.ending = on; draw() }
 
 // ---- 画面 ----
 function home() {
@@ -453,14 +454,14 @@ function tripView() {
   const sights = !t.ride && t.stops.length > 0
   return {
     body: [s.message && note(s.message, 'note bad'),
-      el('div', {}, note(t.ride ? '遠回り中' : '寄り道中'), el('h1', {}, sights ? `次は ${t.stops[0].place.name}` : `${t.dest.name}へ`)),
+      el('div', {}, el('div', { className: 'row' }, note(t.ride ? '遠回り中' : '寄り道中'), !s.ending && quiet('終了', () => ending(true))), el('h1', {}, sights ? `次は ${t.stops[0].place.name}` : `${t.dest.name}へ`)),
       el('ol', { className: 'stops' }, rows, stopRow(t.dest.name, `${clock(t.arriveBy)} ごろまでに到着`)),
       walkGuide(t),
       note(sights ? '寄り道はすべてGoogleマップに渡してあり、この画面を触らなくても案内は続きます。予定がずれたら「次の寄り道へ」を押すと、残りを組み直します。' : '案内はGoogleマップで続きます。この画面を触る必要はありません。'),
-      el('div', { className: 'stack' }, sights && t.stops.length > 1 && quiet('残りをやめて、まっすぐ行き先へ', () => { setTrip({ ...t, stops: [], path: [] }); draw() }),
-        sights && quiet('寄り道を終わる', finish))],
+      el('div', { className: 'stack' }, sights && t.stops.length > 1 && quiet('残りをやめて、まっすぐ行き先へ', () => { setTrip({ ...t, stops: [], path: [] }); draw() }))],
     peek: s.message ? 2 : 1,
-    bottom: [s.error && note(s.error, 'note bad'), sights ? quiet(t.stops.length > 1 ? '次の寄り道へ' : '行き先へ向かう', next) : quiet('寄り道を終わる', finish),
+    bottom: s.ending ? [note('このコースを終了しますか？ Googleマップの案内は、Googleマップで止めてください。'), quiet('続ける', () => ending(false)), main('終了する', finish)]
+      : [s.error && note(s.error, 'note bad'), sights && quiet(t.stops.length > 1 ? '次の寄り道へ' : '行き先へ向かう', next),
       link('Googleマップで案内を開く', 'main', mapsLink(t.dest, t.stops.map(x => x.place), t.mode, t.avoid))],
   }
 }
