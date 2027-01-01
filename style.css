@@ -132,7 +132,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 /* 丸の動かし方を、カタツムリがしゃべる。現在地ボタンと同じく下の画面に乗せ、左下に出す */
 #hint { position: absolute; left: 8px; bottom: calc(100% + 6px); align-items: flex-end; gap: 10px; pointer-events: none; display: none }
 #hint img { width: 62px; height: 62px; filter: drop-shadow(0 1px 2px #17262b40) }
-#hint p { position: relative; margin-bottom: 8px; padding: 7px 13px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px #17262b33; font-size: 14px; font-weight: 700; line-height: 1.35; white-space: nowrap }
+#hint p { position: relative; margin-bottom: 8px; padding: 7px 13px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px #17262b33; font-size: min(14px, 4vw); font-weight: 700; line-height: 1.35; white-space: nowrap }
 #hint p::before { content: ""; position: absolute; right: 100%; bottom: 14px; margin-right: -1px; border: solid transparent; border-width: 6px 10px 6px 0; border-right-color: #fff }
 [data-base=start] #hint { display: flex }
 @media (max-height: 700px) {
@@ -163,7 +163,8 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .stay { max-width: 260px; margin: 8px 0 }
 .stay button { flex-direction: row; min-height: 48px; gap: 6px }
 .stay .pic { width: 30px; height: 30px }
-.tools .quiet { justify-content: center }
+.tools .quiet { justify-content: center; gap: 6px; padding: 0 6px; font-size: min(15px, 3.8vw) }
+.tools .quiet .icon { width: 16px; height: 16px }
 .help { padding-left: 1.4em }
 .help li + li { margin-top: 8px }
 #busy .quiet { display: flex; justify-content: center; margin: 12px auto 0 }
@@ -208,7 +209,6 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 @keyframes drop { from { transform: translateY(-100%) } }
 @media (prefers-reduced-motion: reduce) { #bar { animation: none } }
 [data-base=start][data-stop] #bar { display: flex }
-[data-base=start][data-stop] #hint { display: none }
 #gap b { color: var(--route) }
 /* お知らせ。どの画面でも一番上に、帯で出す */
 #say { position: absolute; z-index: 5; inset: 0 0 auto; display: none; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(env(safe-area-inset-top) + 60px); padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; line-height: 1.4; box-shadow: 0 2px 10px #17262b59; animation: drop .22s cubic-bezier(.2, .9, .25, 1) }
@@ -237,6 +237,10 @@ body[data-base=start][data-stop] { --under: 76px }
 }
 @media (max-width: 350px) { [data-back] #say { padding-left: 124px; gap: 8px; font-size: 12px } [data-back] #say .quiet { padding: 0 8px; font-size: 13px } }
 #over #back { position: fixed }
+[data-two]:not([data-over]) #back { gap: 3px; padding: 0 12px 0 8px; font-size: 14px; line-height: 1.25; text-align: left }
+[data-two]:not([data-over]) #say { padding-left: 148px }
+[data-two] #say .quiet { width: 98px; padding: 0 9px; font-size: 13px; line-height: 1.25; text-align: left; white-space: normal }
+@media (max-width: 392px) { [data-two]:not([data-over]) #state { left: 146px; right: 8px } }
 /* 今の状態を書いた、小さな木の看板。地図の真ん中の上からぶら下がる。*/
 #state { --rope: 18px; position: absolute; z-index: 3; left: 0; right: 0; width: fit-content; top: calc(env(safe-area-inset-top) + 17px); display: flex; align-items: center; height: 28px; margin: 0 auto; padding: 0 14px; border: 1.5px solid #7a4a1e; border-radius: 5px 7px 4px 6px; background: radial-gradient(circle at 6px 50%, #5b3513 1.6px, #0000 2.1px), radial-gradient(circle at calc(100% - 6px) 50%, #5b3513 1.6px, #0000 2.1px), repeating-linear-gradient(1.5deg, #0000 0 5px, #9a622b40 5px 6px, #0000 6px 9px, #fff3 9px 10px), linear-gradient(#e3b273, #cc9450); box-shadow: 0 2px 5px #17262b59, inset 0 1px #fff6; color: #3c210a; font-size: 13px; font-weight: 700; transform-origin: 50% calc(-1 * var(--rope)); pointer-events: none }
 #state::before { content: ""; position: absolute; left: 16px; right: 16px; bottom: 100%; height: var(--rope); border: solid #8a5a2b; border-width: 0 2px }
@@ -249,6 +253,7 @@ body[data-base=start][data-stop] { --under: 76px }
 /* 縦の短い画面では、看板まで出すと丸が隠れる */
 @media (max-height: 700px) {
   [data-base=start] #state { display: none }
+  [data-stop]:not([data-sheet=down], [data-drag]) #hint { display: none } /* 設定のボタンと重なる */
   #area { top: 18px; font-size: 12px } /* 左上のボタンと重ならないよう、丸の内側へ */
 }
 /* 丸を動かしている間は下の画面を下げ、指を離すと勢いよく戻す */

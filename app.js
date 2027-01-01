@@ -166,6 +166,7 @@ let dragging = false, pushed = false, pad = 0, head = 0, foot = 0
 /** 丸をこれ以上動かせない時は、地図の上に、出発地を変えるバーを出す */
 const showBar = on => {
   document.body.toggleAttribute('data-stop', on)
+  $('hint').lastChild.replaceChildren(...on ? ['もっと遠くに行くなら、', el('br'), '上のバーを押してね'] : ['地図を動かして、', el('br'), '行動範囲を決めてね'])
   if (on) { s.error = ''; s.undo = null; drawSay() }
 }
 const placing = () => document.body.dataset.base === 'start'
@@ -543,14 +544,15 @@ function drawSay() {
   document.body.toggleAttribute('data-say', !!text)
 }
 /** 左上のボタンの文字。「戻る」ではなく、押すと何をするかを書く */
-const backLabel = () => s.shared ? (s.shared.mine ? '記録一覧' : '閉じる') : s.trip ? '選び直す' : s.course ? '編集する' : s.page === 'search' || s.page === 'pick' ? '選び直す' : s.page === 'help' || s.page === 'log' ? '設定' : '閉じる'
+const backLabel = () => s.shared ? (s.shared.mine ? '記録一覧' : '閉じる') : s.trip ? '選び直す' : s.course ? 'コース作成に戻る' : s.page === 'search' || s.page === 'pick' ? '選び直す' : s.page === 'help' || s.page === 'log' ? '設定' : '閉じる'
 /** 1つ前に戻るボタンは、どの画面でも地図の左上。白い画面の一番上は、その画面でたまに使うものだけ */
 function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
   // 左上は、最初の画面では設定、ほかの画面では1つ前へ戻る
   $('back').hidden = !back && !home; $('back').onclick = back ?? (() => go('settings'))
-  $('back').replaceChildren(...back ? [icon('back'), backLabel()] : [icon('gear'), '設定'])
+  $('back').replaceChildren(...back ? [icon('back'), el('span', {}, ...backLabel() === 'コース作成に戻る' ? ['コース作成に', el('br'), '戻る'] : [backLabel()])] : [icon('gear'), '設定'])
   document.body.toggleAttribute('data-back', !$('back').hidden)
+  document.body.toggleAttribute('data-two', !!back && backLabel() === 'コース作成に戻る') // 2行の幅の広いボタン
   // 今、何をしている所か
   const now = home ? 'コース作成中' : s.shared ? (s.shared.mine ? '記録を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
     : s.page === 'search' || s.page === 'pick' ? `${s.end === 'from' ? '出発地' : '行き先'}を選択中` : s.page === 'log' ? '記録を表示中' : ''
@@ -652,7 +654,7 @@ function startView() {
 const helpView = () => ({
   body: [title('使い方'),
     el('ol', { className: 'help' }, ['時間と乗りものを選び、地図を動かして、丸を行きたい辺りに合わせます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースをGoogleマップに送ると、道を案内してくれます。iPhoneでは、車のコースをAppleマップにも送れます。', '行ったコースは、最初の画面の「設定」にある「記録」に残ります。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
-    el('div', {}, el('h2', {}, '間違えた時は'), note('最初の画面のほかは、左上のボタンで1つ前に戻ります。「編集する」を押しても、作ったコースは消えません。右上の「さっきの地図へ」でまた開けます。「設定をリセット」を押すと、選んだものが最初の状態に戻ります。')),
+    el('div', {}, el('h2', {}, '間違えた時は'), note('最初の画面のほかは、左上のボタンで1つ前に戻ります。「コース作成に戻る」を押しても、作ったコースは消えません。右上の「さっきの地図へ」でまた開けます。「設定をリセット」を押すと、選んだものが最初の状態に戻ります。')),
     el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')),
     quiet('このアプリを友達に教える', () => send('遠回りナビ：時間と場所を選ぶと遠回りコースができて、Googleマップに送れます', PAGE), 'send')],
 })
@@ -690,7 +692,7 @@ const stopRow = (name, detail, mark, place, extra) => el('li', { className: mark
   place && el('div', { className: 'links' }, opens('写真と口コミを見る', 'popular', reviewLink(place)), place.wiki && opens('Wikipediaで読む', 'history', place.wiki)))
 
 /** シートを引き上げなくても、押せば中身が見えるように */
-const moreText = () => high() ? '閉じる' : s.shared ? 'くわしく見る' : 'くわしく・変更'
+const moreText = () => high() ? '閉じる' : '立ち寄る所を見る'
 const more = () => el('button', { id: 'more', type: 'button', className: 'quiet', onclick: () => sheet(high() ? 'low' : 'high') }, el('span', {}, moreText()), icon('back'))
 
 function courseView() {
@@ -704,7 +706,7 @@ function courseView() {
         return b
       })),
       el('div', {}, el('div', { className: 'titled' }, el('h1', { className: 'via' }, c.stops.map(x => x.place.name).join(' → ')), heart(courseRecord(c))), note(`${stays ? `${MODES[c.mode]}で観光` : `${OUTING[c.mode]}のみ`} ・ ${clock(c.madeAt + spent(c) * 1000)}ごろ${c.loop ? 'に戻る' : '到着'}`), c.extra > 600 && note(`丸までの行き帰り 約${minutes(c.extra)}を足しています`), gap(c),
-        el('div', { className: 'tools' }, more(), quiet('別のコース', () => find(true), 'shuffle'))),
+        el('div', { className: 'tools' }, more(), quiet('別のコースを作る', () => find(true), 'shuffle'))),
       el('ol', { className: 'stops' }, c.stops.map((x, i) => stopRow(x.place.name, `移動${minutes(x.travel)}${x.stay ? ` ・ 滞在${minutes(x.stay)}` : ''}`, String(i + 1), x.place, stayChoice(x, i, () => swap(i)))), stopRow(c.dest.name, `移動${minutes(c.finalTravel)}`)),
       fromNote(c),
       c.again > .2 && note('この辺りは道が少ないため、一部で同じ道を通ります。'),
@@ -800,7 +802,7 @@ const sizes = new ResizeObserver(() => requestAnimationFrame(() => { const old =
 addEventListener('resize', () => layout())
 function startSheet() {
   const box = $('sheet')
-  box.append(el('div', { id: 'hint' }, el('img', { src: 'snail.webp', alt: '' }), el('p', {}, '地図を動かして、', el('br'), '行動範囲を決めてね')), el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')))
+  box.append(el('div', { id: 'hint' }, el('img', { src: 'snail.webp', alt: '' }), el('p', { role: 'status' })), el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')))
   let y0 = null, t0, base, drag
   $('grip').onclick = () => document.body.hasAttribute('data-drag') ? rise() : sheet(step === 'down' ? steps.at(-2) : step === 'high' && steps.includes('low') ? 'low' : steps.at(-1))
   box.addEventListener('touchstart', e => { if (steps.length < 2) return; y0 = e.touches[0].clientY; t0 = e.timeStamp; drag = 0; base = new DOMMatrix(getComputedStyle(box).transform).m42 }, { passive: true })
