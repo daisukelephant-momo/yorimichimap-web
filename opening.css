@@ -2,7 +2,7 @@
 #hello { position: fixed; inset: 0; z-index: 10; background: #fff1d7; animation: bye .45s 5s ease-in forwards } /* 地図の出典を5秒は見せる決まり（OpenStreetMap）。急ぐ時は触れば消える */
 .seen #hello { display: none }
 /* 地図の出典。ここで見せる代わりに、地図の上では小さなⓘだけにする */
-.credit { display:block; margin-top:6px; font-family:-apple-system,"Hiragino Sans",sans-serif; font-size:11px; font-weight:600; line-height:1.45 }
+.credit { position:absolute; z-index:4; left:0; right:0; bottom:max(5px,env(safe-area-inset-bottom)); width:fit-content; margin:0 auto; padding:1px 9px; border-radius:10px; background:#fffaf0d9; color:var(--ink); font-size:min(10px,3vw); font-weight:500; line-height:18px; white-space:nowrap }
 @keyframes bye { to { opacity: 0; visibility: hidden } }
 .opening { position:relative; isolation:isolate; width:100%; height:100%; overflow:hidden; background:#fff1d7 }
 .land { position:absolute; inset:0; background-image:url(landscape.webp); background-size:100% 100%; background-repeat:no-repeat }
