@@ -88,17 +88,15 @@ function startMap() {
   const c = s.start ?? HOME
   try {
     map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [c.lon, c.lat], zoom: 12, attributionControl: { compact: true },
-      transformCameraUpdate: ({ center: c }) => { // 輪を置いて旗を立てる間は、旗が輪から出ないようにする
-        if (!deciding || s.page !== 'pick' || !s.center) return {}
+      transformCameraUpdate: ({ center: c }) => { // 旗が輪から出ないようにする
+        if (s.page !== 'pick' || !s.center) return {}
         const at = { lat: c.lat, lon: c.lng }, to = keepIn(at, s.center)
         return to === at ? {} : { center: new maplibregl.LngLat(to.lon, to.lat) }
       } })
   } catch { $('map').append(note('地図を表示できませんでした。')); return }
   $('map').append(
-    el('div', { id: 'ring' }, el('button', { id: 'area', type: 'button', onclick: expand })),
-    el('button', { id: 'here', type: 'button', onclick: expand }, 'このエリアにする'),
-    el('div', { id: 'aim', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'pin goal' }, icon('flag'))),
-    el('button', { id: 'put', type: 'button', onclick: () => choosePoint(map.getCenter()) }))
+    el('div', { id: 'ring' }, el('button', { id: 'area', type: 'button', onclick: () => go('plan') })),
+    el('div', { id: 'aim', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'pin goal' }, icon('flag'))))
   if (s.start) showMe(s.start)
   // 地図の出典は起動画面で見せるので、地図の上では初めからⓘに畳む。起動画面を飛ばした時だけ、5秒見せてから畳む
   const fold = () => {
@@ -112,7 +110,7 @@ function startMap() {
   // 指で動かした時（離した後に滑っている間も）だけ、そこを丸の場所として覚える。時間や乗りものを変えても戻らないように
   map.on('move', e => { if (e.originalEvent && placing()) { keepCenter(); away = outside(); placed = true } drawRing() })
   // 丸を合わせる画面では、地図に触れた瞬間に下の画面を下げ、全部の指が離れたら戻す
-  const touch = () => { if (Date.now() - opened < 500) return; clearTimeout(rising); document.body.toggleAttribute('data-drag', placing()) }
+  const touch = () => { if (Date.now() - opened < 500) return; clearTimeout(rising); document.body.toggleAttribute('data-drag', placing()); drawZone() }
   const leave = e => { if (!e.touches?.length) { clearTimeout(rising); rising = setTimeout(settle, placed ? 1000 : 2000) } } // 続けて動かせるように、少し待ってから上げる
   map.on('touchstart', touch); map.on('mousedown', touch)
   map.on('dblclick', e => { if (Date.now() - opened < 500) e.preventDefault() }) // 「このエリアにする」の2回押しで、地図が拡大しないように
@@ -140,7 +138,7 @@ function startMap() {
     }
     if (s.page === 'pick' && !s.shared && !s.trip) map.easeTo({ center: e.lngLat })
     const { clientX: x, clientY: y } = e.originalEvent, tag = $('area').getBoundingClientRect()
-    if (placing() && x >= tag.left - 6 && x <= tag.right + 6 && y >= tag.top - 9 && y <= tag.bottom + 9) expand() // 札の上からも地図を動かせるよう、札は素通しにしてある
+    if (placing() && x >= tag.left - 6 && x <= tag.right + 6 && y >= tag.top - 9 && y <= tag.bottom + 9) go('plan') // 札の上からも地図を動かせるよう、札は素通しにしてある
   })
 }
 function choosePoint({ lat, lng }) {
@@ -163,9 +161,9 @@ function keepIn(c, p = leaving()) {
   return far <= most ? c : { lat: p.lat + (c.lat - p.lat) * most / far, lon: p.lon + (c.lon - p.lon) * most / far }
 }
 let rising
-const rise = () => { clearTimeout(rising); document.body.removeAttribute('data-drag') }
+const rise = () => { clearTimeout(rising); document.body.removeAttribute('data-drag'); drawZone() }
 // away＝出発地が丸の外にある。placed＝丸を動かして、まだ「このエリアにする」を押していない
-let away = false, placed = false, deciding = false, pad = 0, head = 0, foot = 0
+let away = false, placed = false, deciding = false, pad = 0, head = 0
 /** 丸を、出発地が入らない所に置いた時は、出発地、続けて到着地の旗を立ててもらう */
 function decide() { deciding = true; placed = false; s.end = 'from'; go('pick') }
 /** 丸を動かした後は、「このエリアにする」を押すまで、下の画面を下げておく */
@@ -174,14 +172,18 @@ function settle() {
   rise()
 }
 /** エリアが決まったら、下の画面を出す。出発地が輪の外にある時は、先に旗を立ててもらう */
-function expand() {
-  if (away) return decide()
+const expand = () => away && zoning() ? decide() : raise()
+/** エリアを決めている間。下の画面は少しだけ出して、「このエリアにする」を見せる */
+const zoning = () => placing() && (step === 'down' || document.body.hasAttribute('data-drag'))
+const drawZone = () => $('bottom').toggleAttribute('data-zone', zoning())
+/** 下の画面を出す */
+function raise() {
   placed = false; opened = Date.now()
   const hidden = step === 'down'
   rise(); if (hidden) { sheet(steps.at(-2)); grow() }
 }
-/** 下の画面が、下からぐいっと伸びてくる */
-const grow = () => matchMedia('(prefers-reduced-motion: reduce)').matches || $('sheet').animate([{ transform: 'translateY(100%)' }, {}], { duration: 480, easing: 'cubic-bezier(.2, .9, .25, 1)' })
+/** 少し出ていた下の画面が、ぐいっと伸びてくる */
+const grow = () => matchMedia('(prefers-reduced-motion: reduce)').matches || $('sheet').animate([{ transform: `translateY(${heights.high - heights.down}px)` }, {}], { duration: 480, easing: 'cubic-bezier(.2, .9, .25, 1)' })
 /** 旗を立て終えたら下の画面を出し、途中でやめたら輪を置く所へ戻る */
 const chosen = () => { const was = deciding; go('start'); if (was) { opened = Date.now(); grow() } }
 const quit = () => { const was = deciding; go('start'); if (was) sheet('down') }
@@ -208,7 +210,7 @@ function frame() {
   const key = view()
   const box = $('ring'), before = framed && key !== framed && placing() ? ringWas : 0 // 地図は先に描き直されるので、前の大きさは覚えておく
   if (placing() && key !== framed) {
-    const c = s.center ?? s.from ?? me ?? s.start ?? HOME, { clientWidth: w, clientHeight } = map.getContainer(), h = clientHeight - pad - head - foot
+    const c = s.center ?? s.from ?? me ?? s.start ?? HOME, { clientWidth: w, clientHeight } = map.getContainer(), h = clientHeight - pad - head
     // 時間や乗りものを変えた時は、地図の縮尺はそのままで、丸が伸び縮みする。小さすぎる時と、はみ出す時だけ、地図の方を合わせる
     const most = Math.min(w * .8, (h - 16) * .92), ring = most * Math.min(1, Math.max(.3, .65 * reach() / circle(7200, 'car', false)))
     map.jumpTo({ center: [c.lon, c.lat], zoom: Math.log2(40075017 * Math.cos(c.lat * Math.PI / 180) / 512 / (2 * reach() / ring)) })
@@ -522,7 +524,7 @@ function toggleStay(c, i) {
 }
 
 // ---- 戻る・やり直す ----
-const go = page => { if (page === 'start') deciding = false; document.body.toggleAttribute('data-deciding', deciding); s.page = page; s.error = ''; s.sent = ''; draw() }
+const go = page => { if (page === 'start') deciding = false; if (page === 'pick' && !s.center && leaving()) s.center = { lat: leaving().lat, lon: leaving().lon }; s.page = page; s.error = ''; s.sent = ''; draw() }
 const reset = () => {
   s.sent = '最初の状態にしました'
   Object.assign(s, FRESH, { page: 'start', results: [], used: [], text: '', error: '' })
@@ -580,7 +582,7 @@ function drawNav() {
   const area = home && step === 'down'
   const now = area ? `${OUTING[s.mode].replace('お', '')}するエリア` : home ? 'コース作成中' : s.shared ? (s.shared.mine ? '履歴を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
     : s.page === 'search' || s.page === 'pick' ? `${s.end === 'from' ? '出発地' : '到着地'}を決める` : ''
-  $('state').hidden = !now; $('state').disabled = !home; $('state').onclick = expand
+  $('state').hidden = !now
   const before = $('state').firstChild?.textContent
   $('state').replaceChildren(el('b', {}, now), ...area ? [el('small', {}, '地図を動かして決めます')] : home ? [el('small', {}, `${s.hours === 5 ? '半日' : `${s.hours}時間`}・${MODES[s.mode]}・${feelingsText()}`)] : [])
   if (now !== before) { // 看板が変わる時は、上から揺れながら下りてくる
@@ -598,7 +600,7 @@ const feelingsText = () => (THEMES[s.feelings[0]] ?? 'おまかせ') + (s.feelin
 const OUTING = { car: 'ドライブ', motorcycle: 'ツーリング', bicycle: 'サイクリング', walk: 'お散歩' }
 const HOURS = [[1, '1時間'], [2, '2時間'], [3, '3時間'], [5, '半日']]
 // 最初の画面に重ねて出す画面。設定は歯車のボタンから広がり、履歴は右から、ほかは下から出す
-const MODALS = { from: fromView, where: whereView, fun: funView, feel: feelView, settings: settingsView, help: () => helpView(), log: logView }
+const MODALS = { plan: planView, from: fromView, where: whereView, fun: funView, feel: feelView, settings: settingsView, help: () => helpView(), log: logView }
 const SIDES = { settings: 'pop', help: 'pop', log: 'right' }
 const ends = () => [s.from && { ...s.from, ...START }, s.dest && { ...s.dest, kind: 'goal' }].filter(Boolean)
 const START = { kind: 'from', mark: '発' }
@@ -616,7 +618,7 @@ function placeView(end, text, first) {
   return {
     body: [title(text, fromLine()), el('div', { className: 'options' },
       ...first.map(x => option(...x)),
-      option('flag', '地図にピンを立てる', '地図を動かして、ピンを合わせる', () => go('pick')),
+      option('flag', '地図にピンを立てる', '輪の中に旗を立てる', () => go('pick')),
       option('search', '名前で探す', '近くの有名な場所からも選べる', openSearch))],
   }
 }
@@ -624,6 +626,10 @@ function fromView() { return placeView('from', 'どこから出発しますか�
   ['here', '今いる場所', 'スマホの位置情報を使う', () => { if (s.from || away) setFrom(null); go('start') }, !s.from]]) }
 function whereView() { return placeView('where', 'どこへ行きますか？', [['loop', s.from ? '出発地に戻る' : '今いる場所に戻る', 'ぐるっと一周して帰ってくる', () => { s.dest = null; go('start') }, !s.dest]]) }
 
+const planChoices = () => [choice('どのくらい出かけますか？', HOURS, 'hours'),
+  choice('何で出かけますか？', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode')]
+/** 緑の札を押した時の小さな画面。時間と乗りものだけ */
+function planView() { return { body: planChoices(), bottom: [pickIt('これでOK', () => go('start'))] } }
 function funView() {
   const motor = s.mode === 'car' || s.mode === 'motorcycle'
   return {
@@ -662,10 +668,9 @@ function pickView() {
   const from = s.end === 'from', pin = $('aim')?.firstChild
   if (pin) { pin.className = `pin ${from ? 'from' : 'goal'}`; pin.replaceChildren(from ? START.mark : icon('flag')) }
   const label = from ? 'ここから出発' : 'ここに到着'
-  if (pin) $('put').textContent = label // 決めるボタンは、旗のすぐ下に出す
-  return { body: [title(`${from ? '出発地' : '到着地'}を決めてください`, deciding ? '地図を動かして、輪の中に旗を立てます' : '地図を動かして、旗を合わせます')],
-    bottom: [!map && pickIt(label, () => {}, true),
-      !from && deciding ? el('button', { id: 'same', type: 'button', className: 'main line', onclick: () => { s.dest = null; chosen() } }, '出発地と同じにする')
+  return { body: [title(`${from ? '出発地' : '到着地'}を決めてください`, '地図を動かして、輪の中に旗を立てます')],
+    bottom: [pickIt(label, () => choosePoint(map.getCenter()), !map),
+      !from ? el('button', { id: 'same', type: 'button', className: 'main line', onclick: () => { s.dest = null; chosen() } }, '出発地と同じにする')
         : el('button', { id: 'cancel', type: 'button', className: 'quiet under', onclick: quit }, 'やっぱりやめる')] }
 }
 
@@ -673,12 +678,12 @@ function startView() {
   const tile = (label, value, page, i) => el('button', { type: 'button', className: 'tile', onclick: () => go(page), attrs: { 'data-key': page } }, el('strong', {}, label), icon('back'), pic(i), el('b', {}, value))
   pins(ends())
   const size = `${onlyRide() ? OUTING[s.mode] : `${MODES[s.mode]}で観光`} ${HOURS.find(([h]) => h === s.hours)[1]}`
-  $('area')?.replaceChildren(pic(s.mode), size); $('area')?.setAttribute('aria-label', `${size}。押すと変えられます`)
+  $('area')?.replaceChildren(pic(s.mode), size, icon('tune')); $('area')?.setAttribute('aria-label', `${size}。押すと変えられます`)
   return {
-    body: [!map && note('地図を表示できないため、今いる場所の近くで探します'), choice('どのくらい出かけますか？', HOURS, 'hours'),
-      choice('何で出かけますか？', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode'),
+    body: [!map && note('地図を表示できないため、今いる場所の近くで探します'), ...planChoices(),
       el('div', { className: 'tiles' }, tile('出発地', s.from?.name ?? '今いる場所', 'from', s.from ? 'flag' : 'here'), tile('到着地', s.dest?.name ?? (s.from ? '出発地に戻る' : ['今いる場所', el('wbr'), 'に戻る']), 'where', s.dest ? 'flag' : 'loop'), s.mode !== 'walk' && tile('楽しみ方', s.ride ? [OUTING[s.mode], el('wbr'), 'のみ'] : '各場所で観光', 'fun', s.ride ? 'road' : 'camera'), tile('寄りたい所', feelingsText(), 'feel', s.feelings[0] ?? 'shuffle'))],
     bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))),
+      el('div', { id: 'zone' }, el('h1', {}, 'エリアを決めてください'), note('地図を動かして、輪を合わせます'), pickIt('このエリアにする', expand)),
       el('button', { id: 'reset', type: 'button', hidden: untouched(), onclick: () => { if (Date.now() - opened > 500) sure('本当にリセットしていいですか？', '時間や場所などが、最初の状態に戻ります', 'リセットする', reset) } }, icon('loop'), '設定をリセット'),
       main('コースを作る', () => { if (Date.now() - opened > 500) away ? decide() : find() })], // 「このエリアにする」の続けて2回押しで、作り始めないように
   }
@@ -802,17 +807,17 @@ function sheet(to) {
   $('sheet').style.transform = ''
   // 丸を合わせる画面では、地図を下の画面の裏（pad）まで広げておく。動かす間だけ下の画面を下げても、丸の位置がずれないように
   const low = to === 'down' ? heights.down : heights.low, under = placing() ? Math.max(0, low - heights.down) : 0
-  const over = placing() && (innerHeight > 700 || step === 'down') ? 76 : 0, below = placing() && step === 'down' ? 66 : 0 // 上の看板と、丸の下のボタンの分。丸をその間に置く
-  for (const [k, v] of Object.entries({ low, pad: under, head: over, foot: below, down: heights.down })) $('page').style.setProperty(`--${k}`, `${v}px`)
+  const over = placing() && (innerHeight > 700 || step === 'down') ? 76 : 0 // 上の看板の分。丸をその下に置く
+  for (const [k, v] of Object.entries({ low, pad: under, head: over, down: heights.down })) $('page').style.setProperty(`--${k}`, `${v}px`)
   $('nav').inert = $('body').inert = to === 'down'
-  $('bottom').inert = $('grip').inert = to === 'down' && placing()
+  drawZone()
   if (to !== 'high') $('body').scrollTop = 0
   $('grip').ariaExpanded = String(to !== 'down')
   $('grip').replaceChildren(...to === 'down' && !placing() ? [icon('back'), '引き上げて、メニューを出す'] : [])
-  if (to !== 'down') $('grip').ariaLabel = 'メニューを下げて、地図を広く見る'; else $('grip').removeAttribute('aria-label')
+  if (to !== 'down' || placing()) $('grip').ariaLabel = to === 'down' ? 'メニューを上げる' : 'メニューを下げて、地図を広く見る'; else $('grip').removeAttribute('aria-label')
   if ($('more')) $('more').firstChild.textContent = moreText()
   map?.resize()
-  if (map && (under !== pad || over !== head || below !== foot)) map.setPadding({ top: head = over, left: 0, right: 0, bottom: (pad = under) + (foot = below) })
+  if (map && (under !== pad || over !== head)) map.setPadding({ top: head = over, left: 0, right: 0, bottom: pad = under })
   if (map) placing() ? frame() : drawRing()
   if (placing()) drawNav() // 看板の言葉を、今していることに合わせる
 }
@@ -821,10 +826,13 @@ function measure(peek) {
   const last = [...$('body').children].slice(0, peek || undefined).at(-1)
   const top = $('sheet').getBoundingClientRect().top, inside = last ? last.getBoundingClientRect().bottom - top + $('body').scrollTop : 0
   const grip = step === 'down' ? $('grip').offsetHeight - 20 : 0 // 下げている間は、つまみが大きい
+  $('bottom').toggleAttribute('data-zone', true); const zone = placing() ? $('bottom').offsetHeight : 0
+  $('bottom').toggleAttribute('data-zone', false)
   // 「設定をリセット」は、上がっている時だけ出る。どちらの段の高さも、今の段によらず同じになるように足し引きする
   const extra = $('reset') ? 46 : 0, full = $('bottom').offsetHeight + (extra && !$('reset').offsetHeight ? extra : 0)
   const want = Math.round(inside - grip + 14 + full), most = $('sheet').offsetHeight
-  heights = { high: most, low: Math.min(want, most), down: placing() ? 0 : 44 + full - extra } // 輪を置く間は、下の画面ごと隠す
+  heights = { high: most, low: Math.min(want, most), down: placing() ? 20 + zone : 44 + full - extra }
+  drawZone()
   return want > most
 }
 let peeking, opened = 0
@@ -842,8 +850,8 @@ function startSheet() {
   const box = $('sheet')
   box.append(el('button', { id: 'gear', type: 'button', onclick: () => go('settings'), attrs: { 'aria-label': '設定' } }, icon('gear')), el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')))
   let y0 = null, t0, base, drag
-  box.addEventListener('click', e => { if (placing() && !e.target.closest('button, a')) expand() }) // 下げてある時は、余白を押しても広がる
-  $('grip').onclick = () => document.body.hasAttribute('data-drag') ? rise() : sheet(step === 'down' ? steps.at(-2) : step === 'high' && steps.includes('low') ? 'low' : steps.at(-1))
+  box.addEventListener('click', e => { if (placing() && step === 'down' && !e.target.closest('button, a')) expand() }) // 下げてある時は、余白を押しても広がる
+  $('grip').onclick = () => document.body.hasAttribute('data-drag') ? rise() : zoning() ? expand() : sheet(step === 'down' ? steps.at(-2) : step === 'high' && steps.includes('low') ? 'low' : steps.at(-1))
   box.addEventListener('touchstart', e => { if (steps.length < 2) return; y0 = e.touches[0].clientY; t0 = e.timeStamp; drag = 0; base = new DOMMatrix(getComputedStyle(box).transform).m42 }, { passive: true })
   box.addEventListener('touchmove', e => {
     if (y0 == null) return
@@ -915,7 +923,7 @@ function draw() {
   $('busy').hidden = !s.busy; $('busyText').textContent = s.busy
   if (!s.busy) $('busy').removeAttribute('data-think')
   $('page').inert = !!s.busy
-  if (focus) document.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true })
+  if (focus) ($('over').open ? $('over') : document).querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true })
 }
 $('hello').onclick = e => e.currentTarget.remove() // 急いでいる時は触って飛ばす
 $('busyText').after(quiet('やめる', stop))
