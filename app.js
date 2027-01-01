@@ -23,6 +23,7 @@ const FRESH = { from: null, hours: 2, feelings: [], mode: 'car', ride: false, av
 const { feeling: old, ...settings } = load('settings', {}) // 1つだけ選べた頃の設定も引き継ぐ
 const s = {
   ...FRESH, feelings: old ? [old] : [], ...settings,
+  last: null, // 戻る前に見ていたコース。新しく作るまで、そのまま開ける
   page: 'start', results: [], start: null, used: [], trip: load('trip', null), log: load('log', []), busy: '', error: '', trouble: false,
 }
 // お試し用: ?from=緯度,経度 で出発地を決める
@@ -300,7 +301,7 @@ const find = (more = false) => run('コースを最大3つ考えています', a
   s.undo = more ? { text: '別のコースにしました', back: '前のコースに戻る', was: snapshot() } : null
   s.used = used
   s.courses = list.map((c, i) => ({ ...c, extra, hours: s.hours, plan: want + (s.dest ? direct : 0), from: s.from, dest, loop: !s.dest, ride, mode, avoid, color: COLORS[i], madeAt: +now, arriveBy: +now + (direct + detour + buffer(direct)) * 1000 }))
-  s.course = s.courses[0]
+  s.course = s.courses[0]; s.last = null; showBar(false)
 })
 
 const lookup = () => {
@@ -480,7 +481,7 @@ function toggleStay(c, i) {
 
 // ---- 戻る・やり直す ----
 const go = page => { s.page = page; s.error = ''; s.undo = null; s.sent = ''; draw() }
-const snapshot = () => Object.fromEntries([...Object.keys(FRESH), 'used', 'page'].map(k => [k, s[k]]))
+const snapshot = () => Object.fromEntries([...Object.keys(FRESH), 'used', 'page', 'last'].map(k => [k, s[k]]))
 /** 取り消せる操作。上に、何に戻るかを書いたボタン（back）が出る */
 function undoable(text, back, change) {
   const was = snapshot()
@@ -490,29 +491,34 @@ function undoable(text, back, change) {
   draw()
 }
 const undo = () => { Object.assign(s, s.undo.was, { undo: null, error: '' }); saveSettings(); save('log', s.log); save('trip', s.trip); draw() }
-const reset = () => undoable('最初の状態にしました', '前の設定に戻す', () => Object.assign(s, FRESH, { page: 'start', results: [], used: [], text: '' }))
+const reopen = () => { Object.assign(s, s.last, { undo: null, error: '', sent: '' }); saveSettings(); draw() }
+const reset = () => undoable('最初の状態にしました', '前の設定に戻す', () => Object.assign(s, FRESH, { last: null, page: 'start', results: [], used: [], text: '' }))
 const untouched = () => s.page === 'start' && !s.course && ['hours', 'mode', 'ride', 'avoid', 'from', 'dest', 'center'].every(k => s[k] === FRESH[k]) && !s.feelings.length
 /** 1つ前に戻る動き。戻る先がない画面ではnull */
 function backward() {
   if (s.shared) return closeShared
   if (s.trip) return s.left ? () => { setLog(put(s.log, courseRecord(s.left), { at: s.leftAt })); setTrip(null); s.course = s.left; s.left = null; draw() } : null
-  if (s.course) return () => undoable('', 'さっき作った地図に戻る', () => { s.course = null; s.page = 'start' })
+  if (s.course) return () => { s.last = { ...snapshot(), last: null }; s.course = null; go('start') }
   return s.page === 'start' ? null : () => go(s.page === 'search' || s.page === 'pick' ? s.end ?? 'where' : 'start')
 }
 /** お知らせは、どの画面でも一番上に帯で出す */
 function drawSay() {
-  const text = s.busy || document.body.dataset.screen === 'search' ? '' : s.error || s.sent || s.undo?.text, two = s.undo?.text === '' && !s.busy && !s.error && !s.sent // コース選びから戻った時は、次にすることを2つ並べる
+  const text = s.busy || document.body.dataset.screen === 'search' ? '' : s.error || s.sent || s.undo?.text
   const box = $('say')
-  box.className = s.error ? 'bad' : two ? 'two' : ''
-  box.replaceChildren(...two ? [quiet('最初からやり直す', reset, 'loop'), el('button', { type: 'button', className: 'quiet next', onclick: undo }, s.undo.back, icon('back'))] : text ? [el('span', {}, text), !s.error && !s.sent && quiet(s.undo.back, undo)].filter(Boolean) : [])
-  document.body.toggleAttribute('data-say', two || !!text)
+  box.className = s.error ? 'bad' : ''
+  box.replaceChildren(...text ? [el('span', {}, text), !s.error && !s.sent && quiet(s.undo.back, undo)].filter(Boolean) : [])
+  document.body.toggleAttribute('data-say', !!text)
 }
-/** 白い画面の一番上。左は1つ戻る、右はその画面でたまに使う1つだけ。最初の画面だけ、戻る先がないので使い方と記録 */
+/** 「戻る」は、どの画面でも地図の左上。白い画面の一番上は、その画面でたまに使うものだけ */
 function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
   if ($('reset')) $('reset').hidden = untouched()
+  $('back').hidden = !back; $('back').onclick = back
+  document.body.toggleAttribute('data-back', !!back)
+  $('again').hidden = !(home && s.last); $('again').onclick = reopen
+  document.body.toggleAttribute('data-again', !$('again').hidden)
   $('nav').replaceChildren(...[
-    home ? quiet('使い方', () => go('help'), pic('help')) : back ? quiet('戻る', back, 'back') : el('span'),
+    home && quiet('使い方', () => go('help'), pic('help')),
     home ? quiet('記録', () => go('log'), pic('log'))
       : s.shared ? rec && logged(rec) && quiet('消す', () => dropLog('記録を消しました', '記録を戻す', () => { setLog(s.log.filter(x => !same(x, rec))); s.shared = null; s.page = 'log' }))
       : s.trip ? quiet('終了', finish)
@@ -592,7 +598,7 @@ function startView() {
 const helpView = () => ({
   body: [title('使い方'),
     el('ol', { className: 'help' }, ['時間と乗りものを選び、地図を動かして、丸を行きたい辺りに合わせます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースを「Googleマップに送る」と、Googleマップが道を案内します。', '行ったコースは「記録」に残ります。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
-    el('div', {}, el('h2', {}, '間違えた時は'), note('どの画面でも、左上の「戻る」で1つ前に戻ります。最初の画面の「最初から」を押すと、全部まっさらになります。')),
+    el('div', {}, el('h2', {}, '間違えた時は'), note('どの画面でも、左上の「戻る」で1つ前に戻ります。作ったコースは消えないので、「さっき作った地図に戻る」でまた開けます。最初の画面の「最初から」を押すと、全部まっさらになります。')),
     el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')),
     quiet('このアプリを友達に教える', () => send('よりみちマップ：時間と場所を選ぶと寄り道コースができて、Googleマップに送れます', PAGE), 'send')],
 })
@@ -754,10 +760,11 @@ function startSheet() {
 
 function drawOver(view) {
   const box = $('over')
-  if (!view) return box.close()
+  if (!view) { $('sheet').before($('back')); return box.close() }
+  box.append($('back')) // 重ねた画面の外は押せなくなるので、同じ「戻る」を同じ場所のまま中へ移す
   $('title')?.removeAttribute('id') // 後ろの画面の見出しではなく、重ねた画面の見出しを読ませる
   const { body, bottom = [] } = view()
-  box.firstElementChild.replaceChildren(el('div', { className: 'top' }, quiet('戻る', () => go('start'), 'back'), body[0]), ...[...body.slice(1), ...bottom].flat().filter(Boolean))
+  box.firstElementChild.replaceChildren(...[...body, ...bottom].flat().filter(Boolean))
   if (!box.open) { box.showModal(); box.firstElementChild.focus(); box.firstElementChild.scrollTop = 0 }
 }
 

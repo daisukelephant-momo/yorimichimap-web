@@ -15,6 +15,8 @@ html { overscroll-behavior: none }
 /* どの画面でも、左上が戻る、右上がたまに使うもの、一番下の緑が次へ進む */
 #nav { flex: none; display: flex; justify-content: space-between; gap: 8px; padding: 0 20px 10px }
 #nav .quiet { color: var(--ink) }
+#nav .quiet:only-child { margin-left: auto }
+#nav:empty { display: none }
 [data-screen=search] #grip { visibility: hidden }
 [data-screen=search] #bottom { display: none }
 /* ホーム画面から開くと時計の裏まで地図になる。白い時計が読めるよう上だけ少し暗くする */
@@ -148,16 +150,13 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 /* 最初の画面に重ねて出す設定 */
 #over { width: 100%; max-width: 520px; max-height: none; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit }
 #over::backdrop { background: #17262b80 }
-#over > div { display: flex; flex-direction: column; gap: 20px; max-height: calc(100dvh - env(safe-area-inset-top) - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff }
+#over > div { display: flex; flex-direction: column; gap: 20px; max-height: calc(100dvh - env(safe-area-inset-top) - 62px); overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff }
 #over > div > * { flex: none }
-.top { display: flex; align-items: center; gap: 14px }
-.top .quiet { color: var(--ink); flex: none; align-self: center }
-.top h1 { font-size: 20px }
-#over[open] { animation: rise .22s cubic-bezier(.2, .9, .25, 1) }
+#over[open] > div { animation: rise .22s cubic-bezier(.2, .9, .25, 1) }
 #over[open]::backdrop { animation: dim .22s ease-out }
 @keyframes rise { from { transform: translateY(100%) } }
 @keyframes dim { from { opacity: 0 } }
-@media (prefers-reduced-motion: reduce) { #over[open], #over[open]::backdrop { animation: none } }
+@media (prefers-reduced-motion: reduce) { #over[open] > div, #over[open]::backdrop { animation: none } }
 #over > div:focus { outline: 0 }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
 #ring { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
@@ -195,13 +194,19 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 #say.bad { background: var(--route); color: #fff }
 #say span { min-width: 0; overflow-wrap: anywhere }
 #say .quiet { flex: none; align-self: center; background: #fff }
-/* 左は控えめ、右が主役 */
-#say.two .quiet { flex: 0 1 auto; justify-content: center; padding: 0 12px; background: none; box-shadow: inset 0 0 0 1.5px #ffffff80; color: #fff; font-size: 14px }
-#say.two .next { flex: 1 1 auto; background: #fff; box-shadow: none; color: var(--go); font-size: 15px }
-#say .next .icon { transform: rotate(180deg) }
-#say.two { gap: 8px }
 [data-say] #say { display: flex }
 [data-say] #hint { display: none !important }
 [data-say] #locate { top: calc(env(safe-area-inset-top) + 74px) }
 @media (prefers-reduced-motion: reduce) { #say { animation: none } }
-@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #say { padding-inline: 10px } #say.two .quiet { padding: 0 8px; font-size: 13px } #say.two .quiet:not(.next) .icon { display: none } #bar { padding-inline: 10px } #bar b { font-size: 15px } #title { font-size: 18px } }
+@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #say { padding-inline: 10px } #bar { padding-inline: 10px } #bar b { font-size: 15px } #title { font-size: 18px } }
+/* 「戻る」。どの画面でも地図の左上。お知らせの帯が出ている時は、帯の左端に重なる */
+#back, #again { position: absolute; z-index: 6; left: 12px; top: calc(env(safe-area-inset-top) + 8px); display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px 0 12px; border-radius: 23px; background: #fff; box-shadow: 0 2px 8px #17262b40; font-size: 16px; font-weight: 600 }
+#back .icon, #again .icon { width: 18px; height: 18px }
+#back:active, #again:active { background: var(--tile) }
+#again { z-index: 3; padding: 0 12px 0 18px; color: var(--go) }
+#again .icon { transform: rotate(180deg) }
+[data-again] #hint { display: none !important }
+:is([data-say], [data-stop]) #again { top: calc(env(safe-area-inset-top) + 74px) }
+[data-back] #say { padding-left: 116px }
+@media (max-width: 350px) { [data-back] #say { padding-left: 110px; gap: 8px; font-size: 12px } [data-back] #say .quiet { padding: 0 8px; font-size: 13px } }
+#over #back { position: fixed }
