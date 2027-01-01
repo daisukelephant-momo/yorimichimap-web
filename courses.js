@@ -1,6 +1,6 @@
 // 候補の場所から、同じ道をなるべく戻らないコースを選ぶ。
 import { plans, shortlist, retrace, along, misses, around, tidy, long, split, distance } from './planner.js'
-import { timeTable, travel, line, drive, mustAvoid, Trouble } from './services.js'
+import { timeTable, travel, line, drive, mustAvoid, noHighway, Trouble } from './services.js'
 
 const FEW = 0.2, MANY = 0.35 // 同じ道を通る割合。FEWまでなら気にせず、MANYを超えたら他にない時だけ出す
 
@@ -36,12 +36,13 @@ export async function steer(path, stops, mode, avoid, round = false) {
 const FULL = 0.85 // 選んだ時間のこれ以上を使えば、足りているとみなす
 
 /** 一周するコースを引く時の乗りもの。Googleマップで開くものに合わせる */
-const opened = mode => ({ motorcycle: 'car', bicycle: 'walk' })[mode] ?? mode
+/** タイのバイクは、車の道で引くと高速が混ざるので、高速に入れない原付の道のまま引く */
+const opened = (mode, o) => noHighway(mode, o) ? mode : ({ motorcycle: 'car', bicycle: 'walk' })[mode] ?? mode
 /** 点を足しても別の道を選ばれる時は、選ばれる方の道にコースを引き直す */
 async function settle(c, o, dest, mode, avoid) {
   if (!(c.miss > SAME) || !c.keep) return c
   const at = along(c.path, c.stops.map(x => x.place)), all = [...at, ...c.keep].sort((a, b) => a - b), points = all.map(i => ({ lon: c.path[i][0], lat: c.path[i][1] }))
-  const path = await line([o, ...points, dest], opened(mode), mustAvoid(mode, avoid, o)).catch(() => [])
+  const path = await line([o, ...points, dest], opened(mode, o), mustAvoid(mode, avoid, o)).catch(() => [])
   const more = path.length ? long(path) / long(c.path) : 0, again = path.length ? retrace(path) : 1
   if (!more || again > FEW || c.used * more > 1.1) return c
   const legs = split(path, c.stops.map(x => x.place), c.used * more * c.budget), on = along(path, points)
@@ -57,7 +58,7 @@ async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
     for (let n = 0; n < 4; n++) {
       const seq = around(o, area, places, (tilt + turn) * Math.PI / 180, size, taken), stops = seq.filter(p => p.place).map(p => p.place)
       if (!stops.length) return
-      const { path: raw, time } = await drive([o, ...seq.map(p => p.place ? { ...p.place, thru: true } : { ...p, thru: true }), dest], opened(mode), mustAvoid(mode, avoid, o), false, true)
+      const { path: raw, time } = await drive([o, ...seq.map(p => p.place ? { ...p.place, thru: true } : { ...p, thru: true }), dest], opened(mode, o), mustAvoid(mode, avoid, o), false, true)
       if (!raw.length) break
       const path = tidy(raw, stops), real = mode === 'bicycle' ? long(path) / (14 / 3.6) : time * long(path) / long(raw), used = real / budget, off = x => Math.abs(x.used - .97)
       const made = { path, stops, time: real, used }
@@ -96,6 +97,7 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
       tell(.3 * Math.min(1, Math.max(good().length / count, made.length / (count * 3))))
       const points = [o, ...c.stops.map(x => x.place), dest]
       const path = await line(points, mode, avoid).catch(() => [])
+      if (!path.length && noHighway(mode, o)) continue // 高速を通らないと確かめられないコースは出さない
       const again = path.length ? retrace(path) : FEW
       // 時間がだいぶ余るコースは後回し
       const used = c.stops.reduce((t, x) => t + x.travel + x.stay, c.finalTravel) / (direct + detour), short = used < .8

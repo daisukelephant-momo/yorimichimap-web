@@ -2,7 +2,7 @@ import { refit, radius, buffer, estimate, distance, circle, approach, guide } fr
 import { courses, steer, SAME } from './courses.js'
 import { pack, unpack } from './share.js'
 import { record, same, put } from './log.js'
-import { search, suggest, plain, spots, describe, timeTable, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, Trouble } from './services.js'
+import { search, suggest, plain, spots, describe, timeTable, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -26,6 +26,8 @@ const s = {
   last: null, // 戻る前に見ていたコース。新しく作るまで、そのまま開ける
   page: 'start', results: [], start: null, used: [], trip: load('trip', null), log: load('log', []), busy: '', error: '', trouble: false,
 }
+// 高速が混ざらないよう直す前（2027-01-01）に作ったタイのバイクの案内は、道の点を捨てて、寄る場所だけを渡す
+if (s.trip && noHighway(s.trip.mode, s.trip.dest) && !(s.trip.at > Date.UTC(2027, 0, 1, 12))) Object.assign(s.trip, { path: [], keep: undefined })
 // お試し用: ?from=緯度,経度 で出発地を決める
 const from = new URLSearchParams(location.search).get('from')?.split(',').map(Number)
 if (from?.length === 2 && from.every(Number.isFinite)) s.start = { lat: from[0], lon: from[1] }
@@ -418,15 +420,16 @@ function receive() {
 /** 送られてきたコースか、自分の記録（mine）を開く */
 function open(rec, mine = false) {
   const back = rec.from ?? me ?? s.start, dest = rec.dest ?? (mine && back ? { lat: back.lat, lon: back.lon, name: rec.from?.name ?? 'ここに戻る' } : null) // 出発地を選んでいなければ、今いる場所に戻る
-  const places = [...rec.stops, ...(dest ? [dest] : [])], first = rec.from ?? (rec.dest ? null : dest), route = rec.way ? [...rec.way, ...(dest ? [dest] : [])] : places, points = first ? [first, ...route] : route
-  const view = s.shared = { rec, mine, places, mode: rec.mode, toDest: !!dest, route, path: points.map(p => [p.lon, p.lat]) }
+  const way = noHighway(rec.mode, rec.stops[0]) ? null : rec.way // タイのバイクは、前に作ったコースの点が高速の上かもしれないので使わず、引き直す
+  const places = [...rec.stops, ...(dest ? [dest] : [])], first = rec.from ?? (rec.dest ? null : dest), route = way ? [...way, ...(dest ? [dest] : [])] : places, points = first ? [first, ...route] : route
+  const view = s.shared = { rec, mine, places, mode: rec.mode, toDest: !!dest, way, route, path: points.map(p => [p.lon, p.lat]) }
   s.undo = null; s.error = ''; s.sent = ''
   draw()
   const update = () => { if (s.shared === view) draw() }
   line(points, rec.mode, rec.avoid).then(async path => {
     if (!path.length) return
     view.path = path; update()
-    if (rec.way) return // 道を決める点は、もう分かっている
+    if (way) return // 道を決める点は、もう分かっている
     view.keep = (await steer(path, places.slice(0, -1).map(place => ({ place })), rec.mode, rec.avoid)).keep; update()
   }).catch(() => {})
   describe(rec.stops).then(update).catch(update)
@@ -700,7 +703,7 @@ function courseView() {
 }
 
 function sharedView() {
-  const { rec, mine, places, route, mode, toDest, path, keep } = s.shared, last = places.at(-1), at = mine && logged(rec)?.at
+  const { rec, mine, places, way, route, mode, toDest, path, keep } = s.shared, last = places.at(-1), at = mine && logged(rec)?.at
   pins(places.map((p, i) => toDest && p === last ? { ...p, kind: 'goal' } : { ...p, kind: 'stop', mark: String(i + 1) }), [{ path, color: COLORS[0], on: true }])
   return {
     body: [el('div', {}, note(!mine ? '送られてきたコース' : at ? `${day(at)}に行ったコース` : 'お気に入りのコース'), el('div', { className: 'titled' }, el('h1', {}, `${MODES[mode]}で${rec.stops.length}か所`), heart(rec)), el('div', { className: 'tools' }, more())),
@@ -709,7 +712,7 @@ function sharedView() {
       note(`1つ目の場所までは、${origin(rec.from)?.name ?? '今いる場所'}から案内します。営業時間は要確認です。`)],
     peek: 1,
     bottom: [!mine && quiet('自分でコースを作る', closeShared),
-      opensAs(mode, last), ...sendTo(app => `${app && `${app}で`}案内を開く`, [route.at(-1), rec.way ? route.slice(0, -1) : guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid, origin(rec.from)], () => { ride(rec); setTimeout(draw, 100) })],
+      opensAs(mode, last), ...sendTo(app => `${app && `${app}で`}案内を開く`, [route.at(-1), way ? route.slice(0, -1) : guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid, origin(rec.from)], () => { ride(rec); setTimeout(draw, 100) })],
   }
 }
 

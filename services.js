@@ -208,7 +208,8 @@ const ask = (what, body) => {
 const at = p => ({ lat: +p.lat.toFixed(5), lon: +p.lon.toFixed(5) })
 
 /** タイのバイクは高速道路を走れないので、選択にかかわらず使わない */
-export const mustAvoid = (mode, avoid, p) => avoid || (mode === 'motorcycle' && inThailand(p))
+export const noHighway = (mode, p) => mode === 'motorcycle' && inThailand(p)
+export const mustAvoid = (mode, avoid, p) => avoid || noHighway(mode, p)
 
 /** 全地点どうしの移動時間を1回で聞く */
 export async function timeTable(points, mode, avoid) {
@@ -239,6 +240,8 @@ export async function drive(points, mode, avoid, shortest = false, wide = false)
   if (shortest) way.costing_options = { [way.costing]: { ...way.costing_options?.[way.costing], shortest: true } }
   const locations = points.map(p => ({ ...at(p), ...(p.thru && { type: 'through', ...((motor || wide) && { search_filter: { min_road_class: motor ? 'tertiary' : 'residential', max_road_class: 'primary' } }) }) }))
   const r = await ask('route', { locations, directions_type: 'none', ...way })
+  // 避ける指定は「なるべく」でしかなく、高速や有料の道が混ざって返ることがある。走ってはいけないなら、道なしとして扱う
+  if (noHighway(mode, points[0]) && (r?.trip.summary?.has_highway || r?.trip.summary?.has_toll)) return { path: [], time: 0 }
   return { path: (r?.trip.legs ?? []).flatMap(l => decode(l.shape)), time: r?.trip.summary?.time ?? 0 }
 }
 

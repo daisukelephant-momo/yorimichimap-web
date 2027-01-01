@@ -96,6 +96,17 @@ test('Appleマップへは、車だけ、全部の寄り道を渡す', async () 
   assert.equal(appleLink(bkk, via, 'bicycle', true), null)
 })
 
+test('タイのバイクは、高速や有料の道が混ざった答えを使わない', async () => {
+  const { drive } = await import('./services.js'), real = globalThis.fetch, bkk = [{ lat: 13.7, lon: 100.5 }, { lat: 13.8, lon: 100.6 }], asked = []
+  const reply = summary => { globalThis.fetch = async url => { asked.push(JSON.parse(new URL(url).searchParams.get('json')).costing); return Response.json({ trip: { legs: [{ shape: '_p~iF~ps|U_ulLnnqC' }], summary: { time: 60, ...summary } } }) } }
+  try {
+    for (const bad of [{ has_highway: true }, { has_toll: true }]) { reply(bad); assert.deepEqual(await drive(bkk, 'motorcycle', false), { path: [], time: 0 }) }
+    reply({}); assert.ok((await drive(bkk, 'motorcycle', false)).path.length)
+    reply({ has_highway: true }); assert.ok((await drive(bkk, 'car', false)).path.length)
+    assert.deepEqual([...new Set(asked.slice(0, 3))], ['motor_scooter'])
+  } finally { globalThis.fetch = real }
+})
+
 test('片方向だけ空の移動時間は逆向きで補う', async () => {
   const { timeTable } = await import('./services.js'), real = globalThis.fetch
   globalThis.fetch = async () => Response.json({ sources_to_targets: [[{ time: 0 }, { time: null }], [{ time: 60 }, { time: 0 }]] })
