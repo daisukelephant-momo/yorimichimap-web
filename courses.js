@@ -14,7 +14,7 @@ export async function steer(path, stops, mode, avoid, round = false) {
   avoid = mustAvoid(mode, avoid, { lon: path[0][0], lat: path[0][1] })
   // 本物のGoogleマップは、バイクでも車の早い道に近い選び方をした。自転車は徒歩の案内になる
   const rivals = { car: [['car', true]], motorcycle: [['car', false], ['car', true]], bicycle: [['walk', false]], walk: [['walk', true]] }[mode]
-  // 一周するコースは大きめの道を車の早い道で引いてあるので、早い道どうしで比べる
+  // 一周するコースは、Googleマップで開く乗りもの（バイクは車、自転車は徒歩）の道で引いてあるので、それと比べる
   if (round && mode !== 'bicycle') rivals.splice(0, 2, ['car', false])
   let miss = 1
   try {
@@ -35,6 +35,19 @@ export async function steer(path, stops, mode, avoid, round = false) {
 
 const FULL = 0.85 // 選んだ時間のこれ以上を使えば、足りているとみなす
 
+/** 一周するコースを引く時の乗りもの。Googleマップで開くものに合わせる */
+const opened = mode => ({ motorcycle: 'car', bicycle: 'walk' })[mode] ?? mode
+/** 点を足しても別の道を選ばれる時は、選ばれる方の道にコースを引き直す */
+async function settle(c, o, dest, mode, avoid) {
+  if (!(c.miss > SAME) || !c.keep) return c
+  const at = along(c.path, c.stops.map(x => x.place)), all = [...at, ...c.keep].sort((a, b) => a - b), points = all.map(i => ({ lon: c.path[i][0], lat: c.path[i][1] }))
+  const path = await line([o, ...points, dest], opened(mode), mustAvoid(mode, avoid, o)).catch(() => [])
+  const more = path.length ? long(path) / long(c.path) : 0, again = path.length ? retrace(path) : 1
+  if (!more || again > FEW || c.used * more > 1.1) return c
+  const legs = split(path, c.stops.map(x => x.place), c.used * more * c.budget), on = along(path, points)
+  return { ...c, path, again, used: c.used * more, keep: on.filter((_, n) => !at.includes(all[n])), miss: 0, stops: c.stops.map((x, i) => ({ ...x, travel: legs[i] })), finalTravel: legs.at(-1) }
+}
+
 /** 寄れる場所をつなぐだけでは時間が余る時に、丸の中を大きく一周するコースを作る。輪の大きさを変えて、時間に合わせる */
 async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
   const taken = []
@@ -44,9 +57,9 @@ async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
     for (let n = 0; n < 4; n++) {
       const seq = around(o, area, places, (tilt + turn) * Math.PI / 180, size, taken), stops = seq.filter(p => p.place).map(p => p.place)
       if (!stops.length) return
-      const { path: raw, time } = await drive([o, ...seq.map(p => p.place ? { ...p.place, thru: true } : { ...p, thru: true }), dest], mode === 'motorcycle' ? 'car' : mode, mustAvoid(mode, avoid, o))
+      const { path: raw, time } = await drive([o, ...seq.map(p => p.place ? { ...p.place, thru: true } : { ...p, thru: true }), dest], opened(mode), mustAvoid(mode, avoid, o), false, true)
       if (!raw.length) break
-      const path = tidy(raw, stops), real = time * long(path) / long(raw), used = real / budget, off = x => Math.abs(x.used - .97)
+      const path = tidy(raw, stops), real = mode === 'bicycle' ? long(path) / (14 / 3.6) : time * long(path) / long(raw), used = real / budget, off = x => Math.abs(x.used - .97)
       const made = { path, stops, time: real, used }
       if (used <= 1.05 && (!best || off(made) < off(best))) best = made
       if (used > .9 && used <= 1.03) break
@@ -57,7 +70,7 @@ async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
     if (!best) continue
     taken.push(...best.stops)
     const legs = split(best.path, best.stops, best.time), again = retrace(best.path)
-    yield { stops: best.stops.map((place, i) => ({ place, travel: legs[i], stay: 0 })), finalTravel: legs.at(-1), used: best.used, path: best.path, again, rank: again, round: true }
+    yield { stops: best.stops.map((place, i) => ({ place, travel: legs[i], stay: 0 })), finalTravel: legs.at(-1), used: best.used, budget, path: best.path, again, rank: again, round: true }
   }
 }
 
@@ -98,7 +111,8 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
   if (ring && list.filter(full).length < count) {
     try {
       for await (const c of rounds(places, { o, dest, mode, avoid, area, budget: direct + detour, turn })) {
-        if (c.again <= MANY && list.every(x => misses(c.path, x.path).share > .25)) list.push({ ...c, ...await steer(c.path, c.stops, mode, avoid, true) })
+        if (c.again > MANY || list.some(x => full(x) && misses(c.path, x.path).share < .2)) continue // 出すコースと似すぎ
+        list.push(await settle({ ...c, ...await steer(c.path, c.stops, mode, avoid, true) }, o, dest, mode, avoid))
         if (list.filter(full).length >= count || Date.now() - began > 45000) break // 待たせすぎない
       }
     } catch (e) { if (!list.length) throw e }

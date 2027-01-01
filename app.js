@@ -496,7 +496,7 @@ const untouched = () => s.page === 'start' && !s.course && ['hours', 'mode', 'ri
 function backward() {
   if (s.shared) return closeShared
   if (s.trip) return s.left ? () => { setLog(put(s.log, courseRecord(s.left), { at: s.leftAt })); setTrip(null); s.course = s.left; s.left = null; draw() } : null
-  if (s.course) return () => undoable('', '作ったコースに戻る', () => { s.course = null; s.page = 'start' })
+  if (s.course) return () => undoable('', 'さっき作った地図に戻る', () => { s.course = null; s.page = 'start' })
   return s.page === 'start' ? null : () => go(s.page === 'search' || s.page === 'pick' ? s.end ?? 'where' : 'start')
 }
 /** お知らせは、どの画面でも一番上に帯で出す */
@@ -504,7 +504,7 @@ function drawSay() {
   const text = s.busy || document.body.dataset.screen === 'search' ? '' : s.error || s.sent || s.undo?.text, two = s.undo?.text === '' && !s.busy && !s.error && !s.sent // コース選びから戻った時は、次にすることを2つ並べる
   const box = $('say')
   box.className = s.error ? 'bad' : two ? 'two' : ''
-  box.replaceChildren(...two ? [quiet(s.undo.back, undo, 'back'), quiet('最初からやり直す', reset, 'loop')] : text ? [el('span', {}, text), !s.error && !s.sent && quiet(s.undo.back, undo)].filter(Boolean) : [])
+  box.replaceChildren(...two ? [quiet('最初からやり直す', reset, 'loop'), el('button', { type: 'button', className: 'quiet next', onclick: undo }, s.undo.back, icon('back'))] : text ? [el('span', {}, text), !s.error && !s.sent && quiet(s.undo.back, undo)].filter(Boolean) : [])
   document.body.toggleAttribute('data-say', two || !!text)
 }
 /** 白い画面の一番上。左は1つ戻る、右はその画面でたまに使う1つだけ。最初の画面だけ、戻る先がないので使い方と記録 */
@@ -613,14 +613,16 @@ function opensAs(mode, to) {
   return as !== mode && el('p', { id: 'as' }, 'Googleマップは', el('b', {}, `「${MODES[as]}」の案内`), 'で開き、', el('b', {}, `時間も${MODES[as]}の時間`), `が出ます。${mode === 'bicycle' ? '自転車なら、もっと早く着きます。' : 'この国では、バイクの案内が使えないためです。'}`)
 }
 
-const stayChoice = (x, i, change) => el('div', { className: 'choice stay', attrs: { role: 'group', 'aria-label': `${x.place.name}に滞在するか` } }, [[true, '滞在する'], [false, '滞在しない']].map(([on, label]) =>
-  el('button', { type: 'button', attrs: { 'aria-pressed': on === !!x.stay, 'data-key': `stay-${i}-${on}` }, onclick: () => { if (on !== !!x.stay) change() } }, label)))
+const stayChoice = (x, i, change) => el('div', { className: 'choice stay', attrs: { role: 'group', 'aria-label': `${x.place.name}に立ち寄るか` } }, [[true, '立ち寄る', 'camera'], [false, '通るだけ', 'road']].map(([on, label, art]) =>
+  el('button', { type: 'button', attrs: { 'aria-pressed': on === !!x.stay, 'data-key': `stay-${i}-${on}` }, onclick: () => { if (on !== !!x.stay) change() } }, pic(art), label)))
 
+/** 別のページが開くボタン。最初の画面と同じ、白い枠と矢印 */
+const opens = (label, i, href) => link([pic(i), el('span', {}, label), icon('back')], 'tile', href)
 const stopRow = (name, detail, mark, place, extra) => el('li', { className: mark ? '' : 'goal' }, el('span', { className: 'mark' }, mark ?? icon('flag')), el('b', {}, name), place?.about && el('p', { className: 'about' }, place.about), el('small', {}, detail), extra,
-  place && el('div', { className: 'links' }, link('写真と口コミ', 'quiet', reviewLink(place)), place.wiki && link('Wikipedia', 'quiet', place.wiki)))
+  place && el('div', { className: 'links' }, opens('写真と口コミを見る', 'popular', reviewLink(place)), place.wiki && opens('Wikipediaで読む', 'history', place.wiki)))
 
 /** シートを引き上げなくても、押せば中身が見えるように */
-const moreText = () => high() ? 'たたむ' : s.shared ? 'くわしく見る' : 'くわしく・変更'
+const moreText = () => high() ? '閉じる' : s.shared ? 'くわしく見る' : 'くわしく・変更'
 const more = () => el('button', { id: 'more', type: 'button', className: 'quiet', onclick: () => sheet(high() ? 'low' : 'high') }, el('span', {}, moreText()), icon('back'))
 
 function courseView() {
@@ -634,7 +636,7 @@ function courseView() {
         return b
       })),
       el('div', {}, el('div', { className: 'titled' }, el('h1', { className: 'via' }, c.stops.map(x => x.place.name).join(' → ')), heart(courseRecord(c))), note(`${stays ? `${MODES[c.mode]}で観光` : '走るだけ'} ・ ${clock(c.madeAt + spent(c) * 1000)}ごろ${c.loop ? 'に戻る' : '到着'}`), c.extra > 600 && note(`丸までの行き帰り 約${minutes(c.extra)}を足しています`), gap(c),
-        el('div', { className: 'tools' }, more(), quiet('別の案', () => find(true), 'shuffle'))),
+        el('div', { className: 'tools' }, more(), quiet('別のコース', () => find(true), 'shuffle'))),
       el('ol', { className: 'stops' }, c.stops.map((x, i) => stopRow(x.place.name, `移動${minutes(x.travel)}${x.stay ? ` ・ 滞在${minutes(x.stay)}` : ''}`, String(i + 1), x.place, stayChoice(x, i, () => swap(i)))), stopRow(c.dest.name, `移動${minutes(c.finalTravel)}`)),
       fromNote(c),
       c.again > .2 && note('この辺りは道が少ないため、一部で同じ道を通ります。'),
@@ -702,13 +704,24 @@ function sheet(to) {
 }
 /** 低い段の高さは、見せたい項目（先頭からpeek個、なければ全部）がちょうど収まるように決める */
 function measure(peek) {
-  const last = [...$('body').children].slice(0, peek).at(-1)
+  const last = [...$('body').children].slice(0, peek || undefined).at(-1)
   const top = $('sheet').getBoundingClientRect().top, inside = last ? last.getBoundingClientRect().bottom - top + $('body').scrollTop : 0
   const grip = step === 'down' ? $('grip').offsetHeight - 20 : 0 // 下げている間は、つまみが大きい
   const want = Math.round(inside - grip + 14 + $('bottom').offsetHeight), most = $('sheet').offsetHeight
   heights = { high: most, low: Math.min(want, most), down: 44 + $('bottom').offsetHeight }
   return want > most
 }
+let peeking
+/** 段の高さを決め直す。firstなら、いつもの高さに戻す */
+function layout(first = false, peek = peeking) {
+  peeking = peek
+  const tall = measure(peek)
+  steps = document.body.dataset.screen === 'search' ? ['high'] : peek ? ['high', 'low', 'down'] : [tall ? 'high' : 'low', 'down']
+  sheet(first || !steps.includes(step) ? steps.at(-2) ?? 'high' : step)
+}
+// 画面下の余白は、開いた直後は0で後から決まることがある。中身の大きさが変わるたびに測り直さないと、下の項目がボタンに隠れる
+const sizes = new ResizeObserver(() => requestAnimationFrame(() => { const old = JSON.stringify(heights); measure(peeking); if (JSON.stringify(heights) !== old) layout() }))
+addEventListener('resize', () => layout())
 function startSheet() {
   const box = $('sheet')
   let y0 = null, t0, base, drag
@@ -761,9 +774,9 @@ function draw() {
   drawNav(); drawSay()
   if (screen === 'search') showHints()
   showArea(screen === 'course')
-  const tall = measure(v.peek), first = base !== shownStep
-  steps = screen === 'search' ? ['high'] : v.peek ? ['high', 'low', 'down'] : [tall ? 'high' : 'low', 'down']
-  sheet(first || !steps.includes(step) ? steps.at(-2) ?? 'high' : step) // 画面が変わったら、いつもの高さに戻す
+  layout(base !== shownStep, v.peek ?? 0)
+  sizes.disconnect()
+  for (const e of [$('bottom'), ...$('body').children]) sizes.observe(e, { box: 'border-box' })
   fit()
   frame()
   if (base !== shownStep) $('body').scrollTop = 0

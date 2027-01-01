@@ -79,8 +79,8 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .check input { width: 22px; height: 22px; accent-color: var(--go) }
 .stops { list-style: none; padding: 0 }
 .about { margin: 2px 0 4px; font-size: 13px; line-height: 1.55 }
-.links { display: flex; gap: 8px; margin-top: 6px }
-.stops .quiet { min-height: 36px; font-size: 13px }
+.links { display: grid; gap: 8px; max-width: 260px }
+.links .tile { min-height: 48px; color: inherit; font-size: 15px; font-weight: 600; text-decoration: none }
 .stops li { position: relative; padding: 2px 0 14px 46px }
 .stops li:not(.goal)::before { content: ""; position: absolute; left: 12.5px; top: 28px; bottom: 0; width: 3px; background: var(--route) }
 .stops .goal { padding-bottom: 0 }
@@ -120,10 +120,10 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
   [data-base=start] #body .choice .tall { min-height: 52px }
   [data-base=start] #body .choice .pic { width: 30px; height: 30px }
   .tiles { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); gap: 6px }
-  .tile { padding: 4px 1px; text-align: center }
-  .tile:last-child:nth-child(odd) { grid-column: auto }
-  .tile :is(.pic, .icon) { display: none }
-  .tile :is(b, small) { font-size: 11px }
+  .tiles .tile { padding: 4px 1px; text-align: center }
+  .tiles .tile:last-child:nth-child(odd) { grid-column: auto }
+  .tiles .tile :is(.pic, .icon) { display: none }
+  .tiles .tile :is(b, small) { font-size: 11px }
 }
 .option { display: flex; align-items: center; text-align: left; min-height: 66px; border-radius: 14px; background: var(--tile) }
 .option span { min-width: 0 }
@@ -138,8 +138,9 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px }
 #more .icon { width: 14px; height: 14px; transform: rotate(90deg); transition: transform .24s }
 [data-sheet=high] #more .icon { transform: rotate(-90deg) }
-.stay { max-width: 220px; margin: 8px 0 }
-.stay button { min-height: 44px; font-size: 14px }
+.stay { max-width: 260px; margin: 8px 0 }
+.stay button { flex-direction: row; min-height: 48px; gap: 6px }
+.stay .pic { width: 30px; height: 30px }
 .tools .quiet { justify-content: center }
 .help { padding-left: 1.4em }
 .help li + li { margin-top: 8px }
@@ -194,10 +195,13 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 #say.bad { background: var(--route); color: #fff }
 #say span { min-width: 0; overflow-wrap: anywhere }
 #say .quiet { flex: none; align-self: center; background: #fff }
-#say.two .quiet { flex: 1 1 0; justify-content: center; padding: 0 6px }
+/* 左は控えめ、右が主役 */
+#say.two .quiet { flex: 0 1 auto; justify-content: center; padding: 0 12px; background: none; box-shadow: inset 0 0 0 1.5px #ffffff80; color: #fff; font-size: 14px }
+#say.two .next { flex: 1 1 auto; background: #fff; box-shadow: none; color: var(--go); font-size: 15px }
+#say .next .icon { transform: rotate(180deg) }
 #say.two { gap: 8px }
 [data-say] #say { display: flex }
 [data-say] #hint { display: none !important }
 [data-say] #locate { top: calc(env(safe-area-inset-top) + 74px) }
 @media (prefers-reduced-motion: reduce) { #say { animation: none } }
-@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #say { padding-inline: 10px } #say.two .quiet { gap: 4px; font-size: 13px } #bar { padding-inline: 10px } #bar b { font-size: 15px } #title { font-size: 18px } }
+@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #say { padding-inline: 10px } #say.two .quiet { padding: 0 8px; font-size: 13px } #say.two .quiet:not(.next) .icon { display: none } #bar { padding-inline: 10px } #bar b { font-size: 15px } #title { font-size: 18px } }

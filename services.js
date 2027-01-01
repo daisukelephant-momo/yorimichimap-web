@@ -232,12 +232,12 @@ export async function travel(from, to, mode, avoid) {
 export async function line(points, mode, avoid, shortest = false) {
   return (await drive(points, mode, avoid, shortest)).path
 }
-/** 道の線と時間。thruが付いた点は止まらずに通り、車とバイクでは細い路地ではなく大きめの道に合わせる */
-export async function drive(points, mode, avoid, shortest = false) {
+/** 道の線と時間。thruが付いた点は止まらずに通り、車とバイクでは細い路地ではなく大きめの道に、wideなら山道や遊歩道ではなく車も通る道に合わせる */
+export async function drive(points, mode, avoid, shortest = false, wide = false) {
   avoid = mustAvoid(mode, avoid, points[0])
   const way = costing(mode, avoid), motor = mode === 'car' || mode === 'motorcycle'
   if (shortest) way.costing_options = { [way.costing]: { ...way.costing_options?.[way.costing], shortest: true } }
-  const locations = points.map(p => ({ ...at(p), ...(p.thru && { type: 'through', ...(motor && { search_filter: { min_road_class: 'tertiary', max_road_class: 'primary' } }) }) }))
+  const locations = points.map(p => ({ ...at(p), ...(p.thru && { type: 'through', ...((motor || wide) && { search_filter: { min_road_class: motor ? 'tertiary' : 'residential', max_road_class: 'primary' } }) }) }))
   const r = await ask('route', { locations, directions_type: 'none', ...way })
   return { path: (r?.trip.legs ?? []).flatMap(l => decode(l.shape)), time: r?.trip.summary?.time ?? 0 }
 }

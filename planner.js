@@ -39,7 +39,7 @@ export function shortlist(places, from, to, { mode, ride, detour, count = 8, rea
 
 /** 選んだ時間で回るのにちょうどよい丸の半径（m）。割る数は、京都とバンコクで測って決めた目安 */
 export const circle = (detour, mode, ride) =>
-  Math.min(MAX_RADIUS[mode], Math.max(700, detour * SPEED[mode] / 3.6 / (ride && mode !== 'walk' ? 10 : 14)))
+  Math.min(MAX_RADIUS[mode], Math.max(700, detour * SPEED[mode] / 3.6 / (!ride || mode === 'walk' ? 14 : mode === 'bicycle' ? 8 : 10)))
 /** 丸が離れている時、行き帰りに余分にかかる時間 */
 export const approach = (from, to, { center, radius }, mode) =>
   Math.max(0, estimate(from, center, mode) + estimate(center, to, mode) - estimate(from, to, mode) - 2 * radius * 1.4 / (SPEED[mode] / 3.6))
