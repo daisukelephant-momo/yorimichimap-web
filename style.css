@@ -73,6 +73,8 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px }
 .row .quiet { align-self: center }
 .search { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 14px; background: var(--tile) }
+.search .quiet { align-self: center }
+.maplibregl-ctrl-attrib-button::before { content: ""; position: absolute; inset: -10px } /* 小さい絵でも、指で押しやすいように */
 .search .icon { color: var(--slate) }
 .search:focus-within { outline: 2px solid var(--go) }
 .search input { flex: 1; min-width: 0; min-height: 52px; outline: 0; appearance: none }
