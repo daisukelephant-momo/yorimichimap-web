@@ -1,8 +1,10 @@
 // コースの計算だけ。通信も画面も持たない。時間はすべて秒。
 export const MIN_STAY = 20 * 60, MAX_STAY = 60 * 60, MAX_STOPS = 4
-// Googleマップのリンクで、スマホのブラウザでも確実に渡せる経由地は3つまで
-export const MAX_RIDE_POINTS = 3
+// 走るだけは3か所を目安に、時間が余る時だけ足す。Googleマップのアプリに渡せる経由地は9つまで
+// shortcut: アプリのないスマホのブラウザでは経由地3つまでしか渡らない。困る人が出たら案内を分ける
+export const RIDE_POINTS = 3, MAX_RIDE_POINTS = 8
 const SPEED = { car: 30, motorcycle: 30, bicycle: 14, walk: 4.2 } // km/h
+const LOOP = 7 // エリアの中を8か所で一周する道のりは、半径のおよそ何倍か（京都とバンコクで測った目安）
 const MAX_RADIUS = { car: 40000, motorcycle: 40000, bicycle: 10000, walk: 3000 }
 
 export const buffer = direct => Math.max(direct * 0.1, 600)
@@ -22,11 +24,16 @@ export const radius = (detour, mode, ride) =>
 export const estimate = (a, b, mode) => distance(a, b) * 1.4 / (SPEED[mode] / 3.6)
 
 /** 道を調べる前に、時間に合いそうな候補を8か所まで絞る（経路の無料サービスは1回10地点まで） */
-export function shortlist(places, from, to, { mode, ride, detour, count = 8, reach = ride ? 1 : 0.4 }) {
+export function shortlist(places, from, to, { mode, ride, detour, count = 8, reach = ride ? 1 : 0.4, spread = false }) {
   const direct = estimate(from, to, mode)
   const share = p => (estimate(from, p, mode) + estimate(p, to, mode) - direct) / detour
   const fit = places.filter(p => share(p) <= reach)
   if (!ride) return fit.slice(0, count)
+  if (spread) { // エリアの中を広く回れるよう、有名な場所から、なるべく離れた場所どうしを選ぶ
+    const all = fit.slice(0, 80), chosen = [], room = p => Math.min(...[from, to, ...chosen].map(q => distance(p, q)))
+    while (chosen.length < count && chosen.length < all.length) chosen.push(all.filter(p => !chosen.includes(p)).reduce((a, b) => room(b) > room(a) ? b : a))
+    return chosen
+  }
   // 走るだけは、有名な場所の中から遠いところと近いところを混ぜる
   const far = fit.slice(0, 60).filter(p => share(p) >= 0.35).slice(0, count - 2)
   return [...far, ...fit.filter(p => !far.includes(p))].slice(0, count)
@@ -41,6 +48,10 @@ export function areaOf(points) {
   const margin = closed ? 0 : Math.max(300, size * .08)
   return { points, closed, margin, center: { lat: (low.lat + high.lat) / 2, lon: (low.lon + high.lon) / 2 }, radius: size / 2 + margin }
 }
+/** 走るだけで時間を使い切るには、エリアを何倍に広げればよいか。広げるのは4倍まで */
+export const widen = (area, detour, mode) => Math.min(4, Math.max(1, detour * SPEED[mode] / 3.6 / (area.radius * LOOP)))
+/** 中心から k 倍に広げたエリアに入っているか */
+export const inWide = (p, area, k) => inArea({ lat: area.center.lat + (p.lat - area.center.lat) / k, lon: area.center.lon + (p.lon - area.center.lon) / k }, area)
 /** 輪なら中、線なら線の近く */
 export function inArea({ lat, lon }, { points, closed, margin }) {
   if (closed) return points.reduce((inside, [x, y], i) => {
@@ -81,21 +92,24 @@ function doubling(order, times, places) {
   return total ? again / total : 0
 }
 
-function closed(places, legs, stay, now) {
+/** 滞在しない（stays[i]が0の）場所は、閉まっていてもよい */
+function closed(places, legs, stays, now) {
   let t = now
   return places.some((p, i) => {
     const arrive = new Date(+t + legs[i] * 1000)
-    t = new Date(+arrive + stay * 1000)
+    t = new Date(+arrive + stays[i] * 1000)
     const at = h => new Date(arrive).setHours(h, 0, 0, 0)
-    return (p.daytime && (arrive < at(9) || t > at(17))) || (p.night && arrive < at(17)) || (p.weekend && arrive.getDay() % 6 !== 0)
+    return stays[i] > 0 && ((p.daytime && (arrive < at(9) || t > at(17))) || (p.night && arrive < at(17)) || (p.weekend && arrive.getDay() % 6 !== 0))
   })
 }
 
-/** 収まるなら滞在時間、収まらなければ null */
-export function stayFor(places, legs, now, budget) {
-  const share = (budget - sum(legs)) / places.length
+/** 収まるなら滞在時間、収まらなければ null。passing は滞在しない場所 */
+export function stayFor(places, legs, now, budget, passing = []) {
+  const staying = places.filter(p => !passing.includes(p)).length, spare = budget - sum(legs)
+  if (!staying) return spare >= 0 ? 0 : null
+  const share = spare / staying
   if (!(share >= MIN_STAY)) return null
-  return [Math.min(share, MAX_STAY), MIN_STAY].find(s => !closed(places, legs, s, now)) ?? null
+  return [Math.min(share, MAX_STAY), MIN_STAY].find(s => !closed(places, legs, places.map(p => passing.includes(p) ? 0 : s), now)) ?? null
 }
 
 /**
@@ -115,7 +129,9 @@ export function plan(places, times, { ride, now, budget, gap, skip = [] }) {
   const fresh = n => !order.some(i => places[i - 2].theme === places[n - 2].theme)
   if (ride) {
     // 少しずつ輪を広げ、選んだ時間をほぼ走って使い切る
-    for (const share of [0.65, 0.85, 1].slice(0, MAX_RIDE_POINTS)) {
+    for (let k = 0; k < MAX_RIDE_POINTS; k++) {
+      if (k >= RIDE_POINTS && sum(legsOf(order, times)) >= budget * .9) break
+      const share = [0.65, 0.85][k] ?? 1
       const all = nodes.filter(n => !order.includes(n) && far(order, n)).map(n =>
         insertions(order, n).map(o => ({ o, t: sum(legsOf(o, times)) })).filter(x => x.t <= budget).sort((x, y) => cost(x.o) - cost(y.o))[0]).filter(Boolean)
       if (!all.length) break
@@ -146,12 +162,12 @@ export function plans(places, times, options) {
 }
 
 /** 残りの順番は変えず、時間に収まるまで後ろから減らす */
-export function refit(places, times, now, budget) {
+export function refit(places, times, now, budget, passing = []) {
   let order = places.map((_, i) => i + 2)
   while (order.length) {
     const chosen = order.map(i => places[i - 2]), legs = legsOf(order, times)
-    const stay = stayFor(chosen, legs, now, budget)
-    if (stay != null) return chosen.map((place, i) => ({ place, travel: legs[i], stay }))
+    const stay = stayFor(chosen, legs, now, budget, passing)
+    if (stay != null) return chosen.map((place, i) => ({ place, travel: legs[i], stay: passing.includes(place) ? 0 : stay }))
     order.pop()
   }
   return []

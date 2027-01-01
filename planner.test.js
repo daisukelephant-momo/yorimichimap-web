@@ -150,9 +150,20 @@ test('種類ごとの結果は1回で聞き、同じ場所を重ねずかわる�
   try {
     const got = await spots(['history', 'bath', 'art'], { lat: 13, lon: 100 }, 1000)
     assert.equal(calls, 1)
-    assert.deepEqual(got.map(p => p.name).sort(), ['A', 'B', 'C'])
+    assert.deepEqual(got.map(p => p.name[0]).sort(), ['A', 'B', 'C']) // 並びは毎回少し変わるので、BとB2のどちらが残ってもよい
     assert.equal(got.find(p => p.name === 'C').theme, 'art')
   } finally { globalThis.fetch = real }
+})
+
+test('狭いエリアを走るだけなら、場所を足して時間を使い切る', async () => {
+  const { areaOf, widen, inWide } = await import('./planner.js'), near = Array.from({ length: 8 }, (_, i) => at(.03 * Math.cos(i * Math.PI / 4), .03 * Math.sin(i * Math.PI / 4)))
+  const c = run(near, { ride: true, budget: 3200, gap: 150 })
+  assert.ok(c.stops.length > 3 && total(c) > 3200 * .8 && total(c) <= 3200)
+  const ring = areaOf([[100.5, 13.72], [100.56, 13.72], [100.56, 13.78], [100.5, 13.78], [100.5, 13.73]])
+  assert.equal(widen(ring, 600, 'car'), 1)
+  assert.equal(widen(ring, 72000, 'car'), 4)
+  const out = { lat: 13.75, lon: 100.58 }
+  assert.ok(!inWide(out, ring, 1) && inWide(out, ring, 2.5))
 })
 
 test('囲んだら中だけ、線なら近くだけを選ぶ', async () => {
@@ -188,4 +199,15 @@ test('送るリンクに出発地は入らず、壊れたリンクは開かな�
   assert.equal(unpack(pack({ stops, dest: home, mode: 'car', loop: false })).places[1].name, '出発した場所')
   const raw = x => Buffer.from(JSON.stringify(x)).toString('base64url')
   for (const bad of ['', '%%%', raw({ m: 'car', s: [] }), raw({ m: 'jet', s: [['a', 1, 1]] }), raw({ m: 'car', s: [['a', 'x', 1]] }), raw({ m: 'car', s: [['a', 99, 1]] })]) assert.equal(unpack(bad), null)
+})
+
+test('滞在しない場所は時間を使わず、残りの場所で分ける', () => {
+  const p = around.slice(0, 3), legs = [600, 600, 600, 600]
+  assert.equal(stayFor(p, legs, day(10), 2400 + 3000), null)
+  assert.equal(stayFor(p, legs, day(10), 2400 + 3000, [p[0]]), 1500)
+  assert.equal(stayFor(p, legs, day(10), 2400, p), 0)
+  const night = [{ ...p[0], night: true }, p[1]] // 昼に通るだけなら、夜の場所でもよい
+  assert.equal(stayFor(night, legs, day(10), 9000), null)
+  assert.ok(stayFor(night, legs, day(10), 9000, [night[0]]) > 0)
+  assert.deepEqual(refit(p, table(p), day(10), 10800, [p[1]]).map(x => x.stay > 0), [true, false, true])
 })

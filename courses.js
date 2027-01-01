@@ -10,7 +10,7 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
   const made = [], good = () => made.filter(c => c.rank <= FEW)
   const enough = () => good().length >= count || made.length >= count * 3 // 待たせすぎない
   for (let i = 0; i < 3 && !enough(); i++) {
-    const set = shortlist(pool, o, dest, { mode, ride, detour, ...(area && { reach: .9 }) })
+    const set = shortlist(pool, o, dest, { mode, ride, detour, ...(area && { reach: .9, spread: true }) })
     if (!set.length) break
     pool = pool.filter(p => !set.includes(p))
     const times = await timeTable([o, dest, ...set], mode, avoid).catch(e => { if (made.length) return null; throw e })
@@ -24,9 +24,9 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
       const points = [o, ...c.stops.map(x => x.place), dest]
       const path = await line(points, mode, avoid).catch(() => [])
       const again = path.length ? retrace(path) : FEW
-      // 走るだけなのに時間がだいぶ余るコースは後回し
-      const short = ride && c.stops.reduce((t, x) => t + x.travel, c.finalTravel) < (direct + detour) * .6
-      made.push({ ...c, path: path.length ? path : points.map(p => [p.lon, p.lat]), again, rank: Math.max(again, FEW) + (short ? .1 : 0) })
+      // 時間がだいぶ余るコースは後回し
+      const used = c.stops.reduce((t, x) => t + x.travel + x.stay, c.finalTravel) / (direct + detour), short = used < .8
+      made.push({ ...c, used, path: path.length ? path : points.map(p => [p.lon, p.lat]), again, rank: Math.max(again, FEW) + (short ? 1 - used : 0) })
     }
   }
   const best = made.sort((a, b) => a.rank - b.rank).slice(0, count)
