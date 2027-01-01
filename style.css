@@ -128,9 +128,12 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 [data-base=start] #body .choice button:not(.tall) { min-height: 48px }
 [data-base=start] #body .choice .tall { min-height: 60px }
 [data-base=start] #body .choice .pic { width: 36px; height: 36px }
-/* 丸の動かし方。現在地ボタンと同じく下の画面に乗せ、真上の真ん中に出す */
-#hint { position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%); padding: 6px 12px; border-radius: 17px; background: #ffffffeb; font-size: min(14px, 3.6vw); font-weight: 600; white-space: nowrap; pointer-events: none; display: none }
-[data-base=start] #hint { display: block }
+/* 丸の動かし方を、カタツムリがしゃべる。現在地ボタンと同じく下の画面に乗せ、左下に出す */
+#hint { position: absolute; left: 8px; bottom: calc(100% + 6px); align-items: flex-end; gap: 10px; pointer-events: none; display: none }
+#hint img { width: 62px; height: 62px; filter: drop-shadow(0 1px 2px #17262b40) }
+#hint p { position: relative; margin-bottom: 8px; padding: 7px 13px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px #17262b33; font-size: 14px; font-weight: 700; line-height: 1.35; white-space: nowrap }
+#hint p::before { content: ""; position: absolute; right: 100%; bottom: 14px; margin-right: -1px; border: solid transparent; border-width: 6px 10px 6px 0; border-right-color: #fff }
+[data-base=start] #hint { display: flex }
 @media (max-height: 700px) {
   [data-base=start] #body .choice .tall { min-height: 52px }
   [data-base=start] #body .choice .pic { width: 30px; height: 30px }
@@ -250,7 +253,7 @@ body[data-base=start][data-stop] { --under: 76px }
 /* 丸を動かしている間は下の画面を下げ、指を離すと勢いよく戻す */
 #map .maplibregl-ctrl-bottom-right { left: 0; right: 76px; bottom: calc(var(--pad, 0px) + 24px) } /* 右下は現在地ボタンの場所 */
 #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { float: left; margin: 0 0 10px 10px }
-[data-base=start] #map .maplibregl-ctrl-bottom-right .maplibregl-compact-show { margin-bottom: 54px; font-size: 10px; line-height: 20px; white-space: nowrap } /* 出典を広げている間は、案内の上に小さく */
+[data-base=start] #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin-bottom: 78px; font-size: 10px; line-height: 20px; white-space: nowrap } /* 地図の出典は、カタツムリの上に小さく */
 /* 薄い赤＝設定をリセット。「コースを作る」と押し間違えないよう、小さく控えめに */
 #reset { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 8px; padding: 0 14px; border-radius: 16px; background: #fdeeec; color: #b93226; font-size: 13px; font-weight: 600 }
 #reset::after { content: ""; position: absolute; inset: -9px -12px -3px } /* 見た目より広く押せるように */

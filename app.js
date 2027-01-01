@@ -754,7 +754,7 @@ function sheet(to) {
   $('sheet').style.transform = ''
   // 丸を合わせる画面では、地図を下の画面の裏（pad）まで広げておく。動かす間だけ下の画面を下げても、丸の位置がずれないように
   const low = to === 'down' ? heights.down : heights.low, under = placing() ? Math.max(0, low - heights.down) : 0
-  const over = placing() && innerHeight > 700 ? 76 : 0, hint = placing() ? 56 : 0 // 上の看板と、下の画面の真上に出す案内の分。丸をその間に置く
+  const over = placing() && innerHeight > 700 ? 76 : 0, hint = placing() ? 64 : 0 // 上の看板と、下の画面の真上に出す案内の分。丸をその間に置く
   for (const [k, v] of Object.entries({ low, pad: under, head: over, foot: hint, down: heights.down })) $('page').style.setProperty(`--${k}`, `${v}px`)
   $('nav').inert = $('body').inert = to === 'down'
   if (to !== 'high') $('body').scrollTop = 0
@@ -790,7 +790,7 @@ const sizes = new ResizeObserver(() => requestAnimationFrame(() => { const old =
 addEventListener('resize', () => layout())
 function startSheet() {
   const box = $('sheet')
-  box.append(el('p', { id: 'hint' }, '地図を動かして、丸を合わせる'), el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')))
+  box.append(el('div', { id: 'hint' }, el('img', { src: 'snail.webp', alt: '' }), el('p', {}, '地図を動かして、', el('br'), '行動範囲を決めてね')), el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')))
   let y0 = null, t0, base, drag
   $('grip').onclick = () => document.body.hasAttribute('data-drag') ? rise() : sheet(step === 'down' ? steps.at(-2) : step === 'high' && steps.includes('low') ? 'low' : steps.at(-1))
   box.addEventListener('touchstart', e => { if (steps.length < 2) return; y0 = e.touches[0].clientY; t0 = e.timeStamp; drag = 0; base = new DOMMatrix(getComputedStyle(box).transform).m42 }, { passive: true })
