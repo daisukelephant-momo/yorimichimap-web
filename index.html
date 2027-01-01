@@ -59,12 +59,12 @@
     <div class="snail-shadow"></div>
     <svg class="snail" viewBox="0 0 1280 1280">
       <defs>
-        <image id="snail-paint" width="1280" height="1280" href="snail.webp"/>
-        <clipPath id="body-cut"><path d="M0 0H740V385H868L945 335V312H1280V1280H0Z"/></clipPath>
-        <clipPath id="left-stalk-cut"><path d="M740 160H965V352L870 400H740Z"/></clipPath>
-        <clipPath id="right-stalk-cut"><path d="M975 100H1160V330H975Z"/></clipPath>
-        <clipPath id="left-eye-cut"><ellipse cx="857" cy="248" rx="62" ry="61"/></clipPath>
-        <clipPath id="right-eye-cut"><ellipse cx="1080" cy="187" rx="59" ry="60"/></clipPath>
+        <image id="snail-paint" x="400" y="25" width="521" height="1040" href="snail.webp"/>
+        <clipPath id="body-cut"><path d="M0 0H720V143H808V177H1280V1280H0Z"/></clipPath>
+        <clipPath id="left-stalk-cut"><path d="M720 0H808V147H720Z"/></clipPath>
+        <clipPath id="right-stalk-cut"><path d="M808 0H960V181H808Z"/></clipPath>
+        <clipPath id="left-eye-cut"><ellipse cx="794" cy="251" rx="40" ry="26"/></clipPath>
+        <clipPath id="right-eye-cut"><ellipse cx="858" cy="248" rx="19" ry="23"/></clipPath>
         <image id="real-paint" width="1280" height="1280"/>
         <clipPath id="real-body"><path d="M0 0H960V451H1280V1280H0Z"/></clipPath>
         <clipPath id="real-left-stalk"><path d="M980 241H1055L1112 468H1030Z"/></clipPath>
@@ -79,8 +79,8 @@
       </g>
       <g class="anatomy cute">
         <use href="#snail-paint" clip-path="url(#body-cut)"/>
-        <g class="stalk-left"><use href="#snail-paint" clip-path="url(#left-stalk-cut)"/><ellipse class="lid" cx="857" cy="248" rx="62" ry="61"/><g class="eye-left"><use href="#snail-paint" clip-path="url(#left-eye-cut)"/></g></g>
-        <g class="stalk-right"><use href="#snail-paint" clip-path="url(#right-stalk-cut)"/><ellipse class="lid" cx="1080" cy="187" rx="59" ry="60"/><g class="eye-right"><use href="#snail-paint" clip-path="url(#right-eye-cut)"/></g></g>
+        <g class="stalk-left"><use href="#snail-paint" clip-path="url(#left-stalk-cut)"/><ellipse class="lid" cx="794" cy="251" rx="40" ry="26"/><g class="eye-left"><use href="#snail-paint" clip-path="url(#left-eye-cut)"/></g></g>
+        <g class="stalk-right"><use href="#snail-paint" clip-path="url(#right-stalk-cut)"/><ellipse class="lid" cx="858" cy="248" rx="19" ry="23"/><g class="eye-right"><use href="#snail-paint" clip-path="url(#right-eye-cut)"/></g></g>
       </g>
       <g class="sparkles"><path d="M190 205q11 84 95 95q-84 11-95 95q-11-84-95-95q84-11 95-95Z"/><path d="M560 60q7 53 60 60q-53 7-60 60q-7-53-60-60q53-7 60-60Z"/><path d="M1235 340q10 70 80 80q-70 10-80 80q-10-70-80-80q70-10 80-80Z"/><path d="M60 585q7 48 55 55q-48 7-55 55q-7-48-55-55q48-7 55-55Z"/><path d="M700 490q8 62 70 70q-62 8-70 70q-8-62-70-70q62-8 70-70Z"/><path d="M1190 800q7 53 60 60q-53 7-60 60q-7-53-60-60q53-7 60-60Z"/><path d="M400 710q6 44 50 50q-44 6-50 50q-6-44-50-50q44-6 50-50Z"/></g>
     </svg>
