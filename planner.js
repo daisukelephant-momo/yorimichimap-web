@@ -49,10 +49,13 @@ export function inArea({ lat, lon }, { points, closed, margin }) {
   }, false)
   const kx = 111320 * Math.cos(lat * Math.PI / 180), xy = points.map(([x, y]) => [(x - lon) * kx, (y - lat) * 111320])
   return xy.slice(1).some(([bx, by], i) => {
-    const [ax, ay] = xy[i], dx = bx - ax, dy = by - ay
-    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
-    return Math.hypot(ax + t * dx, ay + t * dy) <= margin
+    return toSegment(...xy[i], bx, by) <= margin
   })
+}
+/** 原点から線分までの距離 */
+function toSegment(ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))
+  return Math.hypot(ax + t * dx, ay + t * dy)
 }
 
 const legsOf = (order, times) => {
@@ -61,6 +64,22 @@ const legsOf = (order, times) => {
 }
 const sum = a => a.reduce((x, y) => x + y, 0)
 const insertions = (order, n) => Array.from({ length: order.length + 1 }, (_, i) => order.toSpliced(i, 0, n))
+
+/** 道を調べる前の目安。地点を直線で結び、前の直線のすぐそばをもう一度通る割合 */
+function doubling(order, times, places) {
+  const all = [0, ...order, 1].map(i => i < 2 ? times.points[i] : places[i - 2]), k = Math.cos(all[0].lat * Math.PI / 180)
+  const xy = all.map(p => [p.lon * k, p.lat]), size = Math.max(...[0, 1].map(d => Math.max(...xy.map(p => p[d])) - Math.min(...xy.map(p => p[d]))))
+  let total = 0, again = 0
+  for (let j = 1; j < xy.length; j++) {
+    const long = Math.hypot(xy[j][0] - xy[j - 1][0], xy[j][1] - xy[j - 1][1])
+    for (let n = 0; n < 10; n++) {
+      const t = (n + .5) / 10, x = xy[j - 1][0] + (xy[j][0] - xy[j - 1][0]) * t, y = xy[j - 1][1] + (xy[j][1] - xy[j - 1][1]) * t
+      total += long
+      for (let i = 1; i < j; i++) if (toSegment(xy[i - 1][0] - x, xy[i - 1][1] - y, xy[i][0] - x, xy[i][1] - y) < size * .08) { again += long; break }
+    }
+  }
+  return total ? again / total : 0
+}
 
 function closed(places, legs, stay, now) {
   let t = now
@@ -91,23 +110,26 @@ export function plan(places, times, { ride, now, budget, gap, skip = [] }) {
   const nodes = places.map((_, i) => i + 2).filter(n => far([], n) && !skip.includes(places[n - 2]))
   let order = []
   // まだ入っていない種類を先に選ぶ
+  // 時間に、来た道を戻る分を上乗せして比べる
+  const back = o => doubling(o, times, places), cost = o => sum(legsOf(o, times)) * (1 + 2 * back(o))
   const fresh = n => !order.some(i => places[i - 2].theme === places[n - 2].theme)
   if (ride) {
     // 少しずつ輪を広げ、選んだ時間をほぼ走って使い切る
     for (const share of [0.65, 0.85, 1].slice(0, MAX_RIDE_POINTS)) {
       const all = nodes.filter(n => !order.includes(n) && far(order, n)).map(n =>
-        insertions(order, n).map(o => ({ o, t: sum(legsOf(o, times)) })).reduce((x, y) => y.t < x.t ? y : x))
-        .filter(x => x.t <= budget)
+        insertions(order, n).map(o => ({ o, t: sum(legsOf(o, times)) })).filter(x => x.t <= budget).sort((x, y) => cost(x.o) - cost(y.o))[0]).filter(Boolean)
       if (!all.length) break
       const mixed = all.filter(x => fresh(x.o.find(n => !order.includes(n)))), options = mixed.length ? mixed : all
-      order = options.reduce((x, y) => Math.abs(y.t - share * budget) < Math.abs(x.t - share * budget) ? y : x).o
+      const miss = x => Math.abs(x.t - share * budget) / budget + (order.length ? back(x.o) : 0)
+      order = options.reduce((x, y) => miss(y) < miss(x) ? y : x).o
     }
   } else {
-    for (const [n, first] of [...nodes.map(n => [n, true]), ...nodes.map(n => [n, false])]) {
+    // 1周目は新しい種類、2周目は何でも、3周目は1か所しかない時だけ、道が重なっても足す
+    for (const [n, round] of [1, 2, 3].flatMap(r => nodes.map(n => [n, r]))) {
       if (order.length === MAX_STOPS) break
-      if (order.includes(n) || (first && !fresh(n)) || !far(order, n)) continue
-      const best = insertions(order, n).reduce((x, y) => sum(legsOf(y, times)) < sum(legsOf(x, times)) ? y : x)
-      if (stayFor(best.map(i => places[i - 2]), legsOf(best, times), now, budget) != null) order = best
+      if (order.includes(n) || (round === 1 && !fresh(n)) || (round === 3 && order.length > 1) || !far(order, n)) continue
+      const best = insertions(order, n).sort((x, y) => cost(x) - cost(y)).find(o => stayFor(o.map(i => places[i - 2]), legsOf(o, times), now, budget) != null)
+      if (best && (!order.length || round === 3 || back(best) <= .3)) order = best
     }
   }
   if (!order.length) return null
@@ -133,6 +155,32 @@ export function refit(places, times, now, budget) {
     order.pop()
   }
   return []
+}
+
+/** 道の線 [[lon, lat], ...] のうち、前に通った道をもう一度通る割合。行って戻るだけなら約0.5。交差するだけの所は数えない */
+export function retrace(path) {
+  const STEP = 25, NEAR = 35, kx = 111320 * Math.cos((path[0]?.[1] ?? 0) * Math.PI / 180), dots = []
+  let left = 0
+  for (let i = 1; i < path.length; i++) {
+    const [ax, ay, bx, by] = [path[i - 1][0] * kx, path[i - 1][1] * 111320, path[i][0] * kx, path[i][1] * 111320]
+    const long = Math.hypot(bx - ax, by - ay)
+    if (!long) continue
+    const ux = (bx - ax) / long, uy = (by - ay) / long
+    for (; left < long; left += STEP) dots.push([ax + ux * left, ay + uy * left, ux, uy])
+    left -= long
+  }
+  const grid = new Map(), cell = v => Math.floor(v / NEAR)
+  let again = 0
+  dots.forEach(([x, y, ux, uy], i) => {
+    const cx = cell(x), cy = cell(y)
+    if ([-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.get(`${cx + a},${cy + b}`)?.some(j => {
+      const [px, py, vx, vy] = dots[j]
+      return i - j > 8 && Math.hypot(px - x, py - y) < NEAR && Math.abs(ux * vx + uy * vy) > .8
+    })))) again++
+    const key = `${cx},${cy}`
+    grid.has(key) ? grid.get(key).push(i) : grid.set(key, [i])
+  })
+  return dots.length ? again / dots.length : 0
 }
 
 /** 種類ごとの一覧から1つずつ交互に取る */

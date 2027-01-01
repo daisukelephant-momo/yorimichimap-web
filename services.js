@@ -210,6 +210,12 @@ export async function timeTable(points, mode, avoid) {
   return Object.assign(times, { points })
 }
 
+/** 2地点の移動時間。道がなければ Infinity */
+export async function travel(from, to, mode, avoid) {
+  const r = await ask('route', { locations: [from, to].map(at), directions_type: 'none', ...costing(mode, mustAvoid(mode, avoid, from)) })
+  return r?.trip.summary.time ?? Infinity
+}
+
 /** 地図に引く道の線 [[lon, lat], ...] */
 export async function line(points, mode, avoid) {
   avoid = mustAvoid(mode, avoid, points[0])

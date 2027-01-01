@@ -1,4 +1,6 @@
-import { plans, refit, radius, buffer, estimate, shortlist, distance, areaOf, inArea } from './planner.js'
+import { refit, radius, buffer, estimate, distance, areaOf, inArea } from './planner.js'
+import { courses } from './courses.js'
+import { pack, unpack } from './share.js'
 import { search, suggest, plain, spots, describe, timeTable, line, mapsLink, reviewLink, inThailand, mustAvoid, Trouble } from './services.js'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
@@ -98,7 +100,7 @@ function startMap() {
       if (hit) { s.course = s.courses[hit.properties.index]; draw() }
       return
     }
-    if (s.trip || s.loop) return
+    if (s.shared || s.trip || s.loop) return
     if (s.picking) return map.easeTo({ center: e.lngLat })
     choosePoint(e.lngLat)
   })
@@ -227,40 +229,16 @@ const find = (more = false) => run('コースを3つ考えています', async (
   const { area } = s
   const places = area ? (await spots(AREA_THEMES, area.center, Math.min(area.radius, 40000))).filter(p => inArea(p, area)) : await spots(s.feelings, center, radius(detour, mode, ride))
   if (area && !places.length) throw new Trouble('囲んだ辺りに、寄れる場所が見つかりませんでした。もう少し広く囲んでみてください。')
-  const make = async used => {
-    // 経路のサービスは1回10地点までなので、候補を8か所ずつ3組に分ける
-    let pool = places.filter(p => !used.includes(p.local))
-    const sets = [0, 1, 2].map(() => {
-      const set = shortlist(pool, o, dest, { mode, ride, detour, ...(area && { reach: .9 }) })
-      pool = pool.filter(p => !set.includes(p))
-      return set
-    }).filter(x => x.length)
-    let direct, courses = []
-    for (const [i, set] of sets.entries()) {
-      if (courses.length >= COLORS.length) break
-      const times = await timeTable([o, dest, ...set], mode, avoid).catch(e => { if (i && courses.length) return null; throw e })
-      if (!times) break
-      direct = times[0][1]
-      if (!Number.isFinite(direct)) throw new Trouble('行き先までの道が見つかりませんでした。移動手段か行き先を変えてお試しください。')
-      courses.push(...plans(set, times, { ride, now, budget: direct + detour, gap: mode === 'walk' || area ? 150 : 500 }))
-    }
-    return { direct, courses: courses.slice(0, COLORS.length) }
-  }
+  const make = used => courses(places.filter(p => !used.includes(p.local)), { o, dest, mode, ride, avoid, detour, now, area, count: COLORS.length })
   let used = more ? [...s.used, ...s.courses.flatMap(c => c.stops.map(x => x.place.local))] : []
-  let { direct, courses } = await make(used)
-  if (!courses.length && used.length) ({ direct, courses } = await make(used = [])) // 一巡したら最初から
-  if (!courses.length && area) throw new Trouble('囲んだ辺りは、この時間では回れませんでした。時間を長くするか、近い辺りを囲んでください。夜は閉まっている場所もあります。')
-  if (!courses.length && !ride && (now.getHours() < 7 || now.getHours() > 15)) throw new Trouble('この時間は閉まっている場所が多く、コースを作れませんでした。「走るだけ」にするか、「どんな感じ」を変えてお試しください。')
-  if (!courses.length) throw new Trouble('近くに寄れる場所が見つかりませんでした。時間や「どんな感じ」を変えると、見つかることがあります。')
-  const xy = p => [p.lon, p.lat]
-  const about = describe(courses.flatMap(c => c.stops.map(x => x.place))).catch(() => {}) // 説明がなくてもコースは使える
-  const paths = await Promise.all(courses.map(c => {
-    const points = [o, ...c.stops.map(x => x.place), dest]
-    return line(points, mode, avoid).then(p => p.length ? p : points.map(xy)).catch(() => points.map(xy))
-  }))
-  await about
+  let { direct, list } = await make(used)
+  if (!list.length && used.length) ({ direct, list } = await make(used = [])) // 一巡したら最初から
+  if (!list.length && area) throw new Trouble('囲んだ辺りは、この時間では回れませんでした。時間を長くするか、近い辺りを囲んでください。夜は閉まっている場所もあります。')
+  if (!list.length && !ride && (now.getHours() < 7 || now.getHours() > 15)) throw new Trouble('この時間は閉まっている場所が多く、コースを作れませんでした。「走るだけ」にするか、「どんな感じ」を変えてお試しください。')
+  if (!list.length) throw new Trouble('近くに寄れる場所が見つかりませんでした。時間や「どんな感じ」を変えると、見つかることがあります。')
+  await describe(list.flatMap(c => c.stops.map(x => x.place))).catch(() => {}) // 説明がなくてもコースは使える
   s.used = used
-  s.courses = courses.map((c, i) => ({ ...c, dest, ride, mode, avoid, path: paths[i], color: COLORS[i], madeAt: +now, arriveBy: +now + (direct + detour + buffer(direct)) * 1000 }))
+  s.courses = list.map((c, i) => ({ ...c, dest, loop: s.loop, ride, mode, avoid, color: COLORS[i], madeAt: +now, arriveBy: +now + (direct + detour + buffer(direct)) * 1000 }))
   s.course = s.courses[0]
 })
 
@@ -328,6 +306,30 @@ function typing() {
   }, 400)
 }
 
+// ---- 人に送る ----
+const PAGE = location.origin + location.pathname
+async function send(text, url) {
+  s.sent = ''
+  if (navigator.share) return navigator.share({ title: 'よりみちマップメーカー', text, url }).catch(() => {}) // 途中でやめた時も来る
+  try { await navigator.clipboard.writeText(`${text}\n${url}`); s.sent = 'リンクをコピーしました。メッセージに貼り付けて送れます。' } catch { s.sent = `このリンクを送ってください：${url}` }
+  draw()
+}
+const sendCourse = c => send(`寄り道コース：${[...c.stops.map(x => x.place.name), ...(c.loop ? [] : [c.dest.name])].join(' → ')}`, `${PAGE}#c=${pack(c)}`)
+/** 送られてきたリンクで開いた時 */
+function receive() {
+  const code = location.hash.match(/^#c=(.+)/)?.[1]
+  if (!code) return
+  const got = unpack(code)
+  if (!got) { s.error = '送られてきたコースを読めませんでした。リンクが途中で切れているかもしれません。'; return draw() }
+  const points = got.places
+  s.shared = { ...got, path: points.map(p => [p.lon, p.lat]) }
+  draw()
+  const mine = s.shared, update = () => { if (s.shared === mine) draw() }
+  line(points, got.mode, true).then(path => { if (path.length) { mine.path = path; update() } }).catch(() => {})
+  describe(points).then(update).catch(update)
+}
+const closeShared = () => { s.shared = null; history.replaceState(null, '', PAGE + location.search); draw() }
+
 const setTrip = t => { s.trip = t; save('trip', t) }
 const depart = () => {
   const c = s.course
@@ -374,6 +376,7 @@ function home() {
       note(s.ride ? '止まらずに、選んだ時間いっぱい遠回りします' : '着いた場所で、20分から1時間ずつ過ごします')),
     motor && (mustAvoid(s.mode, false, nearby()) ? note('タイではバイクは高速道路を走れないので、使わない道にします。') : el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: s.avoid, onchange: e => { s.avoid = e.target.checked; saveSettings() } }), '高速・有料道路をなるべく使わない')),
     s.mode === 'motorcycle' && note('原付や125cc以下では通れない道を含むことがあります。標識を確認してください。'),
+    quiet('このアプリを人に教える', () => send('寄り道しながら行くコースを作れる地図です', PAGE), 'send'), s.sent && note(s.sent),
     note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')]
   const hint = s.error ? note(s.error, 'note bad') : !ready ? note('先に行き先を選んでください') : quiet(`${s.hours === 5 ? '半日' : `${s.hours}時間`} ・ ${s.area ? '囲んだ辺り' : (THEMES[s.feelings[0]] ?? 'おまかせ') + (s.feelings.length > 1 ? `ほか${s.feelings.length - 1}つ` : '')} ・ ${MODES[s.mode]}${onlyRide() ? 'で走るだけ' : ''}`, () => sheet(true))
   pins(ready && !s.loop ? [{ ...s.dest, kind: 'goal' }] : [])
@@ -411,16 +414,29 @@ function courseView() {
   return {
     body: [el('div', { className: 'row' }, quiet('条件を変える', () => { s.course = null; draw() }, 'back'), quiet('ほかのコース', () => find(true), 'shuffle')),
       s.courses.length > 1 && el('div', { className: 'choice', attrs: { role: 'group', 'aria-label': 'コースを選ぶ' } }, s.courses.map((x, i) => {
-        const b = el('button', { type: 'button', className: 'tall', attrs: { 'aria-pressed': x === c, 'data-key': `course-${i}`, 'aria-label': `コース${i + 1}、${minutes(spent(x))}` }, onclick: () => { s.course = x; draw() } }, el('i', { className: 'line' }), el('b', {}, String(i + 1)), minutes(spent(x)))
+        const b = el('button', { type: 'button', className: 'tall', attrs: { 'aria-pressed': x === c, 'data-key': `course-${i}`, 'aria-label': `コース${i + 1}、${minutes(spent(x))}` }, onclick: () => { s.course = x; s.sent = ''; draw() } }, el('i', { className: 'line' }), el('b', {}, String(i + 1)), minutes(spent(x)))
         b.style.setProperty('--c', x.color)
         return b
       })),
-      el('div', {}, el('h1', {}, `コース${s.courses.indexOf(c) + 1}`), note(`${clock(c.madeAt + spent(c) * 1000)} ごろ到着 ・ ${c.ride ? '走るだけ' : `${MODES[c.mode]}で観光`} ${minutes(spent(c))}`)),
+      el('div', {}, el('div', { className: 'row' }, el('h1', {}, `コース${s.courses.indexOf(c) + 1}`), quiet('人に送る', () => sendCourse(c), 'send')), s.sent && note(s.sent), note(`${clock(c.madeAt + spent(c) * 1000)} ごろ到着 ・ ${c.ride ? '走るだけ' : `${MODES[c.mode]}で観光`} ${minutes(spent(c))}`)),
       el('ol', { className: 'stops' }, c.stops.map((x, i) => stopRow(x.place.name, `移動${minutes(x.travel)}${c.ride ? '' : ` ・ 滞在${minutes(x.stay)}`}`, String(i + 1), x.place)), stopRow(c.dest.name, `移動${minutes(c.finalTravel)}`)),
+      c.again > .2 && note('この辺りは道が少ないため、一部で同じ道を通ります。'),
       walkGuide(c),
       note(`${c.ride ? '' : '営業時間は要確認です。'}移動時間に渋滞は入っていません。混む時間は長めに見てください。`)],
     peek: s.courses.length > 1 ? 3 : 2,
     bottom: [s.error && note(s.error, 'note bad'), link('このコースで出発', 'main', mapsLink(c.dest, c.stops.map(x => x.place), c.mode, c.avoid), depart)],
+  }
+}
+
+function sharedView() {
+  const { places, mode, toDest, path } = s.shared, last = places.at(-1)
+  pins(places.map((p, i) => toDest && p === last ? { ...p, kind: 'goal' } : { ...p, kind: 'stop', mark: String(i + 1) }), [{ path, color: COLORS[0], on: true }])
+  return {
+    body: [el('div', {}, note('送られてきたコース'), el('h1', {}, `${MODES[mode]}で${places.length}か所`)),
+      el('ol', { className: 'stops' }, places.map((p, i) => stopRow(p.name, '', toDest && p === last ? null : String(i + 1), p))),
+      walkGuide({ mode, dest: last }),
+      note('1つ目の場所までは、今いる所から案内します。営業時間は要確認です。')],    peek: 1,
+    bottom: [quiet('自分でコースを作る', closeShared), link('Googleマップで案内を開く', 'main', mapsLink(last, places.slice(0, -1), mode, true))],
   }
 }
 
@@ -493,13 +509,13 @@ function startSheet() {
 }
 
 function draw() {
-  const focus = document.activeElement?.dataset?.key, screen = s.trip ? 'trip' : s.course ? 'course' : s.drawing ? 'draw' : s.picking ? 'pick' : 'home'
+  const focus = document.activeElement?.dataset?.key, screen = s.shared ? 'shared' : s.trip ? 'trip' : s.course ? 'course' : s.drawing ? 'draw' : s.picking ? 'pick' : 'home'
   document.body.dataset.screen = screen
   delete document.body.dataset.searching
-  const v = { trip: tripView, course: courseView, draw: drawView, pick: pickView, home }[screen]()
+  const v = { shared: sharedView, trip: tripView, course: courseView, draw: drawView, pick: pickView, home }[screen]()
   const flat = a => a.flat().filter(Boolean)
   $('body').replaceChildren(...flat(v.body)); $('bottom').replaceChildren(...flat(v.bottom))
-  showArea(...(s.area && screen !== 'trip' ? [s.area.points, s.area.closed] : []))
+  showArea(...(s.area && !['trip', 'shared'].includes(screen) ? [s.area.points, s.area.closed] : []))
   measure(v.peek)
   const step = `${screen}${!!(s.dest || s.loop)}`
   if (s.results.length) sheet(true)
@@ -513,4 +529,6 @@ $('hello').onclick = e => e.currentTarget.remove() // 急いでいる時は触�
 startMap()
 startSheet()
 draw()
+receive()
+addEventListener('hashchange', receive)
 watch()

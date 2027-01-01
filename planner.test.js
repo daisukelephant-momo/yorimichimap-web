@@ -96,7 +96,7 @@ test('いくつも作る時、同じ場所は二度使わない', async () => {
   const times = Object.assign(points.map((_, i) => points.map((_, j) => i === j || i + j === 1 ? 0 : 300)), { points })
   const all = plans(places, times, { ride: false, now: new Date(2027, 0, 5, 10), budget: 3 * 3600, gap: 500 })
   const names = all.flatMap(c => c.stops.map(x => x.place.name))
-  assert.equal(all.length, 2)
+  assert.ok(all.length >= 2)
   assert.equal(new Set(names).size, names.length)
 })
 
@@ -164,4 +164,28 @@ test('囲んだら中だけ、線なら近くだけを選ぶ', async () => {
   assert.ok(distance(ring.center, p(100, 13)) <= ring.radius + 1)
   const line = areaOf([[100, 13], [100.05, 13], [100.1, 13]])
   assert.ok(!line.closed && inArea(p(100.07, 13.003), line) && !inArea(p(100.07, 13.02), line))
+})
+
+test('同じ道を戻る割合を測り、戻らない回り方を選ぶ', async () => {
+  const { retrace, plan } = await import('./planner.js')
+  const a = [100, 13], b = [100.03, 13], c = [100.03, 13.03], d = [100, 13.03]
+  assert.ok(Math.abs(retrace([a, b, a]) - .5) < .02)
+  assert.ok(retrace([a, b, c, d, a]) < .02)
+  assert.ok(retrace([a, c, d, b]) < .02) // 交差だけなら数えない
+  // 有名な順では一直線に並ぶ2つが先でも、輪になる方を選ぶ
+  const home = { lat: 13, lon: 100 }, p = (name, lon, lat) => ({ name, lon, lat })
+  const places = [p('先', 100.06, 13), p('手前', 100.03, 13), p('横', 100.03, 13.05)]
+  const pts = [home, home, ...places], times = Object.assign(pts.map(x => pts.map(y => distance(x, y) / 1000 * 120)), { points: pts })
+  const got = plan(places, times, { ride: false, now: day(10), budget: 3 * 3600, gap: 500 }).stops.map(x => x.place.name)
+  assert.ok(got.includes('横') && !got.includes('手前'))
+})
+
+test('送るリンクに出発地は入らず、壊れたリンクは開かない', async () => {
+  const { pack, unpack } = await import('./share.js')
+  const home = { name: '出発した場所', lat: 13.11111, lon: 100.22222 }, stops = [{ place: { name: 'ワット・アルン', local: 'วัดอรุณ', id: 'Q1', group: 'worship', lat: 13.7437, lon: 100.4889 } }]
+  const loop = unpack(pack({ stops, dest: home, mode: 'walk', loop: true }))
+  assert.deepEqual(loop, { mode: 'walk', toDest: false, places: [stops[0].place] })
+  assert.equal(unpack(pack({ stops, dest: home, mode: 'car', loop: false })).places[1].name, '出発した場所')
+  const raw = x => Buffer.from(JSON.stringify(x)).toString('base64url')
+  for (const bad of ['', '%%%', raw({ m: 'car', s: [] }), raw({ m: 'jet', s: [['a', 1, 1]] }), raw({ m: 'car', s: [['a', 'x', 1]] }), raw({ m: 'car', s: [['a', 99, 1]] })]) assert.equal(unpack(bad), null)
 })
