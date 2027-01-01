@@ -245,10 +245,18 @@ let job = 0
 class Stopped extends Error {}
 /** 待っている間に「やめる」が押されていたら、結果を使わない */
 const unless = mine => { if (mine !== job) throw new Stopped() }
+// コース作りの進み具合（%）。実際に進んだ所atまで上げ、次の区切りtoの手前までは、待つ間に少しずつ増やす。戻ることはない
+let percent = 0, goal = 0
+function progress(at, to = at) {
+  percent = Math.max(percent, at); goal = Math.max(goal, to)
+  $('percent').textContent = `${Math.floor(percent)}%`
+}
+setInterval(() => { if (s.busy && goal) progress(percent + (goal - percent) * .04) }, 250)
 const stop = () => { job++; s.busy = ''; draw() }
 async function run(label, work) {
   if (s.busy) return
   const mine = ++job
+  percent = goal = 0
   s.busy = label; s.error = ''; s.trouble = false
   draw()
   try { await work(mine) } catch (e) {
@@ -272,6 +280,9 @@ function here() {
 const onlyRide = () => s.ride && s.mode !== 'walk'
 
 const find = (more = false) => run('コースを最大3つ考えています', async mine => {
+  const step = (at, to) => { unless(mine); progress(at, to) }
+  step(0, 5)
+  $('busy').toggleAttribute('data-think', true)
   const o = s.from ?? await here(), dest = s.dest ?? { name: '出発した場所', ...o }
   const fixed = s.center && keepIn(s.center, o)
   if (fixed && distance(fixed, s.center) > reach() * .08) { // 現在地が分からないまま、丸を動かしていた。端での小さな誤差は気にしない
@@ -285,18 +296,23 @@ const find = (more = false) => run('コースを最大3つ考えています', a
   const { mode, avoid } = s, ride = onlyRide(), want = s.hours * 3600, now = new Date()
   const center = { lat: (o.lat + dest.lat) / 2, lon: (o.lon + dest.lon) / 2 }
   const area = s.center && { center: s.center, radius: reach() }, extra = area ? approach(o, dest, area, mode) : 0
+  step(5, 20)
   const places = area ? (await spots(s.feelings.length ? s.feelings : AREA_THEMES, area.center, area.radius)).filter(p => distance(p, area.center) <= area.radius) : await spots(s.feelings, center, radius(want, mode, ride))
   const detour = want + extra
+  step(20, 30)
   if (area && !places.length) throw new Trouble('この丸の中に、寄れる場所が見つかりませんでした。丸を別の辺りに動かすか、「寄りたい所」を変えてみてください。')
   const turn = more ? Math.random() * 180 : 0 // 「別の案」では、一周する輪の向きも変える
-  const make = used => courses(places.filter(p => !used.includes(p.local)), { o, dest, mode, ride, avoid, detour, now, area, count: COLORS.length, turn })
+  const make = used => courses(places.filter(p => !used.includes(p.local)), { o, dest, mode, ride, avoid, detour, now, area, count: COLORS.length, turn, tell: x => step(20 + 70 * x, Math.min(90, 40 + 70 * x)) })
   let used = more ? [...s.used, ...s.courses.flatMap(c => c.stops.map(x => x.place.local))] : []
   let { direct, list } = await make(used)
   if (!list.length && used.length) ({ direct, list } = await make(used = [])) // 一巡したら最初から
   if (!list.length && area) throw new Trouble('この丸の中は、この時間では回れませんでした。時間を長くするか、丸を近くに動かしてください。夜は閉まっている場所もあります。')
   if (!list.length && !ride && (now.getHours() < 7 || now.getHours() > 15)) throw new Trouble('この時間は閉まっている場所が多く、コースを作れませんでした。「乗りもの」で「走るだけ」を選ぶか、「寄りたい所」を変えてお試しください。')
   if (!list.length) throw new Trouble('近くに寄れる場所が見つかりませんでした。時間や「寄りたい所」を変えると、見つかることがあります。')
+  step(90, 98)
   await describe(list.flatMap(c => c.stops.map(x => x.place))).catch(() => {}) // 説明がなくてもコースは使える
+  step(100)
+  await new Promise(ok => setTimeout(ok, 350)) // 100%が見えてから開く
   unless(mine)
   s.undo = more ? { text: '別のコースにしました', back: '前のコースに戻る', was: snapshot() } : null
   s.used = used
@@ -650,7 +666,7 @@ function courseView() {
       note(`${!stays ? '' : '営業時間は要確認です。Googleマップに出るのは移動時間だけで、滞在の時間は入りません。'}時間は目安です。寄れる場所や道によって、選んだ時間より短くなることも、長くなることもあります。渋滞は入っていないので、混む時間は長めに見てください。`),
       note(c.miss > SAME ? 'この辺りは道が入り組んでいて、Googleマップでは一部が違う道になりそうです。丸を少し動かすと、合うコースが見つかることがあります。' : 'Googleマップでもほぼ同じ道になるよう、途中の点も経由地として送ります。渋滞などで、一部だけ変わることがあります。')],
     peek: 1 + (s.courses.length > 1) + few,
-    bottom: [opensAs(c.mode, c.dest), link('Googleマップに送る', 'main', mapsLink(c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from)), depart)],
+    bottom: [opensAs(c.mode, c.dest), link(`${minutes(spent(c))}のコースをGoogleマップに送る`, 'main send', mapsLink(c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from)), depart)],
   }
 }
 
@@ -790,6 +806,7 @@ function draw() {
   shownStep = base
   drawOver(over)
   $('busy').hidden = !s.busy; $('busyText').textContent = s.busy
+  if (!s.busy) $('busy').removeAttribute('data-think')
   $('page').inert = !!s.busy
   if (focus) document.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true })
 }

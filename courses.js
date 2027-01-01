@@ -74,7 +74,8 @@ async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
   }
 }
 
-export async function courses(places, { o, dest, mode, ride, avoid, detour, now, area, count, turn = 0 }) {
+/** tellには、どこまで進んだかを0〜1で知らせる */
+export async function courses(places, { o, dest, mode, ride, avoid, detour, now, area, count, turn = 0, tell = () => {} }) {
   const ring = ride && area && distance(o, dest) < 50, began = Date.now()
   // 経路のサービスは1回10地点までなので、候補を8か所ずつ3組に分ける
   let pool = places, direct
@@ -92,6 +93,7 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
     // 本当の道を引いてみて、どれくらい戻るかを測る
     for (const c of plans(set, times, { ride, now, budget: direct + detour, gap: mode === 'walk' || area ? 150 : 500 })) {
       if (enough()) break
+      tell(.3 * Math.min(1, Math.max(good().length / count, made.length / (count * 3))))
       const points = [o, ...c.stops.map(x => x.place), dest]
       const path = await line(points, mode, avoid).catch(() => [])
       const again = path.length ? retrace(path) : FEW
@@ -105,15 +107,18 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
   // 良い順に、Googleマップでも同じ道になるかを確かめ、なるものだけを出す
   const same = c => !(c.miss > SAME), fair = c => c.used > .7, full = c => same(c) && c.used > FULL
   for (const c of (fine.length ? fine : made.slice(0, 1)).slice(0, count * 2)) {
+    tell(.3 + (ring ? .2 : .7) * Math.min(1, list.filter(same).length / count))
     list.push({ ...c, ...await steer(c.path, c.stops, mode, avoid) })
     if (list.filter(same).length >= count) break
   }
   if (ring && list.filter(full).length < count) {
     try {
+      tell(.3 + .7 * list.filter(full).length / count)
       for await (const c of rounds(places, { o, dest, mode, avoid, area, budget: direct + detour, turn })) {
         if (c.again > MANY || list.some(x => full(x) && misses(c.path, x.path).share < .2)) continue // 出すコースと似すぎ
         list.push(await settle({ ...c, ...await steer(c.path, c.stops, mode, avoid, true) }, o, dest, mode, avoid))
         if (list.filter(full).length >= count || Date.now() - began > 45000) break // 待たせすぎない
+        tell(.3 + .7 * list.filter(full).length / count)
       }
     } catch (e) { if (!list.length) throw e }
   }
