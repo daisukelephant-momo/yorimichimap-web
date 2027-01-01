@@ -2,7 +2,9 @@
 export const PACE = { motorcycle: 190, car: 170, bicycle: 110, walk: 60 } // 1秒に進む長さ
 const TALL = 116, JUMP = 520, FALL = 1700 // カタツムリの背、跳ねる強さ、落ちる強さ。約80px跳ぶ
 export const begin = (mode, width) => ({ pace: PACE[mode], width, up: 0, speed: 0, gap: 0, coins: [], got: 0 })
-export const jump = g => { if (!g.up) g.speed = JUMP }
+export const jump = g => { if (!g.up && !g.done) g.speed = JUMP }
+/** ゴール。もう跳ねず、コインも流れてこない */
+export const arrive = g => { g.done = true; g.coins = []; g.gap = Infinity }
 /** dt秒だけ進める。コインは2〜3枚続いたり、間が空いたりする */
 export function step(g, dt, random = Math.random) {
   g.up = Math.max(0, g.up + g.speed * dt); g.speed = g.up ? g.speed - FALL * dt : 0
@@ -19,12 +21,19 @@ export function step(g, dt, random = Math.random) {
 }
 
 let game, frame
+const TIP = '画面を押すと、ジャンプしてコインを取れます'
 export const hop = () => game && jump(game)
+/** 次の画面のボタンまで押してしまわないよう、コースが出る少し前に遊びを終わらせる */
+export function goal() {
+  document.getElementById('track').classList.add('goal')
+  document.getElementById('tip').textContent = `${game?.got ? `コイン${game.got}枚！ ` : ''}もうすぐコースが出ます`
+  if (game) arrive(game)
+}
 export function rest() { cancelAnimationFrame(frame); game = null; document.querySelectorAll('.coin').forEach(c => c.remove()) }
 export function play(mode) {
   rest()
   const track = document.getElementById('track'), rider = document.getElementById('rider'), purse = document.getElementById('purse'), shown = new Map()
-  purse.textContent = 0; rider.style.transform = ''
+  purse.textContent = 0; rider.style.transform = ''; track.classList.remove('goal'); document.getElementById('tip').textContent = TIP
   track.style.setProperty('--lap', `${40 / PACE[mode]}s`) // 地面もコインと同じ速さで流す
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const g = game = begin(mode, track.clientWidth)

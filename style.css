@@ -90,11 +90,11 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .stops li { position: relative; padding: 2px 0 14px 46px }
 .stops li:not(.goal)::before { content: ""; position: absolute; left: 12.5px; top: 28px; bottom: 0; width: 3px; background: var(--c, var(--route)) }
 .stops .goal { padding-bottom: 0 }
-/* 案内中の一覧。出発を上に、回る順に並べる */
+.stops .from .mark { background: var(--go) }
+.stops .from b, .stops .from small, .brief b, .brief small { display: block }
+/* 案内中の一覧は、ひと目で見えるように詰める */
 .stops.brief li { padding: 0 0 12px 42px; line-height: 1.35 }
 .stops.brief li:last-child { padding-bottom: 0 }
-.stops.brief li:first-child .mark { background: var(--go) }
-.stops.brief b, .stops.brief small { display: block }
 .mark { position: absolute; left: 0; top: 0; width: 28px; height: 28px }
 .mark, .pin { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700 }
 .goal .mark, .pin.goal { background: var(--c, var(--route)) }
@@ -129,6 +129,14 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 @keyframes got { to { transform: translateY(-26px) scale(1.5); opacity: 0 } }
 #purse { position: absolute; z-index: 1; right: 14px; top: -118px; display: flex; align-items: center; gap: 4px; font-size: 18px; font-variant-numeric: tabular-nums; transform-origin: 80% 50% }
 #purse::before { content: ""; width: 24px; height: 24px }
+/* コースが出る少し前のゴール */
+#track:not(.goal) :is(#cheer, #pole), #busy:not([data-think]) :is(#cheer, #pole) { display: none }
+.goal path, .goal img { animation-play-state: paused !important }
+#cheer { position: absolute; left: 0; right: 0; top: 8px; color: var(--route); font-size: 30px; animation: cheer .45s cubic-bezier(.3, 1.6, .5, 1) both }
+#pole { position: absolute; left: calc(50% + 62px); bottom: 10px; width: 5px; height: 128px; border-radius: 3px; background: #8a5a2b; animation: pole .4s ease-out both }
+#pole::after { content: ""; position: absolute; left: 5px; top: 3px; width: 48px; height: 32px; border: 2px solid var(--ink, #17262b); border-radius: 0 4px 4px 0; background: repeating-conic-gradient(#17262b 0 25%, #fff 0 50%) 0 0 / 16px 16px }
+@keyframes cheer { from { transform: scale(.4); opacity: 0 } }
+@keyframes pole { from { transform: translateX(110px) } }
 #tip { display: block; margin-top: 3px; color: var(--slate); font-size: 12px; font-weight: 500 }
 @media (max-height: 540px) { #busy > div { padding-top: 14px } #busy #think { width: 120px } #purse { top: -80px } }
 @keyframes puff { from { transform: scale(.9) } to { transform: scale(1.12) } }
@@ -174,8 +182,11 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .option[aria-pressed=true] :is(.icon, small) { color: #fff }
 .via { font-size: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px }
-#more i { position: relative; width: 14px; height: 14px }
-#more i::before, #more i::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2.5px; border-radius: 2px; background: currentColor; transition: transform .24s }
+/* 開け閉めは、決定のボタンと見分けが付くように小さなピルにする。押せる範囲は広いまま */
+#more { position: relative; justify-self: start; gap: 7px; min-height: 34px; padding: 0 14px; border: 1.5px solid #c4d6d2; border-radius: 17px; background: #fff; font-size: 14px }
+#more::after { content: ""; position: absolute; inset: -6px 0 }
+#more i { position: relative; width: 11px; height: 11px }
+#more i::before, #more i::after { content: ""; position: absolute; left: 0; right: 0; top: 4.5px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .24s }
 #more i::after { transform: rotate(90deg) }
 [data-sheet=high] #more i::after { transform: none }
 .stay { max-width: 260px; margin: 8px 0 }
@@ -281,6 +292,7 @@ body { --under: 8px }
 }
 [data-two]:not([data-over]) #back { gap: 3px; padding: 0 12px 0 8px; font-size: 14px; line-height: 1.25; text-align: left }
 @media (max-width: 392px) { [data-two]:not([data-over]) #state { left: 146px; right: 8px } }
+@media (max-width: 430px) { [data-screen=trip]:not([data-over]) #state { left: 166px; right: 8px } }
 /* 今の状態を書いた、小さな木の看板。地図の真ん中の上からぶら下がる。*/
 #state { --rope: 18px; position: absolute; z-index: 3; left: 0; right: 0; width: fit-content; top: calc(env(safe-area-inset-top) + 17px); display: flex; align-items: center; height: 28px; margin: 0 auto; padding: 0 14px; border: 1.5px solid #7a4a1e; border-radius: 5px 7px 4px 6px; background: radial-gradient(circle at 6px 50%, #5b3513 1.6px, #0000 2.1px), radial-gradient(circle at calc(100% - 6px) 50%, #5b3513 1.6px, #0000 2.1px), repeating-linear-gradient(1.5deg, #0000 0 5px, #9a622b40 5px 6px, #0000 6px 9px, #fff3 9px 10px), linear-gradient(#e3b273, #cc9450); box-shadow: 0 2px 5px #17262b59, inset 0 1px #fff6; color: #3c210a; font-size: 13px; font-weight: 700; transform-origin: 50% calc(-1 * var(--rope)); pointer-events: none }
 #state::before { content: ""; position: absolute; left: 16px; right: 16px; bottom: 100%; height: var(--rope); border: solid #8a5a2b; border-width: 0 2px }
@@ -318,11 +330,7 @@ body { --under: 8px }
 [data-base=start][data-sheet=down] #grip { height: 20px }
 /* 地図アプリに送るボタンを2つ並べる時 */
 .main.line:not(:disabled) { border: 2px solid var(--go); background: #fff; color: var(--go) }
-/* 案内中の画面 */
 #finish { border-color: #b93226; color: #b93226 }
-.reopen { display: grid; gap: 8px }
-.reopen .quiet { justify-content: center; align-self: stretch; padding: 0 6px; font-size: min(15px, 4vw) }
-.reopen .quiet .icon { width: 20px; height: 20px }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
 /* 決定ボタンの下に置く、控えめなボタン */
 .under { display: flex; justify-content: center; width: 100%; min-height: 48px; margin-top: 8px }
@@ -374,3 +382,9 @@ body { --under: 8px }
 #reset .icon { width: 15px; height: 15px }
 #ask .pair .main { gap: 6px }
 #ask .pair .main .icon { width: 17px; height: 17px }
+/* 前の画面に戻る時は、今の画面が右へすべって、下から前の画面が出る */
+::view-transition-old(root), ::view-transition-new(root) { animation: .4s cubic-bezier(.32, .72, .2, 1) both; mix-blend-mode: normal }
+::view-transition-old(root) { z-index: 1; animation-name: slide-away; box-shadow: -8px 0 28px #17262b55 }
+::view-transition-new(root) { animation-name: slide-under }
+@keyframes slide-away { to { transform: translateX(104%) } }
+@keyframes slide-under { from { transform: translateX(-26%) } }
