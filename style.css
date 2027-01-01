@@ -130,11 +130,13 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 [data-base=start] #body .choice .tall { min-height: 60px }
 [data-base=start] #body .choice .pic { width: 36px; height: 36px }
 /* 丸の動かし方を、カタツムリがしゃべる。現在地ボタンと同じく下の画面に乗せ、左下に出す */
-#hint { position: absolute; left: 8px; bottom: calc(100% + 6px); align-items: flex-end; gap: 10px; pointer-events: none; display: none }
-#hint img { width: 62px; height: 62px; filter: drop-shadow(0 1px 2px #17262b40) }
+/* カタツムリの案内。丸のすぐ下、真ん中。丸が大きくても、下の画面には隠れない所に止める */
+#hint { position: absolute; z-index: 2; left: 50%; top: min(calc(50% + (var(--head, 0px) - var(--pad, 0px) - var(--foot, 0px) + var(--ring, 0px)) / 2 + 6px), calc(100% - var(--pad, 0px) - 66px)); transform: translateX(-50%); align-items: flex-end; gap: 10px; pointer-events: none; display: none }
+#hint img { flex: none; width: 58px; height: 58px; filter: drop-shadow(0 1px 2px #17262b40) }
 #hint p { position: relative; margin-bottom: 8px; padding: 7px 13px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px #17262b33; font-size: min(14px, 3.7vw); font-weight: 700; line-height: 1.35; white-space: nowrap }
 #hint p::before { content: ""; position: absolute; right: 100%; bottom: 14px; margin-right: -1px; border: solid transparent; border-width: 6px 10px 6px 0; border-right-color: #fff }
-[data-base=start] #hint { display: flex }
+[data-base=start] #hint { display: flex; transition: opacity .3s, visibility .3s }
+[data-hush] #hint { opacity: 0; visibility: hidden }
 @media (max-height: 700px) {
   [data-base=start] #body .choice .tall { min-height: 52px }
   [data-base=start] #body .choice .pic { width: 30px; height: 30px }
@@ -165,11 +167,14 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .stay .pic { width: 30px; height: 30px }
 .tools .quiet { justify-content: center; gap: 6px; padding: 0 6px; font-size: min(15px, 3.8vw) }
 .tools .quiet .icon { width: 16px; height: 16px }
+.last .quiet { min-height: 56px; gap: 8px; line-height: 1.3; text-align: left }
+.last .quiet .icon { width: 20px; height: 20px }
 .help { padding-left: 1.4em }
 .help li + li { margin-top: 8px }
 #busy .quiet { display: flex; justify-content: center; margin: 12px auto 0 }
 /* 最初の画面に重ねて出す設定 */
-#over { width: 100%; max-width: 520px; max-height: none; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit }
+/* overflow: clip は、下から出てくる途中で、中身を見せようと勝手に送られて動きが飛ぶのを防ぐ */
+#over { overflow: clip; width: 100%; max-width: 520px; max-height: none; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit }
 #over::backdrop, #ask::backdrop { background: #17262b80 }
 /* 消える前の確認。画面の真ん中に出す */
 #ask { width: min(340px, calc(100% - 40px)); margin: auto; padding: 24px 16px 16px; border: 0; border-radius: 24px; background: #fff; color: inherit; text-align: center }
@@ -178,17 +183,20 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #ask .note { margin: 6px 0 18px }
 #over > div { display: flex; flex-direction: column; gap: 20px; max-height: calc(100dvh - env(safe-area-inset-top) - var(--under) - 52px); overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff }
 #over > div > * { flex: none }
-#over[open] > div { animation: rise .22s cubic-bezier(.2, .9, .25, 1) }
-#over[open]::backdrop { animation: dim .22s ease-out }
+#over > div { will-change: transform }
+#over[open] > div { animation: rise .38s cubic-bezier(.32, .72, 0, 1) }
+#over[open]::backdrop { animation: dim .38s ease-out }
 @keyframes rise { from { transform: translateY(100%) } }
 @keyframes dim { from { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { #over[open] > div, #over[open]::backdrop { animation: none } }
 #over > div:focus { outline: 0 }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
-#ring { position: absolute; z-index: 1; left: 50%; top: calc(50% + (var(--head, 0px) - var(--pad, 0px) - var(--foot, 0px)) / 2); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
+#ring { position: absolute; z-index: 1; width: var(--ring); height: var(--ring); left: 50%; top: calc(50% + (var(--head, 0px) - var(--pad, 0px) - var(--foot, 0px)) / 2); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
 [data-base=start] #ring { display: block }
 /* この丸が何かを、丸の線の上に書いておく */
-#area { position: absolute; left: 50%; top: -2px; transform: translate(-50%, -50%); padding: 3px 12px; border-radius: 14px; background: var(--go); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.5; white-space: nowrap }
+#area { display: flex; align-items: center; gap: 5px; pointer-events: auto; position: absolute; left: 50%; top: -2px; transform: translate(-50%, -50%); padding: 3px 12px; border-radius: 14px; background: var(--go); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.5; white-space: nowrap }
+#area .icon { width: 12px; height: 12px; transform: rotate(90deg) }
+#area::after { content: ""; position: absolute; inset: -9px -6px } /* 指で押しやすい大きさにする */
 /* 記録とお気に入り */
 .titled, .log { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .titled h1, .log > :first-child { flex: 1; min-width: 0; text-align: left }
@@ -221,7 +229,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #say span { min-width: 0; overflow-wrap: anywhere }
 #say .quiet { flex: none; align-self: center; background: #fff }
 [data-say] #say { display: flex }
-[data-sheet=high] :is(#locate, #hint) { visibility: hidden }
+[data-sheet=high] #locate { visibility: hidden }
 @media (prefers-reduced-motion: reduce) { #say { animation: none } }
 @media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #say { padding-inline: 10px } #bar { padding-inline: 10px } #bar b { font-size: 15px } #title { font-size: 18px } }
 /* 左上＝1つ前へ戻る、右上＝先へ進む（さっき作った地図へ）。お知らせの帯が出ている時、左上は帯の左端に重なる */
@@ -249,7 +257,9 @@ body[data-base=start][data-stop] { --under: 76px }
 /* 今の状態を書いた、小さな木の看板。地図の真ん中の上からぶら下がる。*/
 #state { --rope: 18px; position: absolute; z-index: 3; left: 0; right: 0; width: fit-content; top: calc(env(safe-area-inset-top) + 17px); display: flex; align-items: center; height: 28px; margin: 0 auto; padding: 0 14px; border: 1.5px solid #7a4a1e; border-radius: 5px 7px 4px 6px; background: radial-gradient(circle at 6px 50%, #5b3513 1.6px, #0000 2.1px), radial-gradient(circle at calc(100% - 6px) 50%, #5b3513 1.6px, #0000 2.1px), repeating-linear-gradient(1.5deg, #0000 0 5px, #9a622b40 5px 6px, #0000 6px 9px, #fff3 9px 10px), linear-gradient(#e3b273, #cc9450); box-shadow: 0 2px 5px #17262b59, inset 0 1px #fff6; color: #3c210a; font-size: 13px; font-weight: 700; transform-origin: 50% calc(-1 * var(--rope)); pointer-events: none }
 #state::before { content: ""; position: absolute; left: 16px; right: 16px; bottom: 100%; height: var(--rope); border: solid #8a5a2b; border-width: 0 2px }
-[data-base=start] #state { flex-direction: column; justify-content: center; height: 50px; max-width: calc(100% - 208px); line-height: 1.3 }
+button#state:disabled { opacity: 1; color: #4a2808 }
+.choice span { word-break: keep-all }
+[data-base=start] #state { pointer-events: auto; flex-direction: column; justify-content: center; height: 50px; max-width: calc(100% - 208px); line-height: 1.3 }
 [data-again] #state { max-width: calc(100% - 226px) }
 #state b { font-weight: inherit; white-space: nowrap }
 [data-base=start] #state b { font-size: 17px }
@@ -260,12 +270,12 @@ body[data-base=start][data-stop] { --under: 76px }
 @media (max-height: 700px) {
   [data-base=start] #state { display: none }
   [data-stop]:not([data-sheet=down], [data-drag]) #hint { display: none } /* 設定のボタンと重なる */
-  #area { top: 18px; font-size: 12px } /* 左上のボタンと重ならないよう、丸の内側へ */
+  #area { top: 18px; font-size: 13px } /* 左上のボタンと重ならないよう、丸の内側へ */
 }
 /* 丸を動かしている間は下の画面を下げ、指を離すと勢いよく戻す */
 #map .maplibregl-ctrl-bottom-right { left: 0; right: 76px; bottom: calc(var(--pad, 0px) + 24px) } /* 右下は現在地ボタンの場所 */
 #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { float: left; margin: 0 0 10px 10px }
-[data-base=start] #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin-bottom: 78px; font-size: 10px; line-height: 20px; white-space: nowrap } /* 地図の出典は、カタツムリの上に小さく */
+[data-base=start] #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { font-size: 10px; line-height: 20px; white-space: nowrap }
 /* 薄い赤＝設定をリセット。「コースを作る」と押し間違えないよう、小さく控えめに */
 #reset { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 8px; padding: 0 14px; border-radius: 16px; background: #fdeeec; color: #b93226; font-size: 13px; font-weight: 600 }
 #reset::after { content: ""; position: absolute; inset: -9px -12px -3px } /* 見た目より広く押せるように */
@@ -281,5 +291,12 @@ body[data-base=start][data-stop] { --under: 76px }
 body:not([data-sheet=down], [data-drag]) #detail, :is([data-sheet=down], [data-drag]) #detail ~ .main { display: none }
 /* 地図アプリに送るボタンを2つ並べる時 */
 .main.line:not(:disabled) { border: 2px solid var(--go); background: #fff; color: var(--go) }
-#to { font-size: 15px; font-weight: 600; text-align: center }
+/* 案内中の画面 */
+.steps .main { gap: 6px }
+.steps .icon { width: 16px; height: 16px }
+.steps > :last-child .icon { transform: rotate(180deg) }
+#finish { border-color: #b93226; color: #b93226 }
+.reopen { display: grid; gap: 8px }
+.reopen .quiet { justify-content: center; align-self: stretch; padding: 0 6px; font-size: min(15px, 4vw) }
+.reopen .quiet .icon { width: 20px; height: 20px }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
