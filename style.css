@@ -184,7 +184,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 /* 消える前の確認。画面の真ん中に出す */
 #ask { width: min(340px, calc(100% - 40px)); margin: auto; padding: 24px 16px 16px; border: 0; border-radius: 24px; background: #fff; color: inherit; text-align: center }
 #ask > div:focus { outline: 0 }
-#ask h2 { font-size: min(18px, 5vw); line-height: 1.5 }
+#ask h2 { white-space: pre-line; font-size: min(18px, 5vw); line-height: 1.5 }
 #ask .note { margin: 6px 0 18px }
 #over > :first-child { display: flex; flex-direction: column; gap: 20px; max-height: calc(100dvh - env(safe-area-inset-top) - var(--under) - 52px); overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff }
 #over > :first-child > * { flex: none }
@@ -202,21 +202,24 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #area { display: flex; align-items: center; gap: 5px; pointer-events: auto; position: absolute; left: 50%; top: clamp(-15px, calc(var(--ring) - 85px), -2px); transform: translate(-50%, -50%); padding: 3px 12px; border-radius: 14px; background: var(--go); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.5; white-space: nowrap }
 #area .pic { width: 24px; height: 24px; margin: -4px 0 }
 #area::after { content: ""; position: absolute; inset: -9px -6px } /* 指で押しやすい大きさにする */
-/* 設定は左から、履歴は右から、横いっぱいの高さで出す */
-#over[data-side=left], #over[data-side=right] { width: min(90%, 420px); height: 100dvh; margin: 0 auto 0 0 }
-#over[data-side=right] { margin: 0 0 0 auto }
-#over:is([data-side=left], [data-side=right]) > :first-child { --from: -100%; height: 100%; max-height: none; padding-top: calc(env(safe-area-inset-top) + 20px); border-radius: 0 24px 24px 0 }
-#over[data-side=right] > :first-child { --from: 100%; border-radius: 24px 0 0 24px }
-#over[open]:is([data-side=left], [data-side=right]) > :first-child { animation-name: side }
-@keyframes side { from { transform: translateX(var(--from)) } }
-#over:is([data-side=left], [data-side=right]) #back { position: absolute; top: calc(env(safe-area-inset-top) + 12px) }
-#over[data-page=help] > :first-child { padding-top: calc(env(safe-area-inset-top) + 70px) !important }
+/* 設定は歯車のボタンから広がって真ん中に浮かび、履歴は右から出る */
+#over[data-side=right] { width: min(90%, 420px); height: 100dvh; margin: 0 0 0 auto }
+#over[data-side=right] > :first-child { height: 100%; max-height: none; padding-top: calc(env(safe-area-inset-top) + 20px); border-radius: 24px 0 0 24px }
+#over[open][data-side=right] > :first-child { animation-name: side }
+@keyframes side { from { transform: translateX(100%) } }
+#over[data-side=right] #back { position: absolute; top: calc(env(safe-area-inset-top) + 12px) }
+#over[data-side=pop] { width: min(calc(100% - 32px), 420px); height: fit-content; margin: auto; border-radius: 24px }
+#over[data-side=pop] > :first-child { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 48px); padding: 20px; border-radius: 24px }
+#over[open][data-side=pop] { transform-origin: var(--ox) var(--oy); animation: grow .46s cubic-bezier(.3, 1.35, .5, 1) }
+#over[open][data-side=pop] > :first-child { animation: none }
+@keyframes grow { from { transform: scale(.1); opacity: .4; border-radius: 50% } }
+@media (prefers-reduced-motion: reduce) { #over[open][data-side=pop] { animation: none } }
+#over[data-side=pop] #back { position: absolute; top: 12px }
+#over[data-page=help] > :first-child { padding-top: 70px }
 #back.close { width: 46px; padding: 0; justify-content: center }
 #over #back.close { position: absolute; left: auto; right: 12px; width: 44px; height: 44px; border: 0; background: var(--tile); box-shadow: none }
-#over:not([data-side=left], [data-side=right]) #back.close { top: 10px }
+#over[data-side=''] #back.close { top: 10px }
 #over:has(#back.close) > :first-child > :first-child { padding-right: 48px }
-#over #say { position: fixed }
-#over:is([data-side=left], [data-side=right]) #say { inset: auto 0 0; min-height: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)) } /* 横から出る画面では、戻るボタンに重ならないよう下に */
 #history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + var(--under)); width: 46px; height: 46px; display: none; place-items: center; border-radius: 50%; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40 }
 #history .icon { width: 24px; height: 24px }
 [data-base=start] #history { display: grid }
@@ -252,38 +255,30 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 @media (prefers-reduced-motion: reduce) { #bar { animation: none } }
 [data-base=start][data-stop] #bar { display: flex }
 #gap b { color: var(--route) }
-/* お知らせ。どの画面でも一番上に、帯で出す */
-#say { position: absolute; z-index: 5; inset: 0 0 auto; display: none; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(env(safe-area-inset-top) + 60px); padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; line-height: 1.4; box-shadow: 0 2px 10px #17262b59; animation: drop .22s cubic-bezier(.2, .9, .25, 1) }
-#say.bad { background: var(--route); color: #fff }
-/* 「最初の状態にしました」は、一番上に下りてきて、すぐ上へ戻る */
-body #say.brief { z-index: 7; justify-content: center; padding-inline: 16px !important; font-size: 16px; animation: brief 2.4s both }
-@keyframes brief { 0% { transform: translateY(-110%); animation-timing-function: cubic-bezier(.3, 1.3, .5, 1) } 17% { transform: none } 88% { transform: none; animation-timing-function: ease-in } 100% { transform: translateY(-110%) } }
+/* お知らせ。どの画面でも一番上に、ボタンの上から重ねて下りてきて、しばらくすると上へ戻る */
+#say { position: fixed; z-index: 9; inset: 0 0 auto; display: none; align-items: center; justify-content: center; min-height: calc(env(safe-area-inset-top) + 60px); padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; line-height: 1.4; box-shadow: 0 2px 10px #17262b59; animation: drop .4s cubic-bezier(.25, 1, .4, 1), lift .35s ease-in calc(var(--stay) - .35s) forwards }
+#say.bad { background: var(--route) }
+@keyframes lift { to { transform: translateY(-110%) } }
 #say span { min-width: 0; overflow-wrap: anywhere }
-#say .quiet { flex: none; align-self: center; background: #fff }
 [data-say] #say { display: flex }
 [data-sheet=high] :is(#locate, #gear) { visibility: hidden }
 #gear { position: absolute; left: 12px; bottom: calc(100% + 12px); width: 46px; height: 46px; display: none; place-items: center; border-radius: 50%; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40 }
 #gear .icon { width: 24px; height: 24px }
 [data-base=start] #gear { display: grid }
-@media (prefers-reduced-motion: reduce) { #say, body #say.brief { animation: none } }
-@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #say { padding-inline: 10px } #bar { padding-inline: 10px } #bar b { font-size: 15px } #title { font-size: 18px } }
-/* 左上＝1つ前へ戻る、右上＝履歴（最初の画面だけ）。お知らせの帯が出ている時、左上は帯の左端に重なる */
+@media (prefers-reduced-motion: reduce) { #say { animation: none } }
+@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #say { padding-inline: 10px } #bar { padding-inline: 10px } #bar b { font-size: 15px } #bar { gap: 8px } #bar small { font-size: 11.5px; white-space: nowrap } #title { font-size: 18px } }
+/* 左上＝1つ前へ戻る、右上＝履歴（最初の画面だけ）。*/
 body { --under: 8px }
-body[data-base=start][data-say]:not(:has(#say.brief)) { --under: 72px } /* お知らせが、時計のボタンを隠さないように */
 body[data-base=start][data-stop] { --under: 76px }
 #back { position: absolute; z-index: 6; left: 12px; top: calc(env(safe-area-inset-top) + var(--under)); display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px 0 12px; border: 1.5px solid var(--go); border-radius: 23px; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40; font-size: 16px; font-weight: 600; white-space: nowrap }
 #back .icon { width: 18px; height: 18px }
 #back:active { background: var(--tile) }
 [data-over] #hint { display: none !important }
-[data-back] #say { padding-left: 138px }
 @media (max-width: 374px) { /* 狭い画面では、看板を左上のボタンの右に置く */
   #back { padding: 0 11px 0 7px; gap: 3px }
   [data-back]:not([data-over]) #state { left: 122px; right: 8px }
 }
-@media (max-width: 350px) { [data-back] #say { padding-left: 124px; gap: 8px; font-size: 12px } [data-back] #say .quiet { padding: 0 8px; font-size: 13px } }
 [data-two]:not([data-over]) #back { gap: 3px; padding: 0 12px 0 8px; font-size: 14px; line-height: 1.25; text-align: left }
-[data-two]:not([data-over]) #say { padding-left: 148px }
-[data-two] #say .quiet { width: 98px; padding: 0 9px; font-size: 13px; line-height: 1.25; text-align: left; white-space: normal }
 @media (max-width: 392px) { [data-two]:not([data-over]) #state { left: 146px; right: 8px } }
 /* 今の状態を書いた、小さな木の看板。地図の真ん中の上からぶら下がる。*/
 #state { --rope: 18px; position: absolute; z-index: 3; left: 0; right: 0; width: fit-content; top: calc(env(safe-area-inset-top) + 17px); display: flex; align-items: center; height: 28px; margin: 0 auto; padding: 0 14px; border: 1.5px solid #7a4a1e; border-radius: 5px 7px 4px 6px; background: radial-gradient(circle at 6px 50%, #5b3513 1.6px, #0000 2.1px), radial-gradient(circle at calc(100% - 6px) 50%, #5b3513 1.6px, #0000 2.1px), repeating-linear-gradient(1.5deg, #0000 0 5px, #9a622b40 5px 6px, #0000 6px 9px, #fff3 9px 10px), linear-gradient(#e3b273, #cc9450); box-shadow: 0 2px 5px #17262b59, inset 0 1px #fff6; color: #3c210a; font-size: 13px; font-weight: 700; transform-origin: 50% calc(-1 * var(--rope)); pointer-events: none }
@@ -294,8 +289,7 @@ button#state:disabled { opacity: 1; color: #4a2808 }
 #state b { font-weight: inherit; white-space: nowrap }
 [data-base=start] #state b { font-size: 17px }
 #state small { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
-[data-say] #state { --rope: 28px; top: calc(env(safe-area-inset-top) + 88px) }
-[data-base=start]:is([data-say], [data-stop]) #state { display: none } /* 上のバーやお知らせの下へずらすと、丸と「〇〇エリア」が隠れる */
+[data-base=start][data-stop] #state { display: none } /* 上のバーの下へずらすと、丸と「〇〇エリア」が隠れる */
 /* 縦の短い画面では、看板まで出すと丸が隠れる */
 @media (max-height: 700px) {
   [data-base=start] #state { display: none }
