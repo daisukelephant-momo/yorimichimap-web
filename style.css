@@ -167,3 +167,14 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .heart { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--route) }
 .heart .icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 18; stroke-linejoin: round }
 .heart[aria-pressed=true] .icon { fill: currentColor }
+/* 3つ作れなかった時の知らせ。開かなくても見える所に出す */
+#few { padding: 10px 14px; border-radius: 12px; background: #fdf0e6; font-size: 13px; line-height: 1.5 }
+#few b { display: block; font-size: 15px; color: var(--route) }
+/* 選んだ乗りものと違う案内で開く時の知らせ */
+#as { width: 100%; font-size: 13px; line-height: 1.5; text-wrap: balance }
+#as b { color: var(--route) }
+/* 丸をこれ以上動かせない時 */
+#hint { max-width: calc(100% - 82px) }
+#hint[data-stop] { background: var(--route); color: #fff }
+#gap b { color: var(--route) }
+#over .main + .quiet { align-self: stretch; justify-content: center; min-height: 50px; border-radius: 16px; margin-top: -10px }

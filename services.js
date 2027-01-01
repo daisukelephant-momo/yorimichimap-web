@@ -245,11 +245,13 @@ export const reviewLink = p => `https://www.google.com/maps/search/?${new URLSea
 
 /** Googleマップで案内を始めるリンク。料金も鍵もいらない
  * shortcut: 経由地はアプリなら9つまで、アプリのないスマホのブラウザでは3つまで。アプリのない人が困ったら減らす */
+/** Googleマップで実際に開く乗りもの。自転車はタイが対象外で、京都でも道を出せなかった（2027-01に確認）。徒歩なら同じ道で出る */
+export const mapsMode = (mode, to) => mode === 'bicycle' ? 'walk' : mode === 'motorcycle' && !inThailand(to) ? 'car' : mode
+
 export function mapsLink(to, via, mode, avoid, from) {
   const p = x => `${x.lat},${x.lon}`
   avoid = mustAvoid(mode, avoid, to)
-  if (mode === 'bicycle') mode = 'walk' // タイは対象外、京都でも道を出せなかった（2027-01に確認）。徒歩なら同じ道で出る
-  if (mode === 'motorcycle' && !inThailand(to)) mode = 'car'
+  mode = mapsMode(mode, to)
   const q = new URLSearchParams({
     api: 1, destination: p(to),
     travelmode: { car: 'driving', motorcycle: 'two-wheeler', walk: 'walking' }[mode],
