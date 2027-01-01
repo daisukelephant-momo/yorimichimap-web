@@ -1,8 +1,8 @@
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=aa8a35e977'
-import { courses, steer, SAME } from './courses.js?v=aa8a35e977'
-import { pack, unpack } from './share.js?v=aa8a35e977'
-import { record, same, put, shape, when } from './log.js?v=aa8a35e977'
-import { search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=aa8a35e977'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=fb9b98db3d'
+import { courses, steer, SAME } from './courses.js?v=fb9b98db3d'
+import { pack, unpack } from './share.js?v=fb9b98db3d'
+import { record, same, put, shape, when } from './log.js?v=fb9b98db3d'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=fb9b98db3d'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -194,6 +194,15 @@ const unplaced = () => away || !leaving() // 出発地も聞く
 const expand = () => zoning() ? decide(unplaced() ? 'from' : 'where') : raise()
 /** 決めたエリアを、もう一度動かせるようにする */
 const rezone = () => { set = false; framed = ''; draw(); sheet('down') }
+/** 決めたエリアの大まかな住所を調べて、設定一覧に出す */
+let areaKey = '', areaText = ''
+function nameArea() {
+  const c = s.center ?? leaving(), key = c && `${c.lat.toFixed(2)},${c.lon.toFixed(2)}`
+  const show = text => { areaText = text; const b = document.querySelector('[data-key=area] b'); if (b) b.textContent = text }
+  if (!set || !c || key === areaKey) return
+  areaKey = key; show('調べています')
+  areaName(c).catch(() => '').then(t => { if (areaKey === key) show(t ? `${t}の辺り` : '地図の輪の中') })
+}
 /** エリアを決めている間。下の画面は少しだけ出して、「このエリアにする」を見せる */
 const lowered = () => placing() && (step === 'down' || document.body.hasAttribute('data-drag'))
 const zoning = () => !set && lowered()
@@ -201,7 +210,7 @@ const zoning = () => !set && lowered()
 const drawZone = () => lowered() ? $('bottom').dataset.zone = set ? 'ready' : 'area' : delete $('bottom').dataset.zone
 /** 下の画面を出す */
 function raise() {
-  placed = false; set = true; opened = Date.now()
+  placed = false; set = true; opened = Date.now(); nameArea()
   const hidden = step === 'down'
   rise(); if (hidden) { sheet(steps.at(-2)); grow() }
 }
@@ -544,7 +553,7 @@ const depart = app => {
   setTimeout(draw, 100)
 }
 /** 同じコースは履歴から開き直せる */
-const finish = () => { set = false; setTrip(null); s.center = s.dest = s.from = null; s.checked = []; saveSettings(); go('start'); sheet('down'); s.sent = '履歴に保存しました。案内は地図アプリで止めてください'; drawSay() }
+const finish = () => { set = false; setTrip(null); s.center = s.dest = s.from = null; s.checked = []; saveSettings(); go('start'); sheet('down'); s.sent = '終了しました。履歴に保存しました'; drawSay() }
 /** 1か所の滞在する・しないを変えたコース。着く時刻もその分ずらす */
 function toggleStay(c, i) {
   const x = c.stops[i], stay = x.stay ? 0 : x.was ?? 1800
@@ -709,11 +718,12 @@ function pickView() {
 function startView() {
   const tile = (label, value, page, i, done) => el('button', { type: 'button', className: done ? 'tile done' : 'tile', onclick: () => go(page), attrs: { 'data-key': page } }, el('strong', {}, label), icon('back'), pic(i), el('b', {}, value))
   const group = (name, ...tiles) => el('div', { attrs: { role: 'group', 'aria-label': [name].flat()[0] } }, el('h2', {}, name), el('div', { className: 'tiles' }, tiles))
-  pins(ends())
+  pins(ends()); nameArea()
   const size = `${onlyRide() ? OUTING[s.mode] : `${MODES[s.mode]}で観光`} ${HOURS.find(([h]) => h === s.hours)[1]}`
   $('area')?.replaceChildren(pic(s.mode), size, icon('tune')); $('area')?.setAttribute('aria-label', `${size}。押すと変えられます`)
   return {
-    body: [!map && note('地図を表示できないため、今いる場所の近くで探します'), ...planChoices(),
+    body: [!map && note('地図を表示できないため、今いる場所の近くで探します'),
+      map && group('どの辺りへ出かけますか？', el('button', { type: 'button', className: 'tile done area', onclick: () => { if (Date.now() - opened > 500) rezone() }, attrs: { 'data-key': 'area' } }, el('i', { attrs: { 'aria-hidden': 'true' } }), el('b', {}, areaText), el('span', {}, '選び直す'), icon('back'))), ...planChoices(),
       el('div', { className: 'places' }, group('どこからどこへ？', tile('出発地', s.from?.name ?? '今いる場所', 'from', s.from ? 'flag' : 'here', true), tile('到着地', s.dest?.name ?? (s.from ? '出発地に戻る' : ['今いる場所', el('wbr'), 'に戻る']), 'where', s.dest ? 'flag' : 'loop', true)), group(['その他の設定', el('small', {}, '（オプション）')], s.mode !== 'walk' && tile('楽しみ方', s.ride ? [OUTING[s.mode], el('wbr'), 'のみ'] : '各場所で観光', 'fun', s.ride ? 'road' : 'camera', s.checked.includes('fun')), tile('寄りたい所', feelingsText(), 'feel', s.feelings[0] ?? 'shuffle', s.checked.includes('feel'))))],
     bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))),
       el('div', { id: 'zone' }, el('h1', {}, 'エリアを決めてください'), note(lost ? '今いる場所が分からないので、次に出発地を決めます' : '地図を動かして、輪を合わせます'), pickIt('このエリアにする', expand)),
@@ -768,7 +778,7 @@ const stopRow = (name, detail, mark, place, extra) => el('li', { className: mark
 
 /** シートを引き上げなくても、押せば中身が見えるように */
 const moreText = () => high() ? '閉じる' : 'コースの詳細を見る'
-const more = () => el('button', { id: 'more', type: 'button', className: 'quiet', onclick: () => sheet(high() ? 'low' : 'high') }, el('span', {}, moreText()), icon('back'))
+const more = () => el('button', { id: 'more', type: 'button', className: 'quiet', onclick: () => sheet(high() ? 'low' : 'high') }, el('span', {}, moreText()), el('i', { attrs: { 'aria-hidden': 'true' } })) // 閉じている時は＋、開いている時は−
 
 function courseView() {
   const few = s.courses.length < COLORS.length, c = s.course, stays = c.stops.some(x => x.stay), swap = i => { const n = toggleStay(c, i); s.courses = s.courses.map(x => x === c ? n : x); s.course = n; draw() }, spent = courseTime
@@ -838,7 +848,7 @@ function tripView() {
       el('div', { className: 'reopen' }, el('h2', {}, '案内が消えてしまった時は'), opensAs(t.mode, t.dest), sendTo(app => `${app}にもう一度送る`, way, resent, 'quiet send'))],
     peek: 1,
     bottom: [scheme ? el('a', { className: 'main send', href: scheme }, icon(app), 'マップアプリに戻る') : link([icon(app), 'マップアプリに戻る'], 'main send', mapsLink(...way)),
-      el('button', { id: 'finish', type: 'button', className: 'main line', onclick: () => sure('保存して終了しますか？', '同じコースは、履歴から開き直せます', '終了する', finish) }, '保存して終了する')],
+      el('button', { id: 'finish', type: 'button', className: 'main line', onclick: finish }, '保存して終了する')],
   }
 }
 

@@ -1,5 +1,5 @@
 // 無料の公開サービスとのやり取り。どれも登録・鍵なしで、好意で動いているので回数を抑える。
-import { distance, interleave } from './planner.js?v=aa8a35e977'
+import { distance, interleave } from './planner.js?v=fb9b98db3d'
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 const VALHALLA = 'https://valhalla1.openstreetmap.de/'
@@ -36,6 +36,13 @@ export async function suggest(text, near) {
     name: p.name || p.street || text, address: [p.district, p.city, p.state, p.country].filter(Boolean).join('、'),
     lat: g.coordinates[1], lon: g.coordinates[0],
   }))
+}
+
+/** その場所の、大まかな住所。「渋谷区 宇田川町」など */
+export async function areaName({ lat, lon }) {
+  const x = await getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&accept-language=ja,en&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}`), a = x?.address ?? {}
+  const names = [a.city ?? a.province ?? a.state ?? a.county, x?.name].filter(Boolean).map(n => n.replace(/ (Subdistrict|District|Province|(City |Town )?Municipality)$/, ''))
+  return [...new Set(names)].join(' ')
 }
 
 // [種類の見出し, 条件]

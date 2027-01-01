@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split } from './planner.js?v=aa8a35e977'
+import { plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split } from './planner.js?v=fb9b98db3d'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })

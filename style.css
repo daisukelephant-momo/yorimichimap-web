@@ -86,7 +86,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .stops { list-style: none; padding: 0 }
 .about { margin: 2px 0 4px; font-size: 13px; line-height: 1.55 }
 .links { display: grid; gap: 8px; max-width: 260px }
-.links .tile { min-height: 48px; color: inherit; font-size: 15px; font-weight: 600; text-decoration: none }
+.links .tile { min-height: 48px; align-content: center; color: inherit; font-size: 15px; font-weight: 600; text-decoration: none }
 .stops li { position: relative; padding: 2px 0 14px 46px }
 .stops li:not(.goal)::before { content: ""; position: absolute; left: 12.5px; top: 28px; bottom: 0; width: 3px; background: var(--c, var(--route)) }
 .stops .goal { padding-bottom: 0 }
@@ -156,8 +156,10 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .option[aria-pressed=true] :is(.icon, small) { color: #fff }
 .via { font-size: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px }
-#more .icon { width: 14px; height: 14px; transform: rotate(90deg); transition: transform .24s }
-[data-sheet=high] #more .icon { transform: rotate(-90deg) }
+#more i { position: relative; width: 14px; height: 14px }
+#more i::before, #more i::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2.5px; border-radius: 2px; background: currentColor; transition: transform .24s }
+#more i::after { transform: rotate(90deg) }
+[data-sheet=high] #more i::after { transform: none }
 .stay { max-width: 260px; margin: 8px 0 }
 .stay button { flex-direction: row; min-height: 48px; gap: 6px }
 .stay .pic { width: 30px; height: 30px }
@@ -314,7 +316,7 @@ body { --under: 8px }
 @media (max-width: 350px) { [data-base=start] #state { padding: 0 9px } [data-base=start] #state b { font-size: 13px !important } #state i { margin-right: 4px; padding: 1px 5px; font-size: 11px } }
 /* 決まったものの印 */
 #body .choice button, .tile { position: relative }
-[data-base=start] #body .choice [aria-pressed=true]::before, .tile.done::before { content: ""; position: absolute; z-index: 1; left: -7px; top: -7px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 9.5l3 3 6-6.5'/%3E%3C/svg%3E") center / 100% no-repeat }
+[data-base=start] #body .choice [aria-pressed=true]::before, .tile.done::before { content: ""; position: absolute; z-index: 1; left: -8px; top: -6px; width: 19px; height: 19px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 9.5l3 3 6-6.5'/%3E%3C/svg%3E") center / 100% no-repeat }
 .places { display: flex; flex-direction: column; gap: 10px }
 @media (max-height: 700px) { .places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px } .places h2 { font-size: 14px } }
 /* 名前を書いた旗 */
@@ -322,4 +324,31 @@ body { --under: 8px }
 .places h2 { white-space: nowrap }
 .places small { color: var(--slate); font-size: 13px; font-weight: 600 }
 @media (max-height: 700px) { .places small { margin-left: -3px; font-size: 11px; letter-spacing: -.04em } }
-@media (max-height: 700px) { .tile.done::before { left: -8px; top: -10px; width: 19px; height: 19px } }
+/* 設定一覧。エリアの欄を足しても画面が大きくならないよう、全体を少し詰める */
+[data-base=start] #body { gap: 7px }
+[data-base=start] #body h2 { margin-bottom: 4px; font-size: 15px; line-height: 1.3 }
+[data-base=start] #body .choice button:not(.tall) { min-height: 40px }
+[data-base=start] #body .choice .tall { min-height: 50px; padding: 3px 2px }
+[data-base=start] #body .choice .pic { width: 30px; height: 30px }
+[data-base=start] #body .choice button, [data-base=start] #body .choice b { font-size: 14px }
+.places { gap: 7px }
+[data-base=start] #body .tile { padding: 4px 8px 3px 13px }
+[data-base=start] #body .tile strong { font-size: 14px }
+[data-base=start] #body .tile .pic { width: 26px; height: 26px }
+[data-base=start] #body .tile.area { display: flex; grid-column: 1 / -1; gap: 8px; min-height: 38px; padding: 0 8px 0 12px; text-align: left }
+.area i { flex: none; width: 20px; height: 20px; border: 3px solid var(--go); border-radius: 50%; background: #0d746626 } /* 地図の輪と同じ形 */
+[data-base=start] #body .area b { flex: 1; min-width: 0; display: block; font-size: 14px; white-space: nowrap }
+.area span { color: var(--slate); font-size: 12px; font-weight: 600 }
+[data-base=start] #body .area .icon { display: block }
+#reset { margin-bottom: 4px }
+@media (max-height: 700px) {
+  [data-base=start] #body { gap: 6px }
+  [data-base=start] #body h2 { margin-bottom: 4px; font-size: 13px; line-height: 1.2 }
+  [data-base=start] #body .choice button:not(.tall) { min-height: 36px }
+  [data-base=start] #body .choice .tall { min-height: 44px; gap: 0 }
+  [data-base=start] #body .choice .pic { width: 24px; height: 24px }
+  [data-base=start] #body .tile { padding: 4px 1px 3px }
+  [data-base=start] #body .tile strong { font-size: min(13px, 3.5vw) }
+  [data-base=start] #body .tile.area { min-height: 34px }
+  [data-base=start] #body .area b { font-size: 13px }
+}
