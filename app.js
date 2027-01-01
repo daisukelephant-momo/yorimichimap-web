@@ -97,7 +97,8 @@ function startMap() {
   $('map').append(
     el('div', { id: 'ring' }, el('button', { id: 'area', type: 'button', onclick: expand })),
     el('button', { id: 'here', type: 'button', onclick: expand }, 'このエリアにする'),
-    el('div', { id: 'aim', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'pin goal' }, icon('flag'))))
+    el('div', { id: 'aim', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'pin goal' }, icon('flag'))),
+    el('button', { id: 'put', type: 'button', onclick: () => choosePoint(map.getCenter()) }))
   if (s.start) showMe(s.start)
   // 地図の出典は起動画面で見せるので、地図の上では初めからⓘに畳む。起動画面を飛ばした時だけ、5秒見せてから畳む
   const fold = () => {
@@ -561,13 +562,14 @@ function drawSay() {
   hushing = setTimeout(hushSay, stay)
 }
 /** 左上のボタンの文字。「戻る」ではなく、押すと何をするかを書く */
-const backLabel = () => s.shared ? (s.shared.mine ? '履歴に戻る' : '閉じる') : s.course ? 'コースを編集' : deciding && s.end === 'from' ? '閉じる' : s.page === 'search' || s.page === 'pick' ? '選び直す' : s.page === 'help' ? '設定' : '閉じる'
+const backLabel = () => s.shared ? '閉じる' : s.course ? 'コースを編集' : deciding && s.end === 'from' ? '閉じる' : s.page === 'search' || s.page === 'pick' ? '選び直す' : s.page === 'help' ? '設定' : '閉じる'
 /** 1つ前に戻るボタンは、どの画面でも地図の左上。白い画面の一番上は、その画面でたまに使うものだけ */
 function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
   // 左上は1つ前へ戻る。最初の画面には出さず、「設定」は地図の左下に置く
   if ($('reset')) $('reset').hidden = untouched() // 丸を動かしただけの時も、リセットできるように
-  $('back').hidden = !back; $('back').onclick = back
+  $('back').hidden = !back || !!s.shared?.mine; // 履歴のコースは、下の「終了する」で閉じる
+  $('back').onclick = back
   const close = backLabel() === '閉じる' // 閉じるだけの時は、✕の丸いボタン
   $('back').replaceChildren(...close ? [icon('close')] : [icon('back'), backLabel()])
   $('back').ariaLabel = close ? '閉じる' : null
@@ -575,11 +577,12 @@ function drawNav() {
   document.body.toggleAttribute('data-back', !$('back').hidden)
   document.body.toggleAttribute('data-two', !!back && backLabel() === 'コースを編集') // 看板に当たらないよう、少し小さくするボタン
   // 今、何をしている所か
-  const now = home ? 'コース作成中' : s.shared ? (s.shared.mine ? '履歴を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
-    : s.page === 'search' || s.page === 'pick' ? `${s.end === 'from' ? '出発地' : '到着地'}を選択中` : ''
+  const area = home && step === 'down'
+  const now = area ? `${OUTING[s.mode].replace('お', '')}するエリア` : home ? 'コース作成中' : s.shared ? (s.shared.mine ? '履歴を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
+    : s.page === 'search' || s.page === 'pick' ? `${s.end === 'from' ? '出発地' : '到着地'}を決める` : ''
   $('state').hidden = !now; $('state').disabled = !home; $('state').onclick = expand
   const before = $('state').firstChild?.textContent
-  $('state').replaceChildren(el('b', {}, now), ...home ? [el('small', {}, `${s.hours === 5 ? '半日' : `${s.hours}時間`}・${MODES[s.mode]}・${feelingsText()}`)] : [])
+  $('state').replaceChildren(el('b', {}, now), ...area ? [el('small', {}, '地図を動かして決めます')] : home ? [el('small', {}, `${s.hours === 5 ? '半日' : `${s.hours}時間`}・${MODES[s.mode]}・${feelingsText()}`)] : [])
   if (now !== before) { // 看板が変わる時は、上から揺れながら下りてくる
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('state').animate([{ transform: 'translateY(-70px) rotate(-12deg)', opacity: 0 }, { transform: 'rotate(8deg)', opacity: 1, offset: .45 }, { transform: 'rotate(-4deg)', offset: .7 }, { transform: 'none' }], { duration: 750, easing: 'ease-out' })
   }
@@ -658,8 +661,10 @@ function pickView() {
   fitted = fitKey(list) // 出発地は丸の中にあって、もう見えているので、地図は動かさない
   const from = s.end === 'from', pin = $('aim')?.firstChild
   if (pin) { pin.className = `pin ${from ? 'from' : 'goal'}`; pin.replaceChildren(from ? START.mark : icon('flag')) }
+  const label = from ? 'ここから出発' : 'ここに到着'
+  if (pin) $('put').textContent = label // 決めるボタンは、旗のすぐ下に出す
   return { body: [title(`${from ? '出発地' : '到着地'}を決めてください`, deciding ? '地図を動かして、輪の中に旗を立てます' : '地図を動かして、旗を合わせます')],
-    bottom: [pickIt(from ? 'ここから出発' : 'ここに到着', () => choosePoint(map.getCenter()), !map),
+    bottom: [!map && pickIt(label, () => {}, true),
       !from && deciding ? el('button', { id: 'same', type: 'button', className: 'main line', onclick: () => { s.dest = null; chosen() } }, '出発地と同じにする')
         : el('button', { id: 'cancel', type: 'button', className: 'quiet under', onclick: quit }, 'やっぱりやめる')] }
 }
@@ -759,7 +764,8 @@ function sharedView() {
       note(`1つ目の場所までは、${origin(rec.from)?.name ?? '今いる場所'}から案内します。営業時間は要確認です。`)],
     peek: 1,
     bottom: [!mine && quiet('自分でコースを作る', closeShared),
-      opensAs(mode, last), sendTo(app => `${app}で案内を開く`, [route.at(-1), way ? route.slice(0, -1) : guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid, origin(rec.from)], () => { ride(rec); setTimeout(draw, 100) })],
+      opensAs(mode, last), sendTo(app => `${app}で案内を開く`, [route.at(-1), way ? route.slice(0, -1) : guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid, origin(rec.from)], () => { ride(rec); setTimeout(draw, 100) }),
+      mine && el('button', { id: 'finish', type: 'button', className: 'main line', onclick: () => { closeShared(); go('start'); sheet('down') } }, '終了する')],
   }
 }
 
@@ -796,7 +802,7 @@ function sheet(to) {
   $('sheet').style.transform = ''
   // 丸を合わせる画面では、地図を下の画面の裏（pad）まで広げておく。動かす間だけ下の画面を下げても、丸の位置がずれないように
   const low = to === 'down' ? heights.down : heights.low, under = placing() ? Math.max(0, low - heights.down) : 0
-  const over = placing() && innerHeight > 700 ? 76 : 0, below = placing() && step === 'down' ? 66 : 0 // 上の看板と、丸の下のボタンの分。丸をその間に置く
+  const over = placing() && (innerHeight > 700 || step === 'down') ? 76 : 0, below = placing() && step === 'down' ? 66 : 0 // 上の看板と、丸の下のボタンの分。丸をその間に置く
   for (const [k, v] of Object.entries({ low, pad: under, head: over, foot: below, down: heights.down })) $('page').style.setProperty(`--${k}`, `${v}px`)
   $('nav').inert = $('body').inert = to === 'down'
   $('bottom').inert = $('grip').inert = to === 'down' && placing()
@@ -808,6 +814,7 @@ function sheet(to) {
   map?.resize()
   if (map && (under !== pad || over !== head || below !== foot)) map.setPadding({ top: head = over, left: 0, right: 0, bottom: (pad = under) + (foot = below) })
   if (map) placing() ? frame() : drawRing()
+  if (placing()) drawNav() // 看板の言葉を、今していることに合わせる
 }
 /** 低い段の高さは、見せたい項目（先頭からpeek個、なければ全部）がちょうど収まるように決める */
 function measure(peek) {

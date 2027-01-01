@@ -187,8 +187,11 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 @media (prefers-reduced-motion: reduce) { #over[open] > :first-child, #over[open]::backdrop { animation: none } }
 #over > :first-child:focus { outline: 0 }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
-#here { position: absolute; z-index: 2; left: 50%; top: min(calc(50% + (var(--head, 0px) - var(--pad, 0px) - var(--foot, 0px) + var(--ring, 0px)) / 2 + 12px), calc(100% - var(--pad, 0px) - 84px)); transform: translateX(-50%); min-height: 48px; padding: 0 22px; border: 2px solid var(--go); border-radius: 24px; background: #fff; color: var(--go); font-size: 16px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 10px #17262b40; display: none }
-#here:active { background: var(--tile) }
+#here { top: min(calc(50% + (var(--head, 0px) - var(--pad, 0px) - var(--foot, 0px) + var(--ring, 0px)) / 2 + 12px), calc(100% - var(--pad, 0px) - 84px)) }
+#put { top: calc(50% + 24px) }
+#here, #put { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); min-height: 48px; padding: 0 22px; border: 2px solid var(--go); border-radius: 24px; background: #fff; color: var(--go); font-size: 16px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 10px #17262b40; display: none }
+[data-screen=pick] #put { display: block }
+:is(#here, #put):active { background: var(--tile) }
 [data-base=start]:is([data-sheet=down], [data-drag]) #here { display: block }
 #ring { position: absolute; z-index: 1; width: var(--ring); height: var(--ring); left: 50%; top: calc(50% + (var(--head, 0px) - var(--pad, 0px) - var(--foot, 0px)) / 2); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
 [data-base=start] #ring { display: block }
@@ -269,11 +272,12 @@ button#state:disabled { opacity: 1; color: #4a2808 }
 .choice span { word-break: keep-all }
 [data-base=start] #state { pointer-events: auto; flex-direction: column; justify-content: center; height: 50px; max-width: calc(100% - 208px); line-height: 1.3 }
 #state b { font-weight: inherit; white-space: nowrap }
+[data-base=start][data-sheet=down] #state { max-width: calc(100% - 132px) }
 [data-base=start] #state b { font-size: 17px }
 #state small { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
 /* 縦の短い画面では、看板まで出すと丸が隠れる */
 @media (max-height: 700px) {
-  [data-base=start] #state { display: none }
+  [data-base=start]:not([data-sheet=down]) #state { display: none }
   #area { top: clamp(-15px, calc(var(--ring) - 85px), 18px); font-size: 13px } /* 左上のボタンと重ならないよう、丸の内側へ */
 }
 /* 丸を動かしている間は下の画面を下げ、指を離すと勢いよく戻す */
