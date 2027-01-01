@@ -95,6 +95,7 @@ function startMap() {
   $('map').append(
     el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')),
     el('p', { id: 'hint' }, '地図を動かして、丸を合わせる'),
+    el('button', { id: 'bar', type: 'button', onclick: () => go('from') }, pic('flag'), el('span', {}, el('small', {}, 'もっと遠くへ行きたい時は'), el('b', {}, 'ここを押して出発地を変更')), icon('back')),
     el('div', { id: 'ring', attrs: { 'aria-hidden': 'true' } }),
     el('div', { id: 'aim', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'pin goal' }, icon('flag'))))
   if (s.start) showMe(s.start)
@@ -103,7 +104,7 @@ function startMap() {
   // 指で動かした時（離した後に滑っている間も）だけ、そこを丸の場所として覚える。時間や乗りものを変えても戻らないように
   map.on('move', e => { if (e.originalEvent && placing()) keepCenter(); drawRing() })
   map.on('dragstart', () => { dragging = true })
-  map.on('dragend', () => { dragging = false; if (placing()) pushEnd() })
+  map.on('dragend', () => { dragging = false; if (placing()) showBar(pushed); pushed = false })
   map.on('moveend', e => { if (e.originalEvent && placing()) drawNav() })
   map.on('load', () => {
     // 地名を日本語、なければ英語にする
@@ -144,19 +145,9 @@ function keepIn(c, p = me ?? s.start) {
   const most = reach() * .92, far = p && !s.from ? distance(p, c) : 0
   return far <= most ? c : { lat: p.lat + (c.lat - p.lat) * most / far, lon: p.lon + (c.lon - p.lon) * most / far }
 }
-let dragging = false, pushed = false, pushes = 0
-/** 丸を動かし終えた時。何度も外へ動かそうとしたら、出発地を変えるか聞く */
-function pushEnd() {
-  if (!pushed) { pushes = 0; return hint() }
-  pushed = false
-  if (++pushes < 2) return hint(true)
-  pushes = 0; hint(); go('far')
-}
-function hint(stop = false) {
-  if (!$('hint')) return
-  $('hint').textContent = stop ? '今いる所より先へは動かせません' : '地図を動かして、丸を合わせる'
-  $('hint').toggleAttribute('data-stop', stop)
-}
+let dragging = false, pushed = false
+/** 丸をこれ以上動かせない時は、地図の上に、出発地を変えるバーを出す */
+const showBar = on => document.body.toggleAttribute('data-stop', on)
 const placing = () => document.body.dataset.base === 'start'
 const meters = (lat, zoom) => 40075017 * Math.cos(lat * Math.PI / 180) / 512 / 2 ** zoom // 1ピクセルの長さ
 let areaData = { type: 'FeatureCollection', features: [] }, framed = ''
@@ -518,7 +509,7 @@ const title = (text, sub) => el('div', {}, el('h1', { id: 'title' }, text), sub 
 const feelingsText = () => (THEMES[s.feelings[0]] ?? 'おまかせ') + (s.feelings.length > 1 ? ` ほか${s.feelings.length - 1}つ` : '')
 const HOURS = [[1, '1時間'], [2, '2時間'], [3, '3時間'], [5, '半日']]
 // 最初の画面に重ねて出す設定
-const MODALS = { far: farView, from: fromView, where: whereView, fun: funView, feel: feelView }
+const MODALS = { from: fromView, where: whereView, fun: funView, feel: feelView }
 const ends = () => [s.from && { ...s.from, ...START }, s.dest && { ...s.dest, kind: 'goal' }].filter(Boolean)
 const START = { kind: 'from', mark: '発' }
 /** 出発地（from）か行き先（where）を選ぶ画面。最初の1つ以外は同じ */
@@ -530,13 +521,6 @@ function placeView(end, text, first) {
       ...first.map(x => option(...x)),
       option('search', '名前で探す', '近くの有名な場所からも選べる', openSearch),
       option('flag', '地図から選ぶ', '地図を動かして、ピンを合わせる', () => go('pick')))],
-  }
-}
-/** 丸を、今いる所が入らない所まで動かそうとした時 */
-function farView() {
-  return {
-    body: [title('出発地を変えますか？'), note('今いる所から出発する時は、丸をこれ以上遠くへ動かせません。もっと遠くを回りたい時は、先に出発地を選んでください。')],
-    bottom: [main('出発地を変える', () => go('from')), quiet('このままでいい', () => go('start'))],
   }
 }
 function fromView() { return placeView('from', 'どこから出発する？', [
@@ -580,6 +564,7 @@ function pickView() {
 function startView() {
   const tile = (label, value, page, i) => el('button', { type: 'button', className: 'tile', onclick: () => go(page), attrs: { 'data-key': page } }, pic(i), el('span', {}, el('small', {}, label), el('b', {}, value)), icon('back'))
   pins(ends())
+  if (s.from || !s.center) showBar(false)
   return {
     body: [el('div', { className: 'titled' }, title('何時間、どの辺り？', !map && '地図を表示できないため、今いる場所の近くで探します'), el('button', { id: 'reset', type: 'button', className: 'quiet', onclick: reset }, icon('loop'), '最初から')), choice('', HOURS, 'hours'),
       choice('', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode'),
