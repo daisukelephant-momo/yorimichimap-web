@@ -535,9 +535,9 @@ function drawNav() {
   const now = home ? 'コース作成中' : s.shared ? (s.shared.mine ? '記録を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
     : s.page === 'search' || s.page === 'pick' ? `${s.end === 'from' ? '出発地' : '行き先'}を選択中` : s.page === 'log' ? '記録を表示中' : ''
   $('state').hidden = !now
-  if (now !== $('state').textContent) { // 看板が変わる時は、左上から揺れながら下りてくる
+  if (now !== $('state').textContent) { // 看板が変わる時は、上から揺れながら下りてくる
     $('state').textContent = now
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('state').animate([{ transform: 'translate(-40px, -70px) rotate(-16deg)', opacity: 0 }, { transform: 'rotate(8deg)', opacity: 1, offset: .45 }, { transform: 'rotate(-4deg)', offset: .7 }, { transform: 'none' }], { duration: 750, easing: 'ease-out' })
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('state').animate([{ transform: 'translateY(-70px) rotate(-12deg)', opacity: 0 }, { transform: 'rotate(8deg)', opacity: 1, offset: .45 }, { transform: 'rotate(-4deg)', offset: .7 }, { transform: 'none' }], { duration: 750, easing: 'ease-out' })
   }
   $('again').hidden = !(home && s.last); $('again').onclick = reopen
   document.body.toggleAttribute('data-again', !$('again').hidden)
