@@ -20,11 +20,11 @@
 <link rel="preload" as="image" href="snail.webp">
 <link rel="preload" as="image" href="title.webp">
 <link rel="preload" as="image" href="pics.webp">
-<link rel="stylesheet" href="style.css?v=142867eae2">
-<link rel="stylesheet" href="opening.css?v=142867eae2">
+<link rel="stylesheet" href="style.css?v=26f4590297">
+<link rel="stylesheet" href="opening.css?v=26f4590297">
 <script>try { if (sessionStorage.seen || (localStorage.trip ?? 'null') !== 'null') document.documentElement.className = sessionStorage.seen ? 'seen' : 'seen uncredited'; sessionStorage.seen = 1 } catch {}</script>
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
-<script type="module" src="app.js?v=142867eae2"></script>
+<script type="module" src="app.js?v=26f4590297"></script>
 </head>
 <body data-screen="start" data-base="start">
 <!-- 絵: Phosphor Icons (MIT) -->
@@ -32,15 +32,22 @@
 <symbol id="i-google" viewBox="0 0 256 256"><path d="M228,128a100,100,0,1,1-22.86-63.64,12,12,0,0,1-18.51,15.28A76,76,0,1,0,203.05,140H128a12,12,0,0,1,0-24h88A12,12,0,0,1,228,128Z"/></symbol>
 <symbol id="i-apple" viewBox="0 0 256 256"><path d="M128.23,30A40,40,0,0,1,167,0h1a8,8,0,0,1,0,16h-1a24,24,0,0,0-23.24,18,8,8,0,1,1-15.5-4ZM223.3,169.59a8.07,8.07,0,0,0-2.8-3.4C203.53,154.53,200,134.64,200,120c0-17.67,13.47-33.06,21.5-40.67a8,8,0,0,0,0-11.62C208.82,55.74,187.82,48,168,48a72.23,72.23,0,0,0-40,12.13,71.56,71.56,0,0,0-90.71,9.09A74.63,74.63,0,0,0,16,123.4a127,127,0,0,0,40.14,89.73A39.8,39.8,0,0,0,83.59,224h87.68a39.84,39.84,0,0,0,29.12-12.57,125,125,0,0,0,17.82-24.6C225.23,174,224.33,172,223.3,169.59Z"/></symbol>
 <symbol id="i-shuffle" viewBox="0 0 256 256"><path d="M240.49,175.51a12,12,0,0,1,0,17l-24,24a12,12,0,0,1-17-17L203,196h-2.09a76.17,76.17,0,0,1-61.85-31.83L97.38,105.78A52.1,52.1,0,0,0,55.06,84H32a12,12,0,0,1,0-24H55.06a76.17,76.17,0,0,1,61.85,31.83l41.71,58.39A52.1,52.1,0,0,0,200.94,172H203l-3.52-3.51a12,12,0,0,1,17-17Zm-95.62-72.62a12,12,0,0,0,16.93-1.13A52,52,0,0,1,200.94,84H203l-3.52,3.51a12,12,0,0,0,17,17l24-24a12,12,0,0,0,0-17l-24-24a12,12,0,0,0-17,17L203,60h-2.09a76,76,0,0,0-57.2,26A12,12,0,0,0,144.87,102.89Zm-33.74,50.22a12,12,0,0,0-16.93,1.13A52,52,0,0,1,55.06,172H32a12,12,0,0,0,0,24H55.06a76,76,0,0,0,57.2-26A12,12,0,0,0,111.13,153.11Z"/></symbol>
-<symbol id="i-search" viewBox="0 0 256 256"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></symbol>
 <symbol id="i-loop" viewBox="0 0 256 256"><path d="M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z"/></symbol>
+<symbol id="i-send" viewBox="0 0 256 256"><path d="M119 155V53L92 80a12 12 0 0 1-17-17l44.500-44.500a12 12 0 0 1 17 0L181 63a12 12 0 0 1-17 17l-21-27v102a12 12 0 0 1-24 0ZM60 108h20v24H64v76h128v-76h-16v-24h20a20 20 0 0 1 20 20v84a20 20 0 0 1-20 20H60a20 20 0 0 1-20-20v-84a20 20 0 0 1 20-20Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 256 256"><path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M40 136l56 56L216 72"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 256 256"><path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M96 216H40v-56L160 40l56 56ZM128 72l56 56"/></symbol>
+<symbol id="i-trash" viewBox="0 0 256 256"><path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M40 64h176M96 64V36h64v28M60 64l12 152h112l12-152M108 108v64M148 108v64"/></symbol>
+<symbol id="i-route" viewBox="0 0 256 256"><path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M84 196h88a34 34 0 0 0 0-68H84a34 34 0 0 1 0-68h88"/><circle cx="56" cy="196" r="28"/><circle cx="200" cy="60" r="28"/></symbol>
+<symbol id="i-ring" viewBox="0 0 256 256"><circle fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" cx="128" cy="128" r="88"/><circle cx="128" cy="128" r="20"/></symbol>
+<symbol id="i-exit" viewBox="0 0 256 256"><path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M104 40H44v176h60M112 128h108M176 84l44 44-44 44"/></symbol>
+<symbol id="i-home" viewBox="0 0 256 256"><path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M36 124L128 40l92 84M60 104v108h136V104M108 212v-56h40v56"/></symbol>
+<symbol id="i-search" viewBox="0 0 256 256"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></symbol>
 <symbol id="i-tune" viewBox="0 0 256 256"><path d="M40,92H70.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24H137.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24Zm64-24A12,12,0,1,1,92,80,12,12,0,0,1,104,68Zm112,96H201.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24h94.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24Zm-48,24a12,12,0,1,1,12-12A12,12,0,0,1,168,188Z"/></symbol><symbol id="i-gear" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M128 48a80 80 0 1 1 0 160a80 80 0 0 1 0-160ZM128 92a36 36 0 1 0 0 72a36 36 0 0 0 0-72Z"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(0 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(45 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(90 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(135 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(180 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(225 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(270 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(315 128 128)"/></symbol>
 <symbol id="i-heart" viewBox="0 0 256 256"><path d="M128 222 30 124a54 54 0 0 1 76-76l22 22 22-22a54 54 0 0 1 76 76Z"/></symbol>
 <symbol id="i-close" viewBox="0 0 256 256"><path d="M128 111 62.500 45.500a12 12 0 0 0-17 17L111 128l-65.500 65.500a12 12 0 0 0 17 17L128 145l65.500 65.500a12 12 0 0 0 17-17L145 128l65.500-65.500a12 12 0 0 0-17-17Z"/></symbol>
 <symbol id="i-history" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M128 20a108 108 0 1 1 0 216a108 108 0 0 1 0-216ZM128 44a84 84 0 1 0 0 168a84 84 0 0 0 0-168Z"/><path d="M116 76a12 12 0 0 1 24 0v47l32 32a12 12 0 0 1-17 17l-35.500-35.500a12 12 0 0 1-3.500-8.500Z"/></symbol>
 <symbol id="i-back" viewBox="0 0 256 256"><path d="M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z"/></symbol>
 <symbol id="i-flag" viewBox="0 0 256 256"><path d="M40.14,46.88A12,12,0,0,0,36,56V224a12,12,0,0,0,24,0V181.72c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2,14.72,0,30.28-4.94,46.38-18.88A12,12,0,0,0,236,176V56a12,12,0,0,0-19.86-9.07c-24.71,21.41-44.53,13.31-74.82-1.68C113.19,31.27,78.17,13.94,40.14,46.88ZM212,170.26c-22.84,17.13-42.1,9.11-70.68-5C118.16,153.76,90.33,140,60,153.87V61.69c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2A63,63,0,0,0,212,78.08Z"/></symbol>
-<symbol id="i-send" viewBox="0 0 256 256"><path d="M119 155V53L92 80a12 12 0 0 1-17-17l44.500-44.500a12 12 0 0 1 17 0L181 63a12 12 0 0 1-17 17l-21-27v102a12 12 0 0 1-24 0ZM60 108h20v24H64v76h128v-76h-16v-24h20a20 20 0 0 1 20 20v84a20 20 0 0 1-20 20H60a20 20 0 0 1-20-20v-84a20 20 0 0 1 20-20Z"/></symbol>
 <symbol id="i-here" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M116 12h24v29a88 88 0 0 1 75 75h29v24h-29a88 88 0 0 1-75 75v29h-24v-29a88 88 0 0 1-75-75H12v-24h29a88 88 0 0 1 75-75ZM128 64a64 64 0 1 0 0 128a64 64 0 0 0 0-128ZM128 96a32 32 0 1 1 0 64a32 32 0 0 1 0-64Z"/></symbol>
 </svg>
 <div id="hello" aria-hidden="true"><div class="opening">
@@ -59,12 +66,12 @@
     <div class="snail-shadow"></div>
     <svg class="snail" viewBox="0 0 1280 1280">
       <defs>
-        <image id="snail-paint" x="400" y="25" width="521" height="1040" href="snail.webp"/>
-        <clipPath id="body-cut"><path d="M0 0H720V143H808V177H1280V1280H0Z"/></clipPath>
-        <clipPath id="left-stalk-cut"><path d="M720 0H808V147H720Z"/></clipPath>
-        <clipPath id="right-stalk-cut"><path d="M808 0H960V181H808Z"/></clipPath>
-        <clipPath id="left-eye-cut"><ellipse cx="794" cy="251" rx="40" ry="26"/></clipPath>
-        <clipPath id="right-eye-cut"><ellipse cx="858" cy="248" rx="19" ry="23"/></clipPath>
+        <image id="snail-paint" x="67" y="107.500" width="1148" height="966" href="snail.webp"/>
+        <clipPath id="body-cut"><path d="M0 0H895V337H1280V1280H0Z"/></clipPath>
+        <clipPath id="left-stalk-cut"><path d="M895 0H1024V341H895Z"/></clipPath>
+        <clipPath id="right-stalk-cut"><path d="M1024 0H1280V341H1024Z"/></clipPath>
+        <clipPath id="left-eye-cut"><ellipse cx="1012" cy="452" rx="29" ry="29"/></clipPath>
+        <clipPath id="right-eye-cut"><ellipse cx="1134" cy="408" rx="14" ry="22" transform="rotate(-36 1134 408)"/></clipPath>
         <image id="real-paint" width="1280" height="1280"/>
         <clipPath id="real-body"><path d="M0 0H960V451H1280V1280H0Z"/></clipPath>
         <clipPath id="real-left-stalk"><path d="M980 241H1055L1112 468H1030Z"/></clipPath>
@@ -79,8 +86,8 @@
       </g>
       <g class="anatomy cute">
         <use href="#snail-paint" clip-path="url(#body-cut)"/>
-        <g class="stalk-left"><use href="#snail-paint" clip-path="url(#left-stalk-cut)"/><ellipse class="lid" cx="794" cy="251" rx="40" ry="26"/><g class="eye-left"><use href="#snail-paint" clip-path="url(#left-eye-cut)"/></g></g>
-        <g class="stalk-right"><use href="#snail-paint" clip-path="url(#right-stalk-cut)"/><ellipse class="lid" cx="858" cy="248" rx="19" ry="23"/><g class="eye-right"><use href="#snail-paint" clip-path="url(#right-eye-cut)"/></g></g>
+        <g class="stalk-left"><use href="#snail-paint" clip-path="url(#left-stalk-cut)"/></g><ellipse class="lid" cx="1012" cy="452" rx="29" ry="29"/><g class="eye-left"><use href="#snail-paint" clip-path="url(#left-eye-cut)"/></g>
+        <g class="stalk-right"><use href="#snail-paint" clip-path="url(#right-stalk-cut)"/></g><ellipse class="lid" cx="1134" cy="408" rx="14" ry="22" transform="rotate(-36 1134 408)"/><g class="eye-right"><use href="#snail-paint" clip-path="url(#right-eye-cut)"/></g>
       </g>
       <g class="sparkles"><path d="M190 205q11 84 95 95q-84 11-95 95q-11-84-95-95q84-11 95-95Z"/><path d="M560 60q7 53 60 60q-53 7-60 60q-7-53-60-60q53-7 60-60Z"/><path d="M1235 340q10 70 80 80q-70 10-80 80q-10-70-80-80q70-10 80-80Z"/><path d="M60 585q7 48 55 55q-48 7-55 55q-7-48-55-55q48-7 55-55Z"/><path d="M700 490q8 62 70 70q-62 8-70 70q-8-62-70-70q62-8 70-70Z"/><path d="M1190 800q7 53 60 60q-53 7-60 60q-7-53-60-60q53-7 60-60Z"/><path d="M400 710q6 44 50 50q-44 6-50 50q-6-44-50-50q44-6 50-50Z"/></g>
     </svg>
@@ -97,7 +104,7 @@
 </div>
 <dialog id="ask" aria-labelledby="askTitle" aria-describedby="askText"><div tabindex="-1" autofocus><h2 id="askTitle"></h2><p id="askText" class="note"></p></div></dialog>
 <dialog id="over" aria-labelledby="title"><div tabindex="-1" autofocus></div></dialog>
-<div id="busy" role="status" hidden><div><svg id="think" viewBox="0 0 200 112" aria-hidden="true"><g><circle cx="52" cy="48" r="26"/><circle cx="80" cy="30" r="27"/><circle cx="116" cy="28" r="26"/><circle cx="148" cy="46" r="27"/><circle cx="120" cy="62" r="25"/><circle cx="82" cy="63" r="25"/><circle cx="100" cy="46" r="32"/><circle cx="146" cy="88" r="8"/><circle cx="142" cy="105" r="5"/></g><text id="percent" x="100" y="57" text-anchor="middle"></text></svg><img src="snail.webp" alt="" width="132" height="132"><svg viewBox="0 0 200 14" aria-hidden="true"><path d="M-40 8q10-9 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></svg><span id="busyText"></span></div></div>
+<div id="busy" role="status" hidden><div><svg id="think" viewBox="0 0 200 112" aria-hidden="true"><g><circle cx="52" cy="48" r="26"/><circle cx="80" cy="30" r="27"/><circle cx="116" cy="28" r="26"/><circle cx="148" cy="46" r="27"/><circle cx="120" cy="62" r="25"/><circle cx="82" cy="63" r="25"/><circle cx="100" cy="46" r="32"/><circle cx="146" cy="88" r="8"/><circle cx="142" cy="105" r="5"/></g><text id="percent" x="100" y="57" text-anchor="middle"></text></svg><div id="track"><b id="purse" aria-hidden="true">0</b><span id="rider"><img src="snail.webp" alt="" width="116" height="116"></span><svg viewBox="0 0 300 14" aria-hidden="true"><path d="M0 8q10-9 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></svg></div><span id="busyText"></span><small id="tip">画面を押すと、ジャンプしてコインを取れます</small></div></div>
 <script>
   // お楽しみ：1万回に1回は大群、1500回に1回は金ピカ、20回に1回はリアルなカタツムリが出る
   let luck = Math.random()

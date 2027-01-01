@@ -103,21 +103,36 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .pin { width: 34px; height: 34px; border: 3px solid #fff; box-shadow: 0 2px 6px #17262b59 }
 .stack { display: flex; flex-direction: column }
 #busy { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #17262b59 }
-#busy div { padding: 26px 30px; border-radius: 20px; background: #fff; font-weight: 600; text-align: center }
-#busy svg { display: block; width: 170px; margin: 0 auto 8px; overflow: hidden }
+#busy { touch-action: none; user-select: none; -webkit-user-select: none }
+#busy > div { position: relative; width: min(300px, 88vw); padding: 24px 0 20px; border-radius: 20px; overflow: hidden; background: #fff; font-weight: 600; text-align: center }
+#busy svg { display: block; width: 300px; overflow: hidden }
 #busy path { fill: none }
-#busy svg > path { stroke: var(--route); stroke-width: 5; stroke-linecap: round; animation: slide 1.6s linear infinite }
-#busy img { display: block; object-fit: contain; margin: -14px auto -16px; transform-origin: 50% 83%; animation: crawl .8s ease-in-out infinite alternate }
+#busy svg > path { stroke: var(--route); stroke-width: 5; stroke-linecap: round; animation: slide var(--lap, .6s) linear infinite }
+#busy img { display: block; object-fit: contain; object-position: bottom; margin: 0 auto; transform-origin: 50% 83%; animation: crawl .8s ease-in-out infinite alternate }
 /* 考えている吹き出し。丸が1つずつふくらんで、もやもや動く */
-#busy #think { width: 200px; margin: -8px auto 12px; overflow: visible }
+#busy #think { width: 180px; margin: -6px auto 2px; overflow: visible }
 #think circle { fill: #dcebe7; transform-box: fill-box; transform-origin: center; animation: puff 1.5s ease-in-out infinite alternate }
 #think circle:nth-child(2n) { animation-delay: -.5s }
 #think circle:nth-child(3n) { animation-delay: -1.1s }
 #percent { fill: var(--go); font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums }
-#busy:not([data-think]) #think { display: none }
+#busy:not([data-think]) :is(#think, #purse, #tip) { display: none }
+#track { position: relative; margin-bottom: 10px }
+[data-think] #track { height: 206px }
+[data-think] #rider { position: absolute; left: 50%; bottom: 11px; margin-left: -58px }
+[data-think] #track svg { position: absolute; left: 0; bottom: 0 }
+#rider { display: block }
+/* 跳ねて取るコインと、取った数 */
+.coin, #purse::before { width: 30px; height: 30px; background: url(coin.webp) center / contain no-repeat }
+.coin { position: absolute; margin: 0 0 -15px -15px; animation: spin .55s ease-in-out infinite alternate }
+.coin.got { animation: got .35s ease-out both }
+@keyframes spin { from { transform: none } to { transform: scaleX(.25) } }
+@keyframes got { to { transform: translateY(-26px) scale(1.5); opacity: 0 } }
+#purse { position: absolute; z-index: 1; right: 14px; top: -118px; display: flex; align-items: center; gap: 4px; font-size: 18px; font-variant-numeric: tabular-nums; transform-origin: 80% 50% }
+#purse::before { content: ""; width: 24px; height: 24px }
+#tip { display: block; margin-top: 3px; color: var(--slate); font-size: 12px; font-weight: 500 }
+@media (max-height: 540px) { #busy > div { padding-top: 14px } #busy #think { width: 120px } #purse { top: -80px } }
 @keyframes puff { from { transform: scale(.9) } to { transform: scale(1.12) } }
 @keyframes slide { to { transform: translateX(-40px) } }
-#busy img[src^=ride] { margin: 0 auto 4px }
 #busy img[src^=ride]:not([src*=walk]) { animation: bump .32s ease-in-out infinite alternate } /* 乗りものは、伸び縮みせず小さく揺れる */
 @keyframes bump { from { transform: none } to { transform: translateY(-3px) rotate(-.8deg) } }
 @keyframes crawl { from { transform: scaleX(.93) } to { transform: scaleX(1.05) } }
@@ -168,7 +183,6 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .stay .pic { width: 30px; height: 30px }
 .tools .quiet { justify-content: center; gap: 6px; padding: 0 6px; font-size: min(15px, 3.8vw) }
 .tools .quiet .icon { width: 16px; height: 16px }
-.under .icon { width: 18px; height: 18px }
 .help { padding-left: 1.4em }
 .help li + li { margin-top: 8px }
 #busy .quiet { display: flex; justify-content: center; margin: 12px auto 0 }
@@ -291,7 +305,6 @@ body { --under: 8px }
 /* 薄い赤＝設定をリセット。「コースを作る」と押し間違えないよう、小さく控えめに */
 #reset { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 8px; padding: 0 14px; border-radius: 16px; background: #fdeeec; color: #b93226; font-size: 13px; font-weight: 600 }
 #reset::after { content: ""; position: absolute; inset: -9px -12px -3px } /* 見た目より広く押せるように */
-#reset .icon { width: 15px; height: 15px }
 #reset[hidden] { display: inline-flex !important; visibility: hidden } /* 後から出ても、画面の高さが変わらないように場所だけ取っておく */
 #sheet > :is(#nav, #body) { transition: opacity .15s }
 [data-base=start] #sheet { transition: transform .42s cubic-bezier(.3, 1.45, .5, 1) }
@@ -300,8 +313,7 @@ body { --under: 8px }
 @media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #sheet > :is(#nav, #body) { transition: none } }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }
 :is(#zone, #ready) { width: 100%; text-align: left }
-#ready .pair { grid-template-columns: 2fr 3fr; margin: 12px 0 8px }
-#ready .pair .main { min-height: 46px; padding-inline: 4px; font-size: clamp(13px, 3.9vw, 15px) }
+#ready .line { min-height: 48px; margin: 12px 0 8px }
 #zone .main, #zone button { margin-top: 14px }
 [data-base=start][data-sheet=down] #grip { height: 20px }
 /* 地図アプリに送るボタンを2つ並べる時 */
@@ -355,3 +367,10 @@ body { --under: 8px }
   [data-base=start] #body .tile.area { min-height: 34px }
   [data-base=start] #body .area b { font-size: 13px }
 }
+/* ボタンのアイコン */
+.main { gap: 9px }
+.main:not(.send) .icon { width: 20px; height: 20px }
+:is(#cancel, #busy .quiet) .icon { width: 14px; height: 14px }
+#reset .icon { width: 15px; height: 15px }
+#ask .pair .main { gap: 6px }
+#ask .pair .main .icon { width: 17px; height: 17px }
