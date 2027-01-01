@@ -20,7 +20,7 @@ const save = (k, v) => { try { localStorage[k] = JSON.stringify(v) } catch { /* 
 const { feeling: old, ...settings } = load('settings', {}) // 1つだけ選べた頃の設定も引き継ぐ
 const s = {
   hours: 2, feelings: old ? [old] : [], mode: 'car', ride: false, avoid: true, ...settings,
-  dest: null, loop: false, results: [], start: null, course: null, courses: [], used: [], trip: load('trip', null), picking: false, area: null, drawing: false, busy: '', error: '', trouble: false,
+  dest: null, loop: true, results: [], start: null, course: null, courses: [], used: [], trip: load('trip', null), picking: false, area: null, drawing: false, busy: '', error: '', trouble: false,
 }
 // お試し用: ?from=緯度,経度 で出発地を決める
 const from = new URLSearchParams(location.search).get('from')?.split(',').map(Number)
@@ -356,7 +356,7 @@ const finish = () => { setTrip(null); s.message = ''; draw() }
 function home() {
   const ready = s.dest || s.loop
   const top = ready
-    ? el('div', { className: 'row' }, el('h1', {}, s.loop ? 'ここに戻ってくる' : s.dest.name), quiet('変更', () => { s.dest = null; s.loop = false; s.error = ''; draw() }))
+    ? el('div', { className: 'row' }, el('h1', {}, s.loop ? 'ここに戻ってくる' : s.dest.name), quiet(s.loop ? '行き先を選ぶ' : '変更', () => { s.dest = null; s.loop = false; s.error = ''; draw() }))
     : el('div', {},
       el('form', { className: 'search', onsubmit: e => { e.preventDefault(); lookup() } }, icon('search'),
         el('input', { id: 'q', type: 'search', placeholder: 'どこへ行く？', value: s.text ?? '', enterKeyHint: 'search', autocomplete: 'off', onfocus: openSearch, oninput: typing, attrs: { 'aria-label': '行き先' } }),
