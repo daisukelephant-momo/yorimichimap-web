@@ -117,6 +117,9 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #busy:not([data-think]) #think { display: none }
 @keyframes puff { from { transform: scale(.9) } to { transform: scale(1.12) } }
 @keyframes slide { to { transform: translateX(-40px) } }
+#busy img[src^=ride] { margin: 0 auto 4px }
+#busy img[src^=ride]:not([src*=walk]) { animation: bump .32s ease-in-out infinite alternate } /* 乗りものは、伸び縮みせず小さく揺れる */
+@keyframes bump { from { transform: none } to { transform: translateY(-3px) rotate(-.8deg) } }
 @keyframes crawl { from { transform: scaleX(.93) } to { transform: scaleX(1.05) } }
 
 @media (prefers-reduced-motion: reduce) { #sheet { transition: none } #busy * { animation: none } }

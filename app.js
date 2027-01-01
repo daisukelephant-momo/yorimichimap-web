@@ -1,8 +1,8 @@
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=fb9b98db3d'
-import { courses, steer, SAME } from './courses.js?v=fb9b98db3d'
-import { pack, unpack } from './share.js?v=fb9b98db3d'
-import { record, same, put, shape, when } from './log.js?v=fb9b98db3d'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=fb9b98db3d'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=142867eae2'
+import { courses, steer, SAME } from './courses.js?v=142867eae2'
+import { pack, unpack } from './share.js?v=142867eae2'
+import { record, same, put, shape, when } from './log.js?v=142867eae2'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=142867eae2'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -246,8 +246,8 @@ function frame() {
   const box = $('ring'), before = framed && key !== framed && placing() ? ringWas : 0 // 地図は先に描き直されるので、前の大きさは覚えておく
   if (placing() && key !== framed) {
     const c = s.center ?? s.from ?? me ?? s.start ?? HOME, { clientWidth: w, clientHeight } = map.getContainer(), h = clientHeight - pad - head
-    // 時間や乗りものを変えた時は、地図の縮尺はそのままで、丸が伸び縮みする。小さすぎる時と、はみ出す時だけ、地図の方を合わせる
-    const most = Math.min(w * .8, (h - 16) * .92), ring = most * Math.min(1, Math.max(.3, .65 * reach() / circle(7200, 'car', false)))
+    // 徒歩などの狭いエリアでも丸が小さくならないよう、地図の方を拡大する。広いほど丸も少し大きく見せて、違いが分かるようにする
+    const most = Math.min(w * .8, (h - 16) * .92), ring = most * Math.min(1, .85 * (reach() / circle(7200, 'car', false)) ** .16)
     map.jumpTo({ center: [c.lon, c.lat], zoom: Math.log2(40075017 * Math.cos(c.lat * Math.PI / 180) / 512 / (2 * reach() / ring)) })
   }
   framed = key
@@ -562,9 +562,10 @@ function toggleStay(c, i) {
 
 // ---- 戻る・やり直す ----
 const go = page => { if (page === 'pick') opened = Date.now(); if (page === 'start') deciding = false; if (page === 'pick' && !s.center && leaving()) s.center = { lat: leaving().lat, lon: leaving().lon }; s.page = page; s.error = ''; s.sent = ''; draw() }
+/** 時間と乗りものを選ぶ所から、やり直す */
 const reset = () => {
   s.sent = '最初の状態にしました'
-  Object.assign(s, FRESH, { page: 'start', results: [], used: [], text: '', error: '' })
+  Object.assign(s, FRESH, { page: 'plan', results: [], used: [], text: '', error: '' })
   set = false; saveSettings(); draw(); sheet('down')
 }
 const untouched = () => s.page === 'start' && !s.course && ['hours', 'mode', 'ride', 'avoid', 'from', 'dest', 'center'].every(k => s[k] === FRESH[k]) && !s.feelings.length
@@ -983,6 +984,8 @@ function draw() {
   shownStep = base
   drawOver(over)
   $('busy').hidden = !s.busy; $('busyText').textContent = s.busy
+  const snail = $('busy').querySelector('img'), ride = `ride-${s.mode}.webp` // 選んだ乗りものに乗る。金とリアルが当たった時は、そのまま。隠れている間に読み込んでおく
+  if (snail.getAttribute('src') !== ride && !document.body.matches('.gold, .rare')) snail.src = ride
   if (!s.busy) $('busy').removeAttribute('data-think')
   $('page').inert = !!s.busy
   if (focus) ($('over').open ? $('over') : document).querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true })
