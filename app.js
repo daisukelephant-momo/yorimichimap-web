@@ -1,9 +1,9 @@
-import { goal as finishLine, hop, play, rest } from './jump.js?v=d0473dd831'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=d0473dd831'
-import { courses, steer, SAME } from './courses.js?v=d0473dd831'
-import { pack, unpack } from './share.js?v=d0473dd831'
-import { record, same, put, shape, when } from './log.js?v=d0473dd831'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=d0473dd831'
+import { goal as finishLine, hop, play, rest } from './jump.js?v=f1017fc1f5'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=f1017fc1f5'
+import { courses, steer, SAME } from './courses.js?v=f1017fc1f5'
+import { pack, unpack } from './share.js?v=f1017fc1f5'
+import { record, same, put, shape, when } from './log.js?v=f1017fc1f5'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=f1017fc1f5'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -1017,7 +1017,7 @@ function welcome() {
 $('hello').onclick = welcome // 急いでいる時は触って飛ばす
 $('hello').onanimationend = e => { if (e.animationName === 'bye') welcome() }
 $('tip').after(quiet('やめる', stop))
-$('busy').onpointerdown = e => { if (!e.target.closest('button')) hop() }
+$('track').onpointerdown = hop // 枠の外では跳ねない。枠は、次の画面で地図が来る高さにある
 addEventListener('popstate', () => { if (location.hash !== hash) return; if ($('ask').open) $('ask').close(); else if (s.busy) stop(); else backward()?.(); drawNav() })
 $('ask').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close() } // 外側を押したら、やめる
 $('ask').firstElementChild.append(el('div', { className: 'pair' }, pickIt('', () => {}), main('', () => {})))

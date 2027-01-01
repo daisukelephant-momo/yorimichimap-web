@@ -1,4 +1,4 @@
-// コースを作っている間のおまけ。画面を押すとカタツムリが跳ねて、流れてくるコインを取れる。長さはpx、高さは地面から
+// コースを作っている間のおまけ。枠の中を押すとカタツムリが跳ねて、流れてくるコインを取れる。長さはpx、高さは地面から
 export const PACE = { motorcycle: 190, car: 170, bicycle: 110, walk: 60 } // 1秒に進む長さ
 const TALL = 116, JUMP = 520, FALL = 1700 // カタツムリの背、跳ねる強さ、落ちる強さ。約80px跳ぶ
 export const begin = (mode, width) => ({ pace: PACE[mode], width, up: 0, speed: 0, gap: 0, coins: [], got: 0 })
@@ -21,8 +21,7 @@ export function step(g, dt, random = Math.random) {
 }
 
 let game, frame
-const TIP = '画面を押すと、ジャンプしてコインを取れます'
-export const hop = () => game && jump(game)
+export const hop = () => { if (game) { jump(game); document.getElementById('track').classList.add('on') } }
 /** 次の画面のボタンまで押してしまわないよう、コースが出る少し前に遊びを終わらせる */
 export function goal() {
   document.getElementById('track').classList.add('goal')
@@ -33,9 +32,10 @@ export function rest() { cancelAnimationFrame(frame); game = null; document.quer
 export function play(mode) {
   rest()
   const track = document.getElementById('track'), rider = document.getElementById('rider'), purse = document.getElementById('purse'), shown = new Map()
-  purse.textContent = 0; rider.style.transform = ''; track.classList.remove('goal'); document.getElementById('tip').textContent = TIP
+  purse.textContent = 0; rider.style.transform = ''; track.classList.remove('goal', 'on'); document.getElementById('tip').textContent = ''
   track.style.setProperty('--lap', `${40 / PACE[mode]}s`) // 地面もコインと同じ速さで流す
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  document.getElementById('tip').textContent = '枠の中を押すと、ジャンプしてコインを取れます'
   const g = game = begin(mode, track.clientWidth)
   let last = performance.now()
   const tick = now => {

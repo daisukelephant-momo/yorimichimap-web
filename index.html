@@ -20,11 +20,11 @@
 <link rel="preload" as="image" href="snail.webp">
 <link rel="preload" as="image" href="title.webp">
 <link rel="preload" as="image" href="pics.webp">
-<link rel="stylesheet" href="style.css?v=d0473dd831">
-<link rel="stylesheet" href="opening.css?v=d0473dd831">
+<link rel="stylesheet" href="style.css?v=f1017fc1f5">
+<link rel="stylesheet" href="opening.css?v=f1017fc1f5">
 <script>try { if (sessionStorage.seen || (localStorage.trip ?? 'null') !== 'null') document.documentElement.className = sessionStorage.seen ? 'seen' : 'seen uncredited'; sessionStorage.seen = 1 } catch {}</script>
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
-<script type="module" src="app.js?v=d0473dd831"></script>
+<script type="module" src="app.js?v=f1017fc1f5"></script>
 </head>
 <body data-screen="start" data-base="start">
 <!-- 絵: Phosphor Icons (MIT) -->
@@ -104,7 +104,7 @@
 </div>
 <dialog id="ask" aria-labelledby="askTitle" aria-describedby="askText"><div tabindex="-1" autofocus><h2 id="askTitle"></h2><p id="askText" class="note"></p></div></dialog>
 <dialog id="over" aria-labelledby="title"><div tabindex="-1" autofocus></div></dialog>
-<div id="busy" role="status" hidden><div><svg id="think" viewBox="0 0 200 112" aria-hidden="true"><g><circle cx="52" cy="48" r="26"/><circle cx="80" cy="30" r="27"/><circle cx="116" cy="28" r="26"/><circle cx="148" cy="46" r="27"/><circle cx="120" cy="62" r="25"/><circle cx="82" cy="63" r="25"/><circle cx="100" cy="46" r="32"/><circle cx="146" cy="88" r="8"/><circle cx="142" cy="105" r="5"/></g><text id="percent" x="100" y="57" text-anchor="middle"></text></svg><div id="track"><b id="cheer">ゴール！</b><i id="pole" aria-hidden="true"></i><b id="purse" aria-hidden="true">0</b><span id="rider"><img src="snail.webp" alt="" width="116" height="116"></span><svg viewBox="0 0 300 14" aria-hidden="true"><path d="M0 8q10-9 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></svg></div><span id="busyText"></span><small id="tip"></small></div></div>
+<div id="busy" role="status" hidden><div><svg id="think" viewBox="0 0 200 112" aria-hidden="true"><g><circle cx="52" cy="48" r="26"/><circle cx="80" cy="30" r="27"/><circle cx="116" cy="28" r="26"/><circle cx="148" cy="46" r="27"/><circle cx="120" cy="62" r="25"/><circle cx="82" cy="63" r="25"/><circle cx="100" cy="46" r="32"/><circle cx="146" cy="88" r="8"/><circle cx="142" cy="105" r="5"/></g><text id="percent" x="100" y="57" text-anchor="middle"></text></svg><b id="purse" aria-hidden="true">0</b><div id="track"><b id="cheer">ゴール！</b><i id="pole" aria-hidden="true"></i><b id="here">ここをタップ！</b><span id="rider"><img src="snail.webp" alt="" width="116" height="116"></span><svg viewBox="0 0 300 14" aria-hidden="true"><path d="M0 8q10-9 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></svg></div><span id="busyText"></span><small id="tip"></small></div></div>
 <script>
   // お楽しみ：1万回に1回は大群、1500回に1回は金ピカ、20回に1回はリアルなカタツムリが出る
   let luck = Math.random()
