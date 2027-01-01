@@ -19,7 +19,7 @@ export const plain = s => s.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g
 
 export const nameOf = (t, japan = false) => (t['name:ja'] || ((japan || /[ぁ-ヿ]/.test(t.name ?? '')) && t.name) || t['name:en'] || t.name || '').split(';')[0].trim()
 
-/** 行き先を名前で探す。日本語名に強い方、だめなら広く拾う方 */
+/** 到着地を名前で探す。日本語名に強い方、だめなら広く拾う方 */
 export async function search(text, near) {
   // タイのお寺は「ワット・○○」で登録されていて、続けて書くと見つからない
   if (near?.lon < 110) text = text.replace(/^ワット(?=[ァ-ヶ])/, 'ワット ')
@@ -50,7 +50,7 @@ const KINDS = {
   play: ['[tourism~"^(zoo|aquarium|theme_park)$"][name]', '[leisure=water_park][name]'],
   bath: ['[amenity=public_bath][name]', '[natural=hot_spring][name]', '[shop=massage][name]'],
   sights: ['[tourism~"^(attraction|museum)$"][name][wikidata]', '[amenity=place_of_worship][name][wikidata]', '[historic][name][wikidata]', '[amenity=marketplace][name][wikidata]'],
-  // 飲食店を除いた人気の場所。行き先の候補にも使う
+  // 飲食店を除いた人気の場所。到着地の候補にも使う
   popular: ['[tourism~"^(attraction|museum|zoo|aquarium|theme_park|viewpoint)$"][name][wikidata]', '[amenity=place_of_worship][name][wikidata]', '[amenity=marketplace][name][wikidata]', '[shop=mall][name][wikidata]', '[leisure=park][name][wikidata]'],
   // 名所のない住宅街などで「おまかせ」の時に使う、近所の立ち寄り先
   near: ['[leisure~"^(park|playground|nature_reserve)$"][name]', '[amenity=place_of_worship][name]', '[amenity~"^(marketplace|library|cafe)$"][name]', '[natural=water][name]', '[historic][name]', '[tourism~"^(attraction|artwork|viewpoint|museum|gallery|picnic_site)$"][name]', '[shop~"^(mall|bakery|books)$"][name]'],
@@ -219,7 +219,7 @@ export async function timeTable(points, mode, avoid) {
   avoid = mustAvoid(mode, avoid, points[0])
   const list = points.map(at)
   const r = await ask('sources_to_targets', { sources: list, targets: list, ...costing(mode, avoid) })
-  if (!r) throw new Trouble('ここからの道が見つかりませんでした。移動手段か行き先を変えてお試しください。')
+  if (!r) throw new Trouble('ここからの道が見つかりませんでした。移動手段か到着地を変えてお試しください。')
   const m = r.sources_to_targets
   // つながっているのに片方向だけ空で返ることがあるので、逆向きの時間で補う
   const times = m.map((row, i) => row.map((c, j) => distance(points[i], points[j]) < 50 ? 0 : c.time ?? m[j][i].time ?? Infinity))

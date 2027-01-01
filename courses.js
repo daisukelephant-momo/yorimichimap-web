@@ -90,7 +90,7 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
     if (!times) break
     // 表では空なのに、道を引くとつながることがある
     direct ??= Number.isFinite(times[0][1]) ? times[0][1] : await travel(o, dest, mode, avoid)
-    if (!Number.isFinite(direct)) throw new Trouble('行き先までの道が見つかりませんでした。移動手段か行き先を変えてお試しください。')
+    if (!Number.isFinite(direct)) throw new Trouble('到着地までの道が見つかりませんでした。移動手段か到着地を変えてお試しください。')
     // 本当の道を引いてみて、どれくらい戻るかを測る
     for (const c of plans(set, times, { ride, now, budget: direct + detour, gap: mode === 'walk' || area ? 150 : 500 })) {
       if (enough()) break
