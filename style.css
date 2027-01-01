@@ -219,3 +219,9 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 [data-back] #say { padding-left: 116px }
 @media (max-width: 350px) { [data-back] #say { padding-left: 110px; gap: 8px; font-size: 12px } [data-back] #say .quiet { padding: 0 8px; font-size: 13px } }
 #over #back { position: fixed }
+/* 今の状態を書いた、小さな木の看板。「戻る」の右にぶら下がる。最初の画面では、左上の案内や「さっき作った地図に戻る」の下 */
+#state { --rope: 18px; position: absolute; z-index: 3; left: 114px; top: calc(env(safe-area-inset-top) + 17px); display: flex; align-items: center; height: 28px; margin: 0; padding: 0 14px; border: 1.5px solid #7a4a1e; border-radius: 5px 7px 4px 6px; background: radial-gradient(circle at 6px 50%, #5b3513 1.6px, #0000 2.1px), radial-gradient(circle at calc(100% - 6px) 50%, #5b3513 1.6px, #0000 2.1px), repeating-linear-gradient(1.5deg, #0000 0 5px, #9a622b40 5px 6px, #0000 6px 9px, #fff3 9px 10px), linear-gradient(#e3b273, #cc9450); box-shadow: 0 2px 5px #17262b59, inset 0 1px #fff6; color: #3c210a; font-size: 13px; font-weight: 700; transform-origin: 50% calc(-1 * var(--rope)); pointer-events: none }
+#state::before { content: ""; position: absolute; left: 16px; right: 16px; bottom: 100%; height: var(--rope); border: solid #8a5a2b; border-width: 0 2px }
+[data-base=start] #state { --rope: 12px; left: 16px; top: calc(env(safe-area-inset-top) + 64px) }
+:is([data-say], [data-stop]) #state { --rope: 14px; left: 16px; top: calc(env(safe-area-inset-top) + 86px) }
+:is([data-say], [data-stop])[data-again] #state { top: calc(env(safe-area-inset-top) + 130px) }

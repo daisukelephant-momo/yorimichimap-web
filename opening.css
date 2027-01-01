@@ -28,6 +28,17 @@
 .eye-right { transform-origin:1080px 195px; animation:blink 2.565s .035s linear both }
 /* 20回に1回のリアルなカタツムリ */
 body:not(.rare) .real, .rare .cute { display:none }
+/* 1万回に1回の大群 */
+.crowd { position:absolute; z-index:2; aspect-ratio:1; transform:translate(-50%,-78%) scaleX(var(--flip)); animation:crowd-arrive 1.5s cubic-bezier(.25,.45,.3,1) both }
+@keyframes crowd-arrive { from { transform:translate(calc(-50% - 70px*var(--flip)),-78%) scaleX(var(--flip)); opacity:0 } 20% { opacity:1 } 50% { transform:translate(calc(-50% - 30px*var(--flip)),-78%) scale(calc(1.05*var(--flip)),.96) } to { transform:translate(-50%,-78%) scaleX(var(--flip)); opacity:1 } }
+/* 1500回に1回の金ピカ */
+body:not(.gold) .sparkles { display:none }
+.sparkles path { fill:#fffbe0; stroke:#ffc933; stroke-width:5; transform-box:fill-box; transform-origin:center; animation:twinkle .9s ease-in-out infinite alternate }
+.sparkles path:nth-child(2n) { animation-delay:-.4s }
+.sparkles path:nth-child(3n) { animation-delay:-.7s }
+.gold .snail { filter:drop-shadow(0 0 9px #ffe27acc) }
+.gold .lid { fill:#fac02a }
+@keyframes twinkle { from { transform:scale(.25) rotate(-20deg); opacity:.3 } to { transform:scale(1) rotate(10deg); opacity:1 } }
 .real .stalk-left { transform-origin:1070px 465px }
 .real .stalk-right { transform-origin:1140px 465px }
 .real .eye-left { transform-origin:1020px 242px }
