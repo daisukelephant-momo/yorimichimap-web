@@ -11,7 +11,7 @@ html, body { height: 100%; overflow: hidden }
 #page { position: fixed; inset: 0; max-width: 520px; margin: auto; overflow: hidden; overflow: clip; --high: calc(100dvh - env(safe-area-inset-top) - 60px) }
 html { overscroll-behavior: none }
 #map { position: absolute !important; z-index: 0; inset: 0 0 auto; height: calc(100dvh - var(--low, 300px) + 24px); background: #e5ecec }
-/* 戻る・やり直しは、どの画面でも白い画面の一番上 */
+/* どの画面でも、左上が戻る、右上がたまに使うもの、一番下の緑が次へ進む */
 #nav { flex: none; display: flex; justify-content: space-between; gap: 8px; padding: 0 20px 10px }
 #nav .quiet { color: var(--ink) }
 [data-fit] #grip { height: 16px }
@@ -40,20 +40,25 @@ html { overscroll-behavior: none }
 h1 { font-size: 24px; line-height: 1.3; overflow-wrap: anywhere }
 h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .icon { width: 22px; height: 22px; fill: currentColor; flex: none }
+.pic { display: block; width: 40px; height: 40px; flex: none; background: url(pics.webp) 0 0 / 600% 400% no-repeat }
+.quiet .pic { width: 28px; height: 28px; margin-left: -4px }
+.choice.many .pic { width: 52px; height: 52px }
+.option .pic { width: 52px; height: 52px; margin-block: -6px }
+.tile .pic { width: 36px; height: 36px }
 .note { font-size: 14px; color: var(--slate) }
 .bad { color: var(--route) }
 .main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 16px; background: var(--go); color: #fff; font-weight: 600; font-size: 17px; text-decoration: none }
 .main:disabled { background: var(--tile); color: var(--slate); cursor: default }
 .main:active, .quiet:active { opacity: .75 }
 .quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--tile); color: var(--go); font-size: 15px; font-weight: 600; text-decoration: none; align-self: flex-start; white-space: nowrap }
-#bottom .quiet { align-self: center }
+#bottom > .quiet { width: 100%; min-height: 50px; justify-content: center; border-radius: 16px }
 .quiet .icon { width: 18px; height: 18px }
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px }
 .choice button { min-height: 56px; padding: 6px 2px; border-radius: 12px; background: var(--tile); font-size: 15px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px }
 .choice .line { width: 28px; height: 5px; border-radius: 3px; background: var(--c) }
 .choice b { font-size: 15px; line-height: 1.2 }
 .choice.many { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr) }
-.choice .tall { min-height: 62px }
+.choice .tall { min-height: 64px; gap: 1px }
 .choice button:disabled { opacity: .4; cursor: default }
 .choice [aria-pressed=true] { background: var(--ink); color: #fff }
 .choice + .note, [role=group] + .note { margin-top: 8px }
@@ -93,15 +98,29 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 
 @media (prefers-reduced-motion: reduce) { #sheet { transition: none } #busy * { animation: none } }
 
-/* 最初の画面の、選ばなくてもよい設定 */
-.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px }
-.tile { min-height: 54px; padding: 6px 4px; border-radius: 12px; background: var(--tile); text-align: center }
+/* 最初の画面の、選ばなくてもよい設定。その場で選ぶボタン（灰色）と違い、押すと次の画面が開くので、白い枠と矢印にする */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.tile { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 10px 4px 8px; border: 1.5px solid #d5dddd; border-radius: 12px; text-align: left }
+.tile:last-child:nth-child(odd) { grid-column: span 2 }
+.tile span { flex: 1; min-width: 0 }
 .tile small, .tile b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
 .tile small { font-size: 12px; line-height: 1.35; color: var(--slate) }
-.tile b { font-size: 14px; line-height: 1.4; color: var(--go) }
-@media (max-width: 359px) { .tile { padding-inline: 2px } .tile b { font-size: 11.5px } }
-[data-base=start] #body { gap: 14px }
-@media (max-height: 640px) { [data-base=start] #body { gap: 10px } [data-base=start] #body .choice button { min-height: 48px; gap: 1px } .tile { min-height: 48px; padding-block: 4px } }
+.tile b { font-size: 15px; line-height: 1.35 }
+.tile .icon { width: 14px; height: 14px; transform: rotate(180deg); color: var(--slate) }
+[data-base=start] #body { gap: 10px }
+[data-base=start] #body .choice button:not(.tall) { min-height: 48px }
+#reset { color: var(--ink) }
+#hint { position: absolute; z-index: 3; left: 12px; top: calc(env(safe-area-inset-top) + 18px); padding: 6px 12px; border-radius: 17px; background: #ffffffeb; font-size: 14px; font-weight: 600; pointer-events: none; display: none }
+[data-base=start] #hint { display: block }
+@media (max-height: 640px) {
+  [data-base=start] #body .choice .tall { min-height: 52px }
+  [data-base=start] #body .choice .pic { width: 30px; height: 30px }
+  .tiles { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); gap: 6px }
+  .tile { padding: 4px 1px; text-align: center }
+  .tile:last-child:nth-child(odd) { grid-column: auto }
+  .tile :is(.pic, .icon) { display: none }
+  .tile :is(b, small) { font-size: 11px }
+}
 .option { display: flex; align-items: center; text-align: left; min-height: 66px; border-radius: 14px; background: var(--tile) }
 .option span { min-width: 0 }
 .option .icon { color: var(--go) }
@@ -112,13 +131,12 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .option[aria-pressed=true] { background: var(--ink); color: #fff }
 .option[aria-pressed=true] :is(.icon, small) { color: #fff }
 .via { font-size: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
-.tools { justify-content: flex-start; gap: 6px; margin-top: 10px }
-.tools .icon { display: none }
+.tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px }
+#more .icon { width: 14px; height: 14px; transform: rotate(90deg); transition: transform .24s }
+[data-sheet=high] #more .icon { transform: rotate(-90deg) }
 .stay { max-width: 220px; margin: 8px 0 }
 .stay button { min-height: 44px; font-size: 14px }
-.tools .quiet { padding: 0 12px; font-size: 14px; gap: 6px }
-#more { margin-top: 8px }
-.tools #more { margin-top: 0 }
+.tools .quiet { justify-content: center }
 #undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 4px 4px 4px 14px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 14px; text-align: left }
 #undo .quiet { background: #fff }
 .help { padding-left: 1.4em }
@@ -127,10 +145,11 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 /* 最初の画面に重ねて出す設定 */
 #over { width: 100%; max-width: 520px; max-height: none; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit }
 #over::backdrop { background: #17262b80 }
-#over > div { display: flex; flex-direction: column; gap: 20px; max-height: calc(100dvh - env(safe-area-inset-top) - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff }
+#over > div { display: flex; flex-direction: column; gap: 20px; max-height: calc(100dvh - env(safe-area-inset-top) - 40px); overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff }
 #over > div > * { flex: none }
-#over > div > .quiet:first-child { position: absolute; top: 16px; right: 16px; color: var(--ink) }
-#over h1 { padding-right: 96px }
+.top { display: flex; align-items: center; gap: 14px }
+.top .quiet { color: var(--ink); flex: none; align-self: center }
+.top h1 { font-size: 20px }
 #over[open] { animation: rise .22s cubic-bezier(.2, .9, .25, 1) }
 #over[open]::backdrop { animation: dim .22s ease-out }
 @keyframes rise { from { transform: translateY(100%) } }
