@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { plan, refit, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split } from './planner.js'
+import { plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split } from './planner.js'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
@@ -46,12 +46,6 @@ test('候補なし、時間不足、道がない場所では作らない', () =>
 test('出発地と同じ場所や、近すぎる場所は選ばない', () => {
   assert.equal(run([at(0, 0)]), null)
   assert.equal(run([at(.03, 0), at(.0301, 0)]).stops.length, 1)
-})
-test('遅れたら後ろから減らす', () => {
-  const p = around.slice(0, 3)
-  assert.equal(refit(p, table(p), day(10), 10800).length, 3)
-  assert.equal(refit(p, table(p), day(10), 3000).length, 1)
-  assert.equal(refit(p, table(p), day(10), 0).length, 0)
 })
 test('範囲、滞在、交互の並び', () => {
   assert.ok(radius(3600, 'car', true) > radius(3600, 'car', false))
@@ -226,11 +220,10 @@ test('滞在しない場所は時間を使わず、残りの場所で分ける',
   const night = [{ ...p[0], night: true }, p[1]] // 昼に通るだけなら、夜の場所でもよい
   assert.equal(stayFor(night, legs, day(10), 9000), null)
   assert.ok(stayFor(night, legs, day(10), 9000, [night[0]]) > 0)
-  assert.deepEqual(refit(p, table(p), day(10), 10800, [p[1]]).map(x => x.stay > 0), [true, false, true])
 })
 
 test('記録は新しい順に残し、お気に入りは消えず、戻ってくる場所は残さない', async () => {
-  const { record, put, same } = await import('./log.js')
+  const { record, put, same, shape } = await import('./log.js')
   assert.equal(record({ mode: 'car', loop: true, from: { name: '駅', lat: 3, lon: 4 }, stops: [], dest: { name: '駅', lat: 3, lon: 4 } }).from.name, '駅')
   const c = i => record({ mode: 'car', avoid: true, loop: true, time: 60, stops: [{ place: { name: `${i}`, lat: 13 + i / 100, lon: 100 } }], dest: { name: '家', lat: 1, lon: 2 } })
   assert.equal(c(0).dest, null)
@@ -241,6 +234,10 @@ test('記録は新しい順に残し、お気に入りは消えず、戻って�
   log = put(log, c(20), { at: 99 })
   assert.ok(log.length === 51 && same(log[0], c(20)))
   assert.equal(put(log, c(0), { fav: false }).length, 50) // 行っていないコースは、外すと消える
+  log = put(put([], c(1), { at: 5 }), c(2), { made: 9 }) // 作っただけのコースも残る
+  assert.ok(same(log[0], c(2)) && same(put(log, c(1), { made: 12 })[0], c(1)))
+  assert.deepEqual(shape([[100, 0], [101, 0], [101, 1]], [[101, 0]]), { line: [[0, 100], [100, 100], [100, 0]], dots: [[100, 100]] })
+  assert.ok(shape(Array.from({ length: 5000 }, (_, i) => [100 + i / 1e4, 13]), []).line.length <= 82)
 })
 
 test('Googleマップへ渡す経由地に曲がり角を足し、順番と9つまでを守る', async () => {

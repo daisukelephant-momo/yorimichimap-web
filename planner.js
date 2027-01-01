@@ -142,18 +142,6 @@ export function plans(places, times, options) {
   return found
 }
 
-/** 残りの順番は変えず、時間に収まるまで後ろから減らす */
-export function refit(places, times, now, budget, passing = []) {
-  let order = places.map((_, i) => i + 2)
-  while (order.length) {
-    const chosen = order.map(i => places[i - 2]), legs = legsOf(order, times)
-    const stay = stayFor(chosen, legs, now, budget, passing)
-    if (stay != null) return chosen.map((place, i) => ({ place, travel: legs[i], stay: passing.includes(place) ? 0 : stay }))
-    order.pop()
-  }
-  return []
-}
-
 /** 道の線 [[lon, lat], ...] のうち、前に通った道をもう一度通る割合。行って戻るだけなら約0.5。交差するだけの所は数えない */
 export function retrace(path) {
   const STEP = 25, NEAR = 35, kx = 111320 * Math.cos((path[0]?.[1] ?? 0) * Math.PI / 180), dots = []

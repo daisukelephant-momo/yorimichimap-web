@@ -15,7 +15,7 @@ export async function steer(path, stops, mode, avoid, round = false) {
   // 本物のGoogleマップは、バイクでも車の早い道に近い選び方をした。自転車は徒歩の案内になる
   const rivals = { car: [['car', true]], motorcycle: [['car', false], ['car', true]], bicycle: [['walk', false]], walk: [['walk', true]] }[mode]
   // 一周するコースは、Googleマップで開く乗りもの（バイクは車、自転車は徒歩）の道で引いてあるので、それと比べる
-  if (round && mode !== 'bicycle') rivals.splice(0, 2, ['car', false])
+  if (round && mode !== 'bicycle' && mode !== 'walk') rivals.splice(0, 2, ['car', false])
   let miss = 1
   try {
     for (;;) {
@@ -77,7 +77,7 @@ async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
 
 /** tellには、どこまで進んだかを0〜1で知らせる */
 export async function courses(places, { o, dest, mode, ride, avoid, detour, now, area, count, turn = 0, tell = () => {} }) {
-  const ring = ride && area && distance(o, dest) < 50, began = Date.now()
+  const loop = area && distance(o, dest) < 50, ring = ride && loop, turnable = loop && (ride || mode === 'walk'), began = Date.now()
   // 経路のサービスは1回10地点までなので、候補を8か所ずつ3組に分ける
   let pool = places, direct
   const made = [], good = () => made.filter(c => c.rank <= FEW)
@@ -113,7 +113,8 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
     list.push({ ...c, ...await steer(c.path, c.stops, mode, avoid) })
     if (list.filter(same).length >= count) break
   }
-  if (ring && list.filter(full).length < count) {
+  // 徒歩は、寄れる場所が少ない辺りでも、近所を一周するコースで補う
+  if (turnable && list.filter(full).length < count) {
     try {
       tell(.3 + .7 * list.filter(full).length / count)
       for await (const c of rounds(places, { o, dest, mode, avoid, area, budget: direct + detour, turn })) {

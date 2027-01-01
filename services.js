@@ -52,8 +52,11 @@ const KINDS = {
   sights: ['[tourism~"^(attraction|museum)$"][name][wikidata]', '[amenity=place_of_worship][name][wikidata]', '[historic][name][wikidata]', '[amenity=marketplace][name][wikidata]'],
   // 飲食店を除いた人気の場所。行き先の候補にも使う
   popular: ['[tourism~"^(attraction|museum|zoo|aquarium|theme_park|viewpoint)$"][name][wikidata]', '[amenity=place_of_worship][name][wikidata]', '[amenity=marketplace][name][wikidata]', '[shop=mall][name][wikidata]', '[leisure=park][name][wikidata]'],
+  // 名所のない住宅街などで「おまかせ」の時に使う、近所の立ち寄り先
+  near: ['[leisure~"^(park|playground|nature_reserve)$"][name]', '[amenity=place_of_worship][name]', '[amenity~"^(marketplace|library|cafe)$"][name]', '[natural=water][name]', '[historic][name]', '[tourism~"^(attraction|artwork|viewpoint|museum|gallery|picnic_site)$"][name]', '[shop~"^(mall|bakery|books)$"][name]'],
 }
 const groupOf = t => t.amenity === 'place_of_worship' ? 'worship' : t.amenity === 'marketplace' ? 'market' : t.shop === 'mall' ? 'mall'
+  : /^(cafe|library)$/.test(t.amenity) ? t.amenity : /^(bakery|books)$/.test(t.shop) ? t.shop
   : t.amenity === 'ferry_terminal' ? 'pier' : t.natural || t.waterway || (t.tourism === 'viewpoint' ? 'viewpoint' : t.leisure) || (t.amenity === 'public_bath' && 'bath') || (t.shop === 'massage' && 'massage') || 'sight'
 // 歓楽街と治療院
 const SKIP = /整骨|接骨|整体|鍼灸|patpong|พัฒน์พงษ์|nana plaza|soi cowboy|歌舞伎町/i
@@ -109,7 +112,7 @@ async function byViews(places) {
   return top.map(p => ({ ...p, views: count(p) })).sort((a, b) => b.views - a.views)
 }
 
-const KIND = { worship: 'お寺・神社・教会など', market: '市場', mall: 'ショッピングモール', pier: '船着き場', viewpoint: '展望スポット', park: '公園', garden: '庭園', nature_reserve: '自然保護区', marina: 'マリーナ', beach: 'ビーチ', waterfall: '滝', water: '池・湖', peak: '山', hot_spring: '温泉', bath: '温泉・銭湯', massage: 'マッサージ' }
+const KIND = { worship: 'お寺・神社・教会など', market: '市場', mall: 'ショッピングモール', pier: '船着き場', viewpoint: '展望スポット', park: '公園', playground: '遊び場のある公園', cafe: 'カフェ', library: '図書館', bakery: 'パン屋さん', books: '本屋さん', garden: '庭園', nature_reserve: '自然保護区', marina: 'マリーナ', beach: 'ビーチ', waterfall: '滝', water: '池・湖', peak: '山', hot_spring: '温泉', bath: '温泉・銭湯', massage: 'マッサージ' }
 const FAITH = { buddhist: '仏教のお寺', christian: 'キリスト教の教会', muslim: 'イスラム教のモスク', hindu: 'ヒンドゥー教の寺院', shinto: '神社', taoist: '道教のお寺', confucian: '孔子をまつる所', sikh: 'シク教の寺院', jewish: 'ユダヤ教の会堂' }
 const SIGHT = { museum: '博物館・美術館', gallery: 'ギャラリー', attraction: '観光スポット', zoo: '動物園', aquarium: '水族館', theme_park: '遊園地', castle: 'お城', palace: '宮殿', monument: '記念碑', memorial: '記念碑', ruins: '遺跡', archaeological_site: '遺跡', statue: '像', sculpture: '彫刻', mural: '壁画' }
 /** 地図のデータに書いてあることだけで作る、ひとこと。百科事典に説明がない場所で使う */
