@@ -308,3 +308,5 @@ body { --under: 8px }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
 /* 決定ボタンの下に置く、控えめなボタン */
 .under { display: flex; justify-content: center; width: 100%; min-height: 48px; margin-top: 8px }
+/* 何番目の画面か。看板の下のふちに付ける札 */
+#state i { position: absolute; top: calc(100% - 5px); left: 50%; transform: translateX(-50%); padding: 3px 11px; border: 1.5px solid #7a4a1e; border-radius: 99px; background: #fff6e3; color: #3c210a; font-style: normal; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap }
