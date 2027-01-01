@@ -1,6 +1,6 @@
 // 候補の場所から、同じ道をなるべく戻らないコースを選ぶ。
-import { plans, shortlist, retrace, along, misses } from './planner.js'
-import { timeTable, travel, line, mustAvoid, Trouble } from './services.js'
+import { plans, shortlist, retrace, along, misses, around, tidy, long, split, distance } from './planner.js'
+import { timeTable, travel, line, drive, mustAvoid, Trouble } from './services.js'
 
 const FEW = 0.2, MANY = 0.35 // 同じ道を通る割合。FEWまでなら気にせず、MANYを超えたら他にない時だけ出す
 
@@ -8,12 +8,14 @@ export const SAME = 0.08 // Googleマップで違う道になりそうな割合�
 
 /** Googleマップでも同じ道になるよう、経由地に足す点（線の何番目か）を決める。
  * 道の選び方が違う相手に経由地だけを渡して引かせ、線から外れた所に点を足す。経路のサービスは1回10地点まで */
-export async function steer(path, stops, mode, avoid) {
+export async function steer(path, stops, mode, avoid, round = false) {
   if (path.length <= stops.length + 2) return {}
   const at = along(path, stops.map(x => x.place)), keep = [], near = mode === 'car' || mode === 'motorcycle' ? 150 : 80
   avoid = mustAvoid(mode, avoid, { lon: path[0][0], lat: path[0][1] })
   // 本物のGoogleマップは、バイクでも車の早い道に近い選び方をした。自転車は徒歩の案内になる
   const rivals = { car: [['car', true]], motorcycle: [['car', false], ['car', true]], bicycle: [['walk', false]], walk: [['walk', true]] }[mode]
+  // 一周するコースは大きめの道を車の早い道で引いてあるので、早い道どうしで比べる
+  if (round && mode !== 'bicycle') rivals.splice(0, 2, ['car', false])
   let miss = 1
   try {
     for (;;) {
@@ -31,12 +33,41 @@ export async function steer(path, stops, mode, avoid) {
   } catch { return keep.length ? { keep, miss } : {} } // 確かめられない時は、曲がり角を渡す（guide）
 }
 
-export async function courses(places, { o, dest, mode, ride, avoid, detour, now, area, count }) {
+const FULL = 0.85 // 選んだ時間のこれ以上を使えば、足りているとみなす
+
+/** 寄れる場所をつなぐだけでは時間が余る時に、丸の中を大きく一周するコースを作る。輪の大きさを変えて、時間に合わせる */
+async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
+  const taken = []
+  let size = 1
+  for (const tilt of [0, 60, 120, 30, 90, 150]) {
+    let best
+    for (let n = 0; n < 4; n++) {
+      const seq = around(o, area, places, (tilt + turn) * Math.PI / 180, size, taken), stops = seq.filter(p => p.place).map(p => p.place)
+      if (!stops.length) return
+      const { path: raw, time } = await drive([o, ...seq.map(p => p.place ? { ...p.place, thru: true } : { ...p, thru: true }), dest], mode === 'motorcycle' ? 'car' : mode, mustAvoid(mode, avoid, o))
+      if (!raw.length) break
+      const path = tidy(raw, stops), real = time * long(path) / long(raw), used = real / budget, off = x => Math.abs(x.used - .97)
+      const made = { path, stops, time: real, used }
+      if (used <= 1.05 && (!best || off(made) < off(best))) best = made
+      if (used > .9 && used <= 1.03) break
+      const next = Math.min(1.7, Math.max(.2, size * Math.min(1.6, .97 / used)))
+      if (next === size) break
+      size = next
+    }
+    if (!best) continue
+    taken.push(...best.stops)
+    const legs = split(best.path, best.stops, best.time), again = retrace(best.path)
+    yield { stops: best.stops.map((place, i) => ({ place, travel: legs[i], stay: 0 })), finalTravel: legs.at(-1), used: best.used, path: best.path, again, rank: again, round: true }
+  }
+}
+
+export async function courses(places, { o, dest, mode, ride, avoid, detour, now, area, count, turn = 0 }) {
+  const ring = ride && area && distance(o, dest) < 50, began = Date.now()
   // 経路のサービスは1回10地点までなので、候補を8か所ずつ3組に分ける
   let pool = places, direct
   const made = [], good = () => made.filter(c => c.rank <= FEW)
   const enough = () => good().length >= count || made.length >= count * 3 // 待たせすぎない
-  for (let i = 0; i < 3 && !enough(); i++) {
+  for (let i = 0; i < (ring ? 1 : 3) && !enough(); i++) {
     const set = shortlist(pool, o, dest, { mode, ride, detour, ...(area && { reach: .9, spread: true }) })
     if (!set.length) break
     pool = pool.filter(p => !set.includes(p))
@@ -59,12 +90,20 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
   made.sort((a, b) => a.rank - b.rank)
   const fine = made.filter(c => c.again <= MANY), list = []
   // 良い順に、Googleマップでも同じ道になるかを確かめ、なるものだけを出す
-  const same = c => !(c.miss > SAME), long = c => c.used > .7
+  const same = c => !(c.miss > SAME), fair = c => c.used > .7, full = c => same(c) && c.used > FULL
   for (const c of (fine.length ? fine : made.slice(0, 1)).slice(0, count * 2)) {
     list.push({ ...c, ...await steer(c.path, c.stops, mode, avoid) })
     if (list.filter(same).length >= count) break
   }
+  if (ring && list.filter(full).length < count) {
+    try {
+      for await (const c of rounds(places, { o, dest, mode, avoid, area, budget: direct + detour, turn })) {
+        if (c.again <= MANY && list.every(x => misses(c.path, x.path).share > .25)) list.push({ ...c, ...await steer(c.path, c.stops, mode, avoid, true) })
+        if (list.filter(full).length >= count || Date.now() - began > 45000) break // 待たせすぎない
+      }
+    } catch (e) { if (!list.length) throw e }
+  }
   // 同じ道になっても時間がまるで足りないなら、時間の合う中で一番近いものを1つだけ（画面で断る）
-  const ok = list.filter(c => same(c) && long(c)), rest = list.filter(long)
+  const ok = list.filter(c => same(c) && fair(c)).sort((a, b) => full(b) - full(a)).slice(0, count), rest = list.filter(fair)
   return { direct, list: ok.length ? ok : (rest.length ? rest : list).sort((a, b) => (a.miss ?? 0) - (b.miss ?? 0)).slice(0, 1) }
 }

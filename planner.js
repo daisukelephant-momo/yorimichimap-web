@@ -250,3 +250,53 @@ function corners(path, marks, mode, left) {
     marks.splice(top.m, 0, { i: i < top.b && !doubled(i) ? i : top.i })
   }
 }
+
+/** 丸の中を一周する輪の上に、出発地から順に点を並べる。tiltは輪の向き、sizeは輪の大きさ（1を超えると丸いっぱいにふくらむ）。
+ * 輪の近くにある寄り道の場所を2つまで入れ、残りは道だけを決める点 { lat, lon } にする。takenはなるべく使わない場所 */
+export function around(o, { center: c, radius }, places, tilt, size, taken = []) {
+  const ky = 111320 / radius, kx = ky * Math.cos(c.lat * Math.PI / 180), full = 2 * Math.PI
+  const xy = p => [(p.lon - c.lon) * kx, (p.lat - c.lat) * ky], [ox, oy] = xy(o)
+  const start = Math.hypot(ox, oy) > .35 ? Math.atan2(oy, ox) : tilt // 出発地が真ん中に近ければ、どの向きからでも始められる
+  const wide = t => Math.min(.97, size / Math.hypot(Math.cos(t + start - tilt), Math.sin(t + start - tilt) / .6))
+  const near = places.map(place => {
+    const [x, y] = xy(place), t = ((Math.atan2(y, x) - start) % full + full) % full
+    return { place, t, off: Math.abs(Math.hypot(x, y) - wide(t)) }
+  }).filter(p => p.t > .5 && p.t < full - .5).sort((a, b) => taken.includes(a.place) - taken.includes(b.place) || a.off - b.off)
+  const stops = near.slice(0, 1)
+  for (const p of near.slice(1)) if (stops.length < 2 && p.off < .3 && !taken.includes(p.place) && Math.abs(p.t - stops[0].t) > 1) stops.push(p)
+  const fill = [.7, 1.7, 2.7, 3.6, 4.6, 5.6].filter(t => stops.every(s => Math.abs(s.t - t) > .5))
+    .map(t => ({ t, lat: c.lat + wide(t) * Math.sin(t + start) / ky, lon: c.lon + wide(t) * Math.cos(t + start) / kx }))
+  return [...stops, ...fill].sort((a, b) => a.t - b.t).map(({ place, lat, lon }) => place ? { place } : { lat, lon })
+}
+
+/** 脇道に入って同じ所へ戻るだけの部分を、線から取り除く。寄る場所の600m以内へ行くための往復は残す */
+export function tidy(path, stops) {
+  if (path.length < 3) return path
+  const pts = []
+  for (let i = 1; i < path.length; i++) { // 点の間をそろえて、途中で戻っている所も見つける
+    const [a, b] = [path[i - 1], path[i]], n = Math.ceil(distance({ lon: a[0], lat: a[1] }, { lon: b[0], lat: b[1] }) / 40) || 1
+    for (let m = 0; m < n; m++) pts.push([a[0] + (b[0] - a[0]) * m / n, a[1] + (b[1] - a[1]) * m / n])
+  }
+  pts.push(path.at(-1))
+  const { kx, xy } = flat(pts), run = lengths(xy), all = run.at(-1), area = [0], [x0, y0] = xy[0], out = []
+  const cross = (i, j) => ((xy[i][0] - x0) * (xy[j][1] - y0) - (xy[j][0] - x0) * (xy[i][1] - y0)) / 2
+  for (let i = 1; i < xy.length; i++) area.push(area[i - 1] + cross(i - 1, i))
+  const nearest = (list, p) => Math.min(...list.map(([x, y]) => Math.hypot(x - p.lon * kx, y - p.lat * 111320)))
+  for (let i = 0; i < xy.length; i++) {
+    out.push(pts[i])
+    let back = 0
+    for (let j = i + 8; j < xy.length && run[j] - run[i] < all * .3; j++) {
+      const long = run[j] - run[i]
+      // 長さのわりに囲む広さがほとんどなければ、同じ道の往復
+      if (long > 300 && between(xy, i, j) < 70 && Math.abs(area[j] - area[i] + cross(j, i)) / (long / 2) < 90) back = j
+    }
+    if (back && stops.every(p => nearest(xy.slice(i, back), p) > 600 || nearest([...xy.slice(0, i + 1), ...xy.slice(back)], p) < 600)) i = back
+  }
+  return out
+}
+export const long = path => path.length ? lengths(flat(path).xy).at(-1) : 0
+/** 線全体の時間を、寄る場所までの区間に割り振る */
+export function split(path, stops, time) {
+  const run = lengths(flat(path).xy), cut = [0, ...along(path, stops).map(i => run[i]), run.at(-1)].map(x => x / (run.at(-1) || 1) * time)
+  return cut.slice(1).map((x, i) => x - cut[i])
+}

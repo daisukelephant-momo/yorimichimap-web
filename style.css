@@ -10,12 +10,12 @@ button, #map, #nav { -webkit-user-select: none; user-select: none; -webkit-touch
 html, body { height: 100%; overflow: hidden }
 #page { position: fixed; inset: 0; max-width: 520px; margin: auto; overflow: hidden; overflow: clip; --high: calc(100dvh - env(safe-area-inset-top) - 60px) }
 html { overscroll-behavior: none }
+#page { background: #e5ecec }
 #map { position: absolute !important; z-index: 0; inset: 0 0 auto; height: calc(100dvh - var(--low, 300px) + 24px); background: #e5ecec }
 /* どの画面でも、左上が戻る、右上がたまに使うもの、一番下の緑が次へ進む */
 #nav { flex: none; display: flex; justify-content: space-between; gap: 8px; padding: 0 20px 10px }
 #nav .quiet { color: var(--ink) }
-[data-fit] #grip { height: 16px }
-[data-fit] #grip { visibility: hidden }
+[data-screen=search] #grip { visibility: hidden }
 [data-screen=search] #bottom { display: none }
 /* ホーム画面から開くと時計の裏まで地図になる。白い時計が読めるよう上だけ少し暗くする */
 #map::after { content: ""; position: absolute; inset: 0 0 auto; z-index: 3; height: env(safe-area-inset-top); background: linear-gradient(#17262b99, #17262b00); pointer-events: none }
@@ -30,6 +30,10 @@ html { overscroll-behavior: none }
 [data-sheet=high] #sheet { transform: none }
 #grip { flex: none; height: 20px; width: 100%; display: grid; place-items: center }
 #grip::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: #c9d2d3 }
+/* 下げて地図を広く見ている時。つまみと、下の緑のボタンだけ残す */
+[data-sheet=down] #grip { height: 44px; grid-template-columns: auto auto; justify-content: center; align-content: center; gap: 2px 8px; font-size: 14px; font-weight: 600; color: var(--go) }
+[data-sheet=down] #grip::before { grid-column: span 2; justify-self: center }
+#grip .icon { width: 14px; height: 14px; transform: rotate(90deg) }
 #body { flex: 1; min-height: 0; overflow: hidden; overscroll-behavior: contain; padding: 0 20px; display: flex; flex-direction: column; gap: 22px }
 #body > * { flex: none }
 /* 下のボタンに隠れない余白。paddingだと、中身が短い時にSafariがスクロールさせてくれない */
@@ -137,8 +141,6 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .stay { max-width: 220px; margin: 8px 0 }
 .stay button { min-height: 44px; font-size: 14px }
 .tools .quiet { justify-content: center }
-#undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 4px 4px 4px 14px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 14px; text-align: left }
-#undo .quiet { background: #fff }
 .help { padding-left: 1.4em }
 .help li + li { margin-top: 8px }
 #busy .quiet { display: flex; justify-content: center; margin: 12px auto 0 }
@@ -187,3 +189,13 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 [data-base=start][data-stop] #hint { display: none }
 [data-base=start][data-stop] #locate { top: calc(env(safe-area-inset-top) + 74px) }
 #gap b { color: var(--route) }
+/* お知らせ。どの画面でも一番上に、帯で出す */
+#say { position: absolute; z-index: 5; inset: 0 0 auto; display: none; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(env(safe-area-inset-top) + 60px); padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; line-height: 1.4; box-shadow: 0 2px 10px #17262b59; animation: drop .22s cubic-bezier(.2, .9, .25, 1) }
+#say.bad { background: var(--route); color: #fff }
+#say span { min-width: 0; overflow-wrap: anywhere }
+#say .quiet { flex: none; align-self: center; background: #fff }
+[data-say] #say { display: flex }
+[data-say] #hint { display: none !important }
+[data-say] #locate { top: calc(env(safe-area-inset-top) + 74px) }
+@media (prefers-reduced-motion: reduce) { #say { animation: none } }
+@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #bar { padding-inline: 10px } #bar b { font-size: 15px } #title { font-size: 18px } }

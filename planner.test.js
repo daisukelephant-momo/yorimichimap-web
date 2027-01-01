@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { plan, refit, stayFor, radius, interleave, distance, shortlist } from './planner.js'
+import { plan, refit, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split } from './planner.js'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
@@ -253,4 +253,34 @@ test('ほかの道を選ばれそうな所に点を足し、合うまで確か�
     const got = await steer(path, [], 'car', true)
     assert.ok(asked > 1 && got.keep.length && got.miss < .1, JSON.stringify(got))
   } finally { globalThis.fetch = real }
+})
+
+test('丸の中を一周する点は、丸からはみ出さず、出発地から順に並ぶ', () => {
+  const o = { lat: 13.67, lon: 100.6 }, area = { center: { lat: 13.67, lon: 100.68 }, radius: 9000 }
+  const near = { name: '公園', lat: 13.72, lon: 100.68 }
+  for (const size of [.3, 1, 1.7]) {
+    const seq = ringOf(o, area, [near], 0, size)
+    assert.equal(seq.filter(p => p.place).length, 1)
+    assert.ok(seq.length <= 8 && seq.every(p => p.place || distance(p, area.center) <= area.radius))
+  }
+  const round = size => { const q = [o, ...ringOf(o, area, [near], 0, size).map(p => p.place ?? p), o]; return q.slice(1).reduce((t, p, i) => t + distance(q[i], p), 0) }
+  assert.ok(round(1.6) > round(.5))
+})
+
+test('行って戻るだけの脇道は取り除き、寄る場所への往復と大きな輪は残す', () => {
+  const k = 1 / 111320, at = (x, y) => [x * k, y * k], spur = [at(0, 0), at(3000, 0), at(3000, -1500), at(3000, 0), at(6000, 0), at(6000, 6000), at(0, 6000), at(0, 0)]
+  const gone = long(tidy(spur, []))
+  assert.ok(Math.abs(gone - 24000) < 300)
+  assert.ok(long(tidy(spur, [{ lon: 3000 * k, lat: -1500 * k }])) > 25500) // 場所の600m手前まで
+  const parts = split(spur, [{ lon: 6000 * k, lat: 0 }], 2700)
+  assert.ok(Math.abs(parts[0] - 900) < 5 && Math.abs(parts[0] + parts[1] - 2700) < .01)
+})
+
+test('一周するコースは、道を決める点ごと送れて、同じ場所でも別の記録になる', async () => {
+  const { pack, unpack } = await import('./share.js'), { record, same } = await import('./log.js')
+  const c = { stops: [{ place: { name: '公園', lat: 13, lon: 100 } }], dest: { name: '家', lat: 1, lon: 2 }, mode: 'car', loop: true, way: [{ lat: 13.1, lon: 100.1 }, { lat: 13, lon: 100 }] }
+  assert.deepEqual(unpack(pack(c)).way, c.way)
+  assert.ok(!same(record(c), record({ ...c, way: [{ lat: 14, lon: 100 }] })) && same(record(c), record(c)))
+  assert.equal(unpack(pack({ ...c, way: [{ lat: 99, lon: 0 }] })), null)
+  assert.equal(unpack(pack({ ...c, way: undefined })).way, undefined)
 })
