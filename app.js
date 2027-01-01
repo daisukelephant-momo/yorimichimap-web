@@ -104,8 +104,12 @@ function startMap() {
   setTimeout(() => document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 8000)
   // 指で動かした時（離した後に滑っている間も）だけ、そこを丸の場所として覚える。時間や乗りものを変えても戻らないように
   map.on('move', e => { if (e.originalEvent && placing()) keepCenter(); drawRing() })
-  map.on('dragstart', () => { dragging = true; document.body.toggleAttribute('data-drag', placing()) }) // 丸を動かす間は、下の画面を下げる
-  map.on('dragend', () => { dragging = false; document.body.removeAttribute('data-drag'); if (placing()) showBar(pushed); pushed = false })
+  // 丸を合わせる画面では、地図に触れた瞬間に下の画面を下げ、全部の指が離れたら戻す
+  const touch = () => document.body.toggleAttribute('data-drag', placing()), leave = e => { if (!e.touches?.length) document.body.removeAttribute('data-drag') }
+  map.on('touchstart', touch); map.on('mousedown', touch)
+  for (const type of ['touchend', 'touchcancel', 'mouseup', 'blur']) addEventListener(type, leave)
+  map.on('dragstart', () => { dragging = true })
+  map.on('dragend', () => { dragging = false; if (placing()) showBar(pushed); pushed = false })
   map.on('moveend', e => { if (e.originalEvent && placing()) drawNav() })
   map.on('load', () => {
     // 地名を日本語、なければ英語にする
