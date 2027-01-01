@@ -242,7 +242,7 @@ export const inThailand = p => p.lat > 5.5 && p.lat < 20.6 && p.lon > 97.3 && p.
 export const reviewLink = p => `https://www.google.com/maps/search/?${new URLSearchParams({ api: 1, query: p.local ?? p.name })}`
 
 /** Googleマップで案内を始めるリンク。料金も鍵もいらない
- * shortcut: 経由地はアプリなら9つまで、アプリのないスマホのブラウザでは3つまで。観光で4つ寄る時に困る人が出たら減らす */
+ * shortcut: 経由地はアプリなら9つまで、アプリのないスマホのブラウザでは3つまで。アプリのない人が困ったら減らす */
 export function mapsLink(to, via, mode, avoid) {
   const p = x => `${x.lat},${x.lon}`
   avoid = mustAvoid(mode, avoid, to)

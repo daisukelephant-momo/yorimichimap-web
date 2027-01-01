@@ -184,3 +184,49 @@ export function retrace(path) {
 /** 種類ごとの一覧から1つずつ交互に取る */
 export const interleave = lists =>
   Array.from({ length: Math.max(0, ...lists.map(l => l.length)) }, (_, i) => lists.flatMap(l => l[i] ?? [])).flat()
+
+/** Googleマップが別の道を選ばないよう、寄る場所の間に、線の曲がり角を足した経由地（全部で9つまで）。
+ * stops は [{ place, stay }]。止まらない場所は、線の上の点にする
+ * shortcut: 角の多いコースでは9つで足りず、一部はGoogleの選ぶ道になる。減らすにはリンクを分けるしかない */
+export function guide(path, stops, mode, max = 9) {
+  if (path.length <= stops.length + 2) return stops.map(x => x.place) // 道の線を引けなかった時
+  const kx = 111320 * Math.cos(path[0][1] * Math.PI / 180), xy = path.map(([lon, lat]) => [lon * kx, lat * 111320])
+  const gap = (i, j) => Math.hypot(xy[i][0] - xy[j][0], xy[i][1] - xy[j][1])
+  // 寄る場所が線のどこに当たるか。順番を守り、ずれの合計が最も小さい組み合わせ
+  let cost = xy.map(() => 0)
+  const from = stops.map(({ place }) => {
+    let best = 0
+    const back = []
+    cost = cost.map((c, i) => { if (c < cost[best]) best = i; back.push(best); return cost[best] + Math.hypot(xy[i][0] - place.lon * kx, xy[i][1] - place.lat * 111320) })
+    return back
+  })
+  let k = cost.indexOf(Math.min(...cost))
+  const marks = [{ i: path.length - 1 }]
+  for (let n = stops.length - 1; n >= 0; n--) { marks.unshift({ i: k, stop: stops[n] }); k = from[n][k] }
+  marks.unshift({ i: 0 })
+  const far = mode === 'walk' || mode === 'bicycle' ? 80 : 200
+  // Uターンや行き止まりで往復が重なる所は、点を置いても道が決まらないので使わない
+  const run = [0], known = new Map()
+  for (let i = 1; i < xy.length; i++) run.push(run[i - 1] + gap(i - 1, i))
+  const doubled = i => {
+    if (!known.has(i)) known.set(i, xy.some(([x, y], j) => j && (run[j] < run[i] - 150 || run[j - 1] > run[i] + 150) &&
+      toSegment(xy[j - 1][0] - xy[i][0], xy[j - 1][1] - xy[i][1], x - xy[i][0], y - xy[i][1]) < 60))
+    return known.get(i)
+  }
+  for (let left = max - stops.length; left > 0; left--) {
+    let top = { off: far }
+    for (let m = 1; m < marks.length; m++) {
+      const a = marks[m - 1].i, b = marks[m].i, [ax, ay] = xy[a]
+      for (let i = a + 1; i < b; i++) {
+        const off = toSegment(ax - xy[i][0], ay - xy[i][1], xy[b][0] - xy[i][0], xy[b][1] - xy[i][1])
+        if (off > top.off && !doubled(i)) top = { off, i, m, b }
+      }
+    }
+    if (!top.i) break
+    // 交差点の真上だと向きがあいまいなので、曲がった先へ少し進めた所にする
+    let i = top.i, gone = 0
+    while (i + 1 < top.b && gone < far / 2) gone += gap(i, ++i)
+    marks.splice(top.m, 0, { i: i < top.b && !doubled(i) ? i : top.i })
+  }
+  return marks.slice(1, -1).map(({ i, stop }) => stop?.stay ? stop.place : { lat: +path[i][1].toFixed(6), lon: +path[i][0].toFixed(6) })
+}

@@ -1,4 +1,4 @@
-import { refit, radius, buffer, estimate, distance, circle, approach } from './planner.js'
+import { refit, radius, buffer, estimate, distance, circle, approach, guide } from './planner.js'
 import { courses } from './courses.js'
 import { pack, unpack } from './share.js'
 import { record, same, put } from './log.js'
@@ -556,9 +556,10 @@ function courseView() {
       c.used < .8 && note('この辺りは寄れる場所が少なく、選んだ時間より短いコースになりました。'),
       c.again > .2 && note('この辺りは道が少ないため、一部で同じ道を通ります。'),
       walkGuide(c),
-      note(`${!stays ? '' : '営業時間は要確認です。Googleマップに出るのは移動時間だけで、滞在の時間は入りません。'}移動時間に渋滞は入っていません。混む時間は長めに見てください。`)],
+      note(`${!stays ? '' : '営業時間は要確認です。Googleマップに出るのは移動時間だけで、滞在の時間は入りません。'}移動時間に渋滞は入っていません。混む時間は長めに見てください。`),
+      note('Googleマップでも同じ道を通るよう、途中の曲がり角も経由地として送ります。それでも一部の道は変わることがあります。')],
     peek: s.courses.length > 1 ? 2 : 1,
-    bottom: [link('Googleマップに送る', 'main', mapsLink(c.dest, c.stops.map(x => x.place), c.mode, c.avoid), depart)],
+    bottom: [link('Googleマップに送る', 'main', mapsLink(c.dest, guide(c.path, c.stops, c.mode), c.mode, c.avoid), depart)],
   }
 }
 
@@ -572,7 +573,7 @@ function sharedView() {
       note('1つ目の場所までは、今いる所から案内します。営業時間は要確認です。')],
     peek: 1,
     bottom: [mine ? logged(rec) && quiet('この記録を消す', () => dropLog('記録を消しました', () => { setLog(s.log.filter(x => !same(x, rec))); s.shared = null; s.page = 'log' })) : quiet('自分でコースを作る', closeShared),
-      link('Googleマップで案内を開く', 'main', mapsLink(last, places.slice(0, -1), mode, rec.avoid), () => { ride(rec); setTimeout(draw, 100) })],
+      link('Googleマップで案内を開く', 'main', mapsLink(last, guide(path, places.slice(0, -1).map(place => ({ place })), mode), mode, rec.avoid), () => { ride(rec); setTimeout(draw, 100) })],
   }
 }
 
@@ -596,7 +597,7 @@ function tripView() {
     peek: s.message ? 2 : 1,
     bottom: s.ending ? [note('このコースを終了しますか？ Googleマップの案内は、Googleマップで止めてください。'), quiet('続ける', () => ending(false)), main('終了する', finish)]
       : [sights && quiet(t.stops.length > 1 ? 'ここは終わり。次の場所へ' : 'ここは終わり。最後の場所へ', next),
-      link('Googleマップで案内を開く', 'main', mapsLink(t.dest, t.stops.map(x => x.place), t.mode, t.avoid))],
+      link('Googleマップで案内を開く', 'main', mapsLink(t.dest, guide(t.path ?? [], t.stops, t.mode), t.mode, t.avoid))],
   }
 }
 

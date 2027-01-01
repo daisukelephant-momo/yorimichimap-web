@@ -217,3 +217,16 @@ test('記録は新しい順に残し、お気に入りは消えず、戻って�
   assert.ok(log.length === 51 && same(log[0], c(20)))
   assert.equal(put(log, c(0), { fav: false }).length, 50) // 行っていないコースは、外すと消える
 })
+
+test('Googleマップへ渡す経由地に曲がり角を足し、順番と9つまでを守る', async () => {
+  const { guide } = await import('./planner.js')
+  // 四角くぐるっと回る道。寄る場所は下の辺と上の辺に1つずつ
+  const side = (a, b) => Array.from({ length: 50 }, (_, i) => [a[0] + (b[0] - a[0]) * i / 50, a[1] + (b[1] - a[1]) * i / 50])
+  const A = [100, 13], B = [100.05, 13], C = [100.05, 13.05], D = [100, 13.05], path = [...side(A, B), ...side(B, C), ...side(C, D), ...side(D, A), A]
+  const museum = { name: '館', lat: 13.0505, lon: 100.02 }, stops = [{ place: { lat: 12.9995, lon: 100.02 }, stay: 0 }, { place: museum, stay: 1800 }]
+  const got = guide(path, stops, 'car'), near = (p, [lon, lat]) => distance(p, { lon, lat }) < 400
+  assert.deepEqual([got.length <= 9, got[0].lat, got.includes(museum)], [true, 13, true]) // 止まらない場所は線の上、止まる場所はその場所
+  const order = [B, C, D].map(c => got.findIndex(p => near(p, c)))
+  assert.ok(order.every(i => i >= 0) && order[0] < order[1] && order[1] < got.indexOf(museum) && got.indexOf(museum) < order[2])
+  assert.deepEqual(guide([A, B, C, D], stops, 'car'), stops.map(x => x.place))
+})
