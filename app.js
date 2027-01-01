@@ -94,7 +94,6 @@ function startMap() {
       } })
   } catch { $('map').append(note('地図を表示できませんでした。')); return }
   $('map').append(
-    el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')),
     el('p', { id: 'hint' }, '地図を動かして、丸を合わせる'),
     el('button', { id: 'bar', type: 'button', onclick: () => go('from') }, pic('flag'), el('span', {}, el('small', {}, 'もっと遠くへ行きたい時は'), el('b', {}, 'ここを押して出発地を変更')), icon('back')),
     el('div', { id: 'ring', attrs: { 'aria-hidden': 'true' } }),
@@ -105,7 +104,8 @@ function startMap() {
   // 指で動かした時（離した後に滑っている間も）だけ、そこを丸の場所として覚える。時間や乗りものを変えても戻らないように
   map.on('move', e => { if (e.originalEvent && placing()) keepCenter(); drawRing() })
   // 丸を合わせる画面では、地図に触れた瞬間に下の画面を下げ、全部の指が離れたら戻す
-  const touch = () => document.body.toggleAttribute('data-drag', placing()), leave = e => { if (!e.touches?.length) document.body.removeAttribute('data-drag') }
+  const touch = () => { clearTimeout(rising); document.body.toggleAttribute('data-drag', placing()) }
+  const leave = e => { if (!e.touches?.length) { clearTimeout(rising); rising = setTimeout(rise, 2000) } } // 続けて動かせるように、少し待ってから上げる
   map.on('touchstart', touch); map.on('mousedown', touch)
   for (const type of ['touchend', 'touchcancel', 'mouseup', 'blur']) addEventListener(type, leave)
   map.on('dragstart', () => { dragging = true })
@@ -150,6 +150,8 @@ function keepIn(c, p = s.from ?? me ?? s.start) {
   const most = reach() * .92, far = p ? distance(p, c) : 0
   return far <= most ? c : { lat: p.lat + (c.lat - p.lat) * most / far, lon: p.lon + (c.lon - p.lon) * most / far }
 }
+let rising
+const rise = () => { clearTimeout(rising); document.body.removeAttribute('data-drag') }
 let dragging = false, pushed = false, pad = 0, head = 0
 /** 丸をこれ以上動かせない時は、地図の上に、出発地を変えるバーを出す */
 const showBar = on => {
@@ -624,7 +626,7 @@ function startView() {
     body: [el('div', { className: 'titled' }, title('何時間、どの辺り？', !map && '地図を表示できないため、今いる場所の近くで探します'), el('button', { id: 'reset', type: 'button', className: 'quiet', onclick: reset }, icon('loop'), '最初から')), choice('', HOURS, 'hours'),
       choice('', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode'),
       el('div', { className: 'tiles' }, tile('出発', s.from?.name ?? '今いる場所', 'from', s.from ? 'flag' : 'here'), tile('行き先', s.dest?.name ?? (s.from ? '出発地' : 'ここに戻る'), 'where', s.dest ? 'flag' : 'loop'), s.mode !== 'walk' && tile('楽しみ方', s.ride ? '走るだけ' : '降りて観光', 'fun', s.ride ? 'road' : 'camera'), tile('寄りたい所', feelingsText(), 'feel', s.feelings[0] ?? 'shuffle'))],
-    bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))), el('button', { id: 'detail', type: 'button', className: 'main', onclick: () => { opened = Date.now(); sheet(steps.at(-2)) } }, '詳細を確認する'),
+    bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))), el('button', { id: 'detail', type: 'button', className: 'main', onclick: () => { opened = Date.now(); rise(); sheet(steps.at(-2)) } }, '詳細を確認する'),
       main('コースを作る', () => { if (Date.now() - opened > 500) find() })], // 「詳細を確認する」の続けて2回押しで、作り始めないように
   }
 }
@@ -632,7 +634,7 @@ function startView() {
 const helpView = () => ({
   body: [title('使い方'),
     el('ol', { className: 'help' }, ['時間と乗りものを選び、地図を動かして、丸を行きたい辺りに合わせます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースを「Googleマップに送る」と、Googleマップが道を案内します。', '行ったコースは「記録」に残ります。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
-    el('div', {}, el('h2', {}, '間違えた時は'), note('どの画面でも、左上のボタンで1つ前に戻ります。「作り直す」を押しても、作ったコースは消えません。「さっき作った地図に戻る」でまた開けます。最初の画面の「最初から」を押すと、全部まっさらになります。')),
+    el('div', {}, el('h2', {}, '間違えた時は'), note('どの画面でも、左上のボタンで1つ前に戻ります。「作り直す」を押しても、作ったコースは消えません。右上の「さっきの地図へ」でまた開けます。最初の画面の「最初から」を押すと、全部まっさらになります。')),
     el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')),
     quiet('このアプリを友達に教える', () => send('よりみちマップ：時間と場所を選ぶと寄り道コースができて、Googleマップに送れます', PAGE), 'send')],
 })
@@ -769,8 +771,9 @@ const sizes = new ResizeObserver(() => requestAnimationFrame(() => { const old =
 addEventListener('resize', () => layout())
 function startSheet() {
   const box = $('sheet')
+  box.append(el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')))
   let y0 = null, t0, base, drag
-  $('grip').onclick = () => sheet(step === 'down' ? steps.at(-2) : step === 'high' && steps.includes('low') ? 'low' : steps.at(-1))
+  $('grip').onclick = () => document.body.hasAttribute('data-drag') ? rise() : sheet(step === 'down' ? steps.at(-2) : step === 'high' && steps.includes('low') ? 'low' : steps.at(-1))
   box.addEventListener('touchstart', e => { if (steps.length < 2) return; y0 = e.touches[0].clientY; t0 = e.timeStamp; drag = 0; base = new DOMMatrix(getComputedStyle(box).transform).m42 }, { passive: true })
   box.addEventListener('touchmove', e => {
     if (y0 == null) return
@@ -785,6 +788,7 @@ function startSheet() {
   const end = e => {
     box.style.transition = ''
     if (y0 != null && drag) {
+      rise()
       // 速く払うか60px以上動かしたら、その向きにある段のうち、離した所に一番近い段へ
       const go = Math.abs(drag) / (e.timeStamp - t0) > .3 || Math.abs(drag) > 60, at = x => heights.high - heights[x]
       const ahead = steps.filter(x => drag < 0 ? at(x) < base - 1 : at(x) > base + 1), off = x => Math.abs(at(x) - base - drag)
@@ -812,6 +816,8 @@ function draw() {
   const over = MODALS[screen], base = over ? 'start' : screen
   document.body.dataset.screen = screen
   document.body.dataset.base = base
+  if (!placing()) rise()
+  document.body.style.setProperty('--c', (s.shared ? null : s.trip?.color ?? s.course?.color) ?? COLORS[0]) // 旗と一覧の線を、地図の道と同じ色に
   document.body.toggleAttribute('data-over', !!over)
   const v = { shared: sharedView, trip: tripView, course: courseView, search: searchView, pick: pickView, start: startView, help: helpView, log: logView }[base]()
   document.body.toggleAttribute('data-fit', !v.peek) // 1段で全部見せる画面
