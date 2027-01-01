@@ -23,10 +23,9 @@ html { overscroll-behavior: none }
 #map::after { content: ""; position: absolute; inset: 0 0 auto; z-index: 3; height: env(safe-area-inset-top); background: linear-gradient(#17262b99, #17262b00); pointer-events: none }
 /* 下の画面の右上に乗せる。上げ下げにそのまま付いていく */
 #locate { position: absolute; right: 12px; bottom: calc(100% + 12px); width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40 }
-#aim { position: absolute; z-index: 3; left: 50%; top: 50%; width: 40px; height: 56px; transform: translate(-50%, -100%); pointer-events: none; display: none }
-#aim .pin { width: 40px; height: 40px }
-#aim::after { content: ""; position: absolute; left: 18.5px; top: 40px; bottom: 0; width: 3px; background: var(--ink) }
-[data-screen=pick] #aim { display: block }
+#aim { position: absolute; z-index: 3; left: 50%; top: 50%; display: none; justify-content: center; width: max-content; height: 50px; transform: translate(-50%, -100%); pointer-events: none }
+#aim::after { content: ""; position: absolute; left: calc(50% - 1.5px); top: 32px; bottom: 0; width: 3px; background: var(--ink) }
+[data-screen=pick] #aim { display: flex }
 .me { width: 20px; height: 20px; border-radius: 50%; background: #1f74e0; border: 3px solid #fff; box-shadow: 0 0 0 7px #1f74e033, 0 1px 5px #17262b80 }
 .maplibregl-ctrl-bottom-right { bottom: 24px }
 #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: var(--high); display: flex; flex-direction: column; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -2px 14px #17262b1f; transform: translateY(calc(var(--high) - var(--low, 300px))); transition: transform .24s cubic-bezier(.2, .9, .25, 1); will-change: transform }
@@ -294,8 +293,8 @@ body { --under: 8px }
 @media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #sheet > :is(#nav, #body) { transition: none } }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }
 :is(#zone, #ready) { width: 100%; text-align: left }
-#ready .pair { margin: 12px 0 8px }
-#ready .pair .main { min-height: 46px; font-size: 15px }
+#ready .pair { grid-template-columns: 2fr 3fr; margin: 12px 0 8px }
+#ready .pair .main { min-height: 46px; padding-inline: 4px; font-size: clamp(13px, 3.9vw, 15px) }
 #zone .main, #zone button { margin-top: 14px }
 [data-base=start][data-sheet=down] #grip { height: 20px }
 /* 地図アプリに送るボタンを2つ並べる時 */
@@ -308,5 +307,13 @@ body { --under: 8px }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
 /* 決定ボタンの下に置く、控えめなボタン */
 .under { display: flex; justify-content: center; width: 100%; min-height: 48px; margin-top: 8px }
-/* 何番目の画面か。看板の下のふちに付ける札 */
-#state i { position: absolute; top: calc(100% - 5px); left: 50%; transform: translateX(-50%); padding: 3px 11px; border: 1.5px solid #7a4a1e; border-radius: 99px; background: #fff6e3; color: #3c210a; font-style: normal; font-size: 13px; font-weight: 800; line-height: 1.2; white-space: nowrap }
+/* 何番目の画面か */
+#state i { display: inline-block; margin-right: 6px; padding: 2px 7px; border-radius: 99px; background: #3c210a; color: #fff6e3; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.2; vertical-align: 1.5px }
+@media (max-width: 350px) { [data-base=start] #state { padding: 0 9px } [data-base=start] #state b { font-size: 13px !important } #state i { margin-right: 4px; padding: 1px 5px; font-size: 11px } }
+/* 決まったものの印 */
+#body .choice button, .tile { position: relative }
+[data-base=start] #body .choice [aria-pressed=true]::before, .tile.done::before { content: ""; position: absolute; z-index: 1; left: -7px; top: -7px; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 9.5l3 3 6-6.5'/%3E%3C/svg%3E") center / 100% no-repeat }
+.places { display: flex; flex-direction: column; gap: 10px }
+@media (max-height: 700px) { .places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px } .places h2 { font-size: 14px } }
+/* 名前を書いた旗 */
+.pin.named { display: flex; align-items: center; gap: 4px; width: max-content; height: 32px; padding: 0 11px 0 8px; border-radius: 99px; font-size: 14px; white-space: nowrap }
