@@ -683,9 +683,9 @@ const APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
 /** 地図アプリに送るボタン。Appleの端末で、車の時は、GoogleとAppleの2つを並べる */
 function sendTo(name, trip, onclick) {
   const apple = APPLE && appleLink(...trip), google = mapsLink(...trip)
-  if (!apple) return [link(name('Googleマップ'), 'main send', google, onclick)]
-  const one = (app, className, href) => { const a = link(app, className, href, onclick); a.ariaLabel = name(app); return a }
-  return [el('p', { id: 'to' }, name('')), el('div', { className: 'pair' }, one('Googleマップ', 'main send', google), one('Appleマップ', 'main send line', apple))]
+  if (!apple) return [link([icon('google'), name('Googleマップ')], 'main send', google, onclick)]
+  const one = (app, logo, className, href) => { const a = link([icon(logo), app], className, href, onclick); a.ariaLabel = name(app); return a }
+  return [el('p', { id: 'to' }, name('')), el('div', { className: 'pair' }, one('Googleマップ', 'google', 'main send', google), one('Appleマップ', 'apple', 'main send line', apple))]
 }
 
 const stayChoice = (x, i, change) => el('div', { className: 'choice stay', attrs: { role: 'group', 'aria-label': `${x.place.name}に立ち寄るか` } }, [[true, '立ち寄る', 'camera'], [false, '通るだけ', 'road']].map(([on, label, art]) =>
