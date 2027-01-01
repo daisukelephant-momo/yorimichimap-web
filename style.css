@@ -269,6 +269,6 @@ body[data-base=start][data-stop] { --under: 76px }
 :is([data-sheet=down], [data-drag]) #reset { display: none !important }
 body:not([data-sheet=down], [data-drag]) #detail, :is([data-sheet=down], [data-drag]) #detail ~ .main { display: none }
 /* 地図アプリに送るボタンを2つ並べる時 */
-.main.line { border: 2px solid var(--go); background: #fff; color: var(--go) }
+.main.line:not(:disabled) { border: 2px solid var(--go); background: #fff; color: var(--go) }
 #to { font-size: 15px; font-weight: 600; text-align: center }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }

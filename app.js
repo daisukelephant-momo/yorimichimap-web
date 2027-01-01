@@ -59,6 +59,8 @@ const minutes = t => {
 }
 const quiet = (label, onclick, i) => el('button', { type: 'button', className: 'quiet', onclick }, typeof i === 'string' ? icon(i) : i, label)
 const main = (label, onclick, disabled = false) => el('button', { type: 'button', className: 'main', onclick, disabled }, label)
+/** 途中の決定。塗りは最後の決定（コースを作る・地図アプリに送る）だけにし、こちらは緑の線にする */
+const pickIt = (label, onclick, disabled = false) => el('button', { type: 'button', className: 'main line', onclick, disabled }, label)
 const note = (text, className = 'note') => el('p', { className }, text)
 const link = (label, className, href, onclick) => el('a', { className, href, target: '_blank', rel: 'noopener', onclick }, label)
 
@@ -606,7 +608,7 @@ function funView() {
         note(s.ride ? '止まらずに、選んだ時間いっぱい遠回りします' : '着いた場所で、20分から1時間ずつ過ごします')),
       motor && (mustAvoid(s.mode, false, nearby()) ? note('タイではバイクは高速道路を走れないので、使わない道にします。') : el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: s.avoid, onchange: e => { s.avoid = e.target.checked; saveSettings(); drawNav() } }), '高速・有料道路をなるべく使わない')),
       s.mode === 'motorcycle' && note('原付や125cc以下では通れない道を含むことがあります。標識を確認してください。')],
-    bottom: [main('これでOK', () => go('start'))],
+    bottom: [pickIt('これでOK', () => go('start'))],
   }
 }
 
@@ -616,7 +618,7 @@ function feelView() {
     body: [title('どんな所に寄りたい？', full ? `${MAX_FEELINGS}つ選びました。外すには、もう一度押してください` : `${MAX_FEELINGS}つまで選べます。迷ったら「おまかせ」で`),
       choice('', [['', 'おまかせ', 'shuffle'], ...Object.entries(THEMES).map(([k, v]) => [k, v, k])], 'feelings', MAX_FEELINGS),
       ...s.feelings.filter(f => ABOUT[f]).map(f => note(`${THEMES[f]}：${ABOUT[f]}`))],
-    bottom: [main('これでOK', () => go('start'))],
+    bottom: [pickIt('これでOK', () => go('start'))],
   }
 }
 
@@ -629,7 +631,7 @@ const searchView = () => ({
 
 function pickView() {
   pins([])
-  return { body: [title('地図を動かして、ピンを合わせる')], bottom: [main(s.end === 'from' ? 'ここから出発' : 'ここに行く', () => choosePoint(map.getCenter()), !map)] }
+  return { body: [title('地図を動かして、ピンを合わせる')], bottom: [pickIt(s.end === 'from' ? 'ここから出発' : 'ここに行く', () => choosePoint(map.getCenter()), !map)] }
 }
 
 function startView() {
