@@ -251,5 +251,8 @@ body[data-base=start][data-stop] { --under: 76px }
 [data-drag] #sheet > :is(#nav, #body) { opacity: 0 }
 @media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #sheet > :is(#nav, #body) { transition: none } }
 /* 丸を合わせる画面では、下の画面が上がっている時だけ「コースを作る」。下がっている時は「詳細を確認する」 */
-#detail { border: 2px solid var(--go); background: #fff; color: var(--go) }
 body:not([data-sheet=down], [data-drag]) #detail, :is([data-sheet=down], [data-drag]) #detail ~ .main { display: none }
+/* 地図アプリに送るボタンを2つ並べる時 */
+.main.line { border: 2px solid var(--go); background: #fff; color: var(--go) }
+#to { font-size: 15px; font-weight: 600; text-align: center }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }

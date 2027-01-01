@@ -2,7 +2,7 @@ import { refit, radius, buffer, estimate, distance, circle, approach, guide } fr
 import { courses, steer, SAME } from './courses.js'
 import { pack, unpack } from './share.js'
 import { record, same, put } from './log.js'
-import { search, suggest, plain, spots, describe, timeTable, line, mapsLink, mapsMode, reviewLink, mustAvoid, Trouble } from './services.js'
+import { search, suggest, plain, spots, describe, timeTable, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, Trouble } from './services.js'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -461,7 +461,7 @@ function logView() {
   const row = r => el('div', { className: 'result log' }, el('button', { type: 'button', onclick: () => open(r, true) }, el('b', {}, r.stops.map(p => p.name).join(' → ')),
     el('small', {}, [r.at ? day(r.at) : 'まだ行っていません', MODES[r.mode], r.time && minutes(r.time)].filter(Boolean).join(' ・ '))), heart(r, s.log.indexOf(r)))
   const part = (name, list) => list.length > 0 && el('div', {}, el('h2', {}, name), list.map(row))
-  return { body: [title('記録', s.log.length ? '押すと、もう一度同じコースに行けます' : 'まだありません。コースをGoogleマップに送ると、ここに残ります。ハートを押したコースは、お気に入りになります。'),
+  return { body: [title('記録', s.log.length ? '押すと、もう一度同じコースに行けます' : 'まだありません。コースを地図アプリに送ると、ここに残ります。ハートを押したコースは、お気に入りになります。'),
     part('お気に入り', s.log.filter(r => r.fav)), part('行ったコース', s.log.filter(r => !r.fav)), note('記録はこのスマホの中だけに残ります。ブラウザのデータを消すと、なくなります。')] }
 }
 
@@ -492,7 +492,7 @@ const next = () => run('残り時間を計算しています', async mine => {
 /** 確認は出さずにすぐ終わり、間違えた時は「終了を取り消す」で再開できる */
 const finish = () => {
   const { trip, left } = s
-  undoable('終了しました。Googleマップの案内は、Googleマップで止めてください。', '終了を取り消す', () => { setTrip(null); s.message = ''; s.left = null; s.center = s.dest = s.from = null; s.page = 'start' })
+  undoable('終了しました。地図アプリの案内は、地図アプリで止めてください。', '終了を取り消す', () => { setTrip(null); s.message = ''; s.left = null; s.center = s.dest = s.from = null; s.page = 'start' })
   Object.assign(s.undo.was, { trip, left })
 }
 /** 1か所の滞在する・しないを変えたコース。着く時刻もその分ずらす */
@@ -626,14 +626,14 @@ function startView() {
     body: [el('div', { className: 'titled' }, title('何時間、どの辺り？', !map && '地図を表示できないため、今いる場所の近くで探します'), el('button', { id: 'reset', type: 'button', className: 'quiet', onclick: reset }, icon('loop'), '最初から')), choice('', HOURS, 'hours'),
       choice('', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode'),
       el('div', { className: 'tiles' }, tile('出発', s.from?.name ?? '今いる場所', 'from', s.from ? 'flag' : 'here'), tile('行き先', s.dest?.name ?? (s.from ? '出発地' : 'ここに戻る'), 'where', s.dest ? 'flag' : 'loop'), s.mode !== 'walk' && tile('楽しみ方', s.ride ? '走るだけ' : '降りて観光', 'fun', s.ride ? 'road' : 'camera'), tile('寄りたい所', feelingsText(), 'feel', s.feelings[0] ?? 'shuffle'))],
-    bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))), el('button', { id: 'detail', type: 'button', className: 'main', onclick: () => { opened = Date.now(); rise(); sheet(steps.at(-2)) } }, '詳細を確認する'),
+    bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))), el('button', { id: 'detail', type: 'button', className: 'main line', onclick: () => { opened = Date.now(); rise(); sheet(steps.at(-2)) } }, '詳細を確認する'),
       main('コースを作る', () => { if (Date.now() - opened > 500) find() })], // 「詳細を確認する」の続けて2回押しで、作り始めないように
   }
 }
 
 const helpView = () => ({
   body: [title('使い方'),
-    el('ol', { className: 'help' }, ['時間と乗りものを選び、地図を動かして、丸を行きたい辺りに合わせます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースを「Googleマップに送る」と、Googleマップが道を案内します。', '行ったコースは「記録」に残ります。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
+    el('ol', { className: 'help' }, ['時間と乗りものを選び、地図を動かして、丸を行きたい辺りに合わせます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースをGoogleマップに送ると、道を案内してくれます。iPhoneでは、車とバイクのコースをAppleマップにも送れます。', '行ったコースは「記録」に残ります。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
     el('div', {}, el('h2', {}, '間違えた時は'), note('どの画面でも、左上のボタンで1つ前に戻ります。「作り直す」を押しても、作ったコースは消えません。右上の「さっきの地図へ」でまた開けます。最初の画面の「最初から」を押すと、全部まっさらになります。')),
     el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')),
     quiet('このアプリを友達に教える', () => send('よりみちマップ：時間と場所を選ぶと寄り道コースができて、Googleマップに送れます', PAGE), 'send')],
@@ -641,7 +641,7 @@ const helpView = () => ({
 
 /** 選んだ出発地をGoogleマップに渡す。もう着いていれば渡さない（すぐ案内が始まるように） */
 const origin = p => p && !(me && distance(me, p) < 300) ? p : null
-const fromNote = c => origin(c.from) && note(`${c.from.name}から出発するコースです。時刻は、今そこを出た場合です。Googleマップの案内は、出発地に着いてから始めてください。`)
+const fromNote = c => origin(c.from) && note(`${c.from.name}から出発するコースです。時刻は、今そこを出た場合です。地図アプリの案内は、出発地に着いてから始めてください。`)
 const walkGuide = c => c.mode === 'bicycle' &&
   note('自転車での時間は、この画面のものを見てください。自転車で通れない道や階段は、避けてください。')
 /** 選んだ時間と10分以上違う時の知らせ */
@@ -652,7 +652,16 @@ function gap(c) {
 /** 選んだ乗りものと違う案内で開く時は、送るボタンのすぐ上で先に知らせる */
 function opensAs(mode, to) {
   const as = mapsMode(mode, to)
-  return as !== mode && el('p', { id: 'as' }, 'Googleマップは', el('b', {}, `「${MODES[as]}」の案内`), 'で開き、', el('b', {}, `時間も${MODES[as]}の時間`), `が出ます。${mode === 'bicycle' ? '自転車なら、もっと早く着きます。' : 'この国では、バイクの案内が使えないためです。'}`)
+  if (APPLE && as === 'motorcycle') return el('p', { id: 'as' }, 'Appleマップは', el('b', {}, '「車」の案内'), 'で開きます。', el('b', {}, '高速道路の道を選ばない'), 'よう、気をつけてください。')
+  return as !== mode && el('p', { id: 'as' }, 'Googleマップは', el('b', {}, `「${MODES[as]}」の案内`), 'で開き、', el('b', {}, `時間も${MODES[as]}の時間`), `が出ます。${mode === 'bicycle' ? '自転車なら、もっと早く着きます。' : 'この国では、バイクの案内が使えないためです。'}${APPLE && mode === 'motorcycle' ? 'Appleマップも同じです。' : ''}`)
+}
+const APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
+/** 地図アプリに送るボタン。Appleの端末で、車かバイクの時は、GoogleとAppleの2つを並べる */
+function sendTo(name, trip, onclick) {
+  const apple = APPLE && appleLink(...trip), google = mapsLink(...trip)
+  if (!apple) return [link(name('Googleマップ'), 'main send', google, onclick)]
+  const one = (app, className, href) => { const a = link(app, className, href, onclick); a.ariaLabel = name(app); return a }
+  return [el('p', { id: 'to' }, name('')), el('div', { className: 'pair' }, one('Googleマップ', 'main send', google), one('Appleマップ', 'main send line', apple))]
 }
 
 const stayChoice = (x, i, change) => el('div', { className: 'choice stay', attrs: { role: 'group', 'aria-label': `${x.place.name}に立ち寄るか` } }, [[true, '立ち寄る', 'camera'], [false, '通るだけ', 'road']].map(([on, label, art]) =>
@@ -683,10 +692,11 @@ function courseView() {
       fromNote(c),
       c.again > .2 && note('この辺りは道が少ないため、一部で同じ道を通ります。'),
       walkGuide(c),
-      note(`${!stays ? '' : '営業時間は要確認です。Googleマップに出るのは移動時間だけで、滞在の時間は入りません。'}時間は目安です。寄れる場所や道によって、選んだ時間より短くなることも、長くなることもあります。渋滞は入っていないので、混む時間は長めに見てください。`),
-      note(c.miss > SAME ? 'この辺りは道が入り組んでいて、Googleマップでは一部が違う道になりそうです。丸を少し動かすと、合うコースが見つかることがあります。' : 'Googleマップでもほぼ同じ道になるよう、途中の点も経由地として送ります。渋滞などで、一部だけ変わることがあります。')],
+      note(`${!stays ? '' : '営業時間は要確認です。地図アプリに出るのは移動時間だけで、滞在の時間は入りません。'}時間は目安です。寄れる場所や道によって、選んだ時間より短くなることも、長くなることもあります。渋滞は入っていないので、混む時間は長めに見てください。`),
+      note(c.miss > SAME ? 'この辺りは道が入り組んでいて、Googleマップでは一部が違う道になりそうです。丸を少し動かすと、合うコースが見つかることがあります。' : 'Googleマップでもほぼ同じ道になるよう、途中の点も経由地として送ります。渋滞などで、一部だけ変わることがあります。'),
+      APPLE && note(appleLink(c.dest, [], c.mode) ? 'Appleマップは道の選び方が違うので、この画面と違う道になることがあります。' : 'Appleマップは、徒歩と自転車では寄り道を受け取れないため、Googleマップだけに送れます。')],
     peek: 1 + (s.courses.length > 1) + few,
-    bottom: [opensAs(c.mode, c.dest), link(`${minutes(spent(c))}のコースをGoogleマップに送る`, 'main send', mapsLink(c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from)), depart)],
+    bottom: [opensAs(c.mode, c.dest), ...sendTo(app => `${minutes(spent(c))}のコースを${app && `${app}に`}送る`, [c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from)], depart)],
   }
 }
 
@@ -700,7 +710,7 @@ function sharedView() {
       note(`1つ目の場所までは、${origin(rec.from)?.name ?? '今いる場所'}から案内します。営業時間は要確認です。`)],
     peek: 1,
     bottom: [!mine && quiet('自分でコースを作る', closeShared),
-      opensAs(mode, last), link('Googleマップで案内を開く', 'main', mapsLink(route.at(-1), rec.way ? route.slice(0, -1) : guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid, origin(rec.from)), () => { ride(rec); setTimeout(draw, 100) })],
+      opensAs(mode, last), ...sendTo(app => `${app && `${app}で`}案内を開く`, [route.at(-1), rec.way ? route.slice(0, -1) : guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid, origin(rec.from)], () => { ride(rec); setTimeout(draw, 100) })],
   }
 }
 
@@ -719,11 +729,11 @@ function tripView() {
       el('div', {}, note(sights ? '寄り道中' : '遠回り中'), el('h1', {}, sights ? `次は ${t.stops[0].place.name}` : `${t.dest.name}へ`), el('div', { className: 'tools' }, more())),
       el('ol', { className: 'stops' }, rows, stopRow(t.dest.name, `${clock(t.arriveBy)} ごろまでに到着`)),
       walkGuide(t),
-      note(sights ? '寄り道はすべてGoogleマップに渡してあり、この画面を触らなくても案内は続きます。見終わったら「ここは終わり」を押すと、残りの予定を組み直します。' : '案内はGoogleマップで続きます。この画面を触る必要はありません。'),
+      note(sights ? '寄り道はすべて地図アプリに渡してあり、この画面を触らなくても案内は続きます。見終わったら「ここは終わり」を押すと、残りの予定を組み直します。' : '案内は地図アプリで続きます。この画面を触る必要はありません。'),
       el('div', { className: 'stack' }, sights && t.stops.length > 1 && quiet('残りをやめて、まっすぐ行き先へ', () => { setTrip({ ...t, stops: [], path: [] }); draw() }))],
     peek: s.message ? 2 : 1,
     bottom: [sights && quiet(t.stops.length > 1 ? 'ここは終わり。次の場所へ' : 'ここは終わり。最後の場所へ', next),
-      opensAs(t.mode, t.dest), link('Googleマップで案内を開く', 'main', mapsLink(t.dest, guide(t.path ?? [], t.stops, t.mode, t.keep), t.mode, t.avoid, origin(t.from)))],
+      opensAs(t.mode, t.dest), ...sendTo(app => `${app && `${app}で`}案内を開く`, [t.dest, guide(t.path ?? [], t.stops, t.mode, t.keep), t.mode, t.avoid, origin(t.from)])],
   }
 }
 
