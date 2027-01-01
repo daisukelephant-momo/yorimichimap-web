@@ -68,7 +68,7 @@ export function toPlaces(elements, famousFirst = false) {
     const x = lon ?? center?.lon, y = lat ?? center?.lat, name = nameOf(t ?? {}, x > 122 && y > 24)
     if (!name || SKIP.test(Object.values(t).join(' ')) || /^(private|no)$/.test(t.access) || t.disused || t.abandoned) return []
     return [{
-      name, local: t.name || name, id: /^Q\d+$/.test(t.wikidata ?? '') ? t.wikidata : null, alias: [t['name:ja'], t['name:en'], t.name].join(' '), lat: lat ?? center?.lat, lon: lon ?? center?.lon, group: groupOf(t),
+      name, local: t.name || name, id: /^Q\d+$/.test(t.wikidata ?? '') ? t.wikidata : null, alias: [t['name:ja'], t['name:en'], t.name].join(' '), lat: lat ?? center?.lat, lon: lon ?? center?.lon, group: groupOf(t), hint: hint(t),
       // 毎回同じ顔ぶれにならないよう、少しだけ揺らす
       score: fame(t) + Math.random() * 4,
       daytime: (t.amenity === 'place_of_worship' && t.religion !== 'shinto') || !!t.historic?.match(/castle|palace/) || t.leisure === 'garden' || /^(museum|gallery|zoo|aquarium|theme_park)$/.test(t.tourism ?? ''),
@@ -110,9 +110,21 @@ async function byViews(places) {
 }
 
 const KIND = { worship: 'お寺・神社・教会など', market: '市場', mall: 'ショッピングモール', pier: '船着き場', viewpoint: '展望スポット', park: '公園', garden: '庭園', nature_reserve: '自然保護区', marina: 'マリーナ', beach: 'ビーチ', waterfall: '滝', water: '池・湖', peak: '山', hot_spring: '温泉', bath: '温泉・銭湯', massage: 'マッサージ' }
+const FAITH = { buddhist: '仏教のお寺', christian: 'キリスト教の教会', muslim: 'イスラム教のモスク', hindu: 'ヒンドゥー教の寺院', shinto: '神社', taoist: '道教のお寺', confucian: '孔子をまつる所', sikh: 'シク教の寺院', jewish: 'ユダヤ教の会堂' }
+const SIGHT = { museum: '博物館・美術館', gallery: 'ギャラリー', attraction: '観光スポット', zoo: '動物園', aquarium: '水族館', theme_park: '遊園地', castle: 'お城', palace: '宮殿', monument: '記念碑', memorial: '記念碑', ruins: '遺跡', archaeological_site: '遺跡', statue: '像', sculpture: '彫刻', mural: '壁画' }
+/** 地図のデータに書いてあることだけで作る、ひとこと。百科事典に説明がない場所で使う */
+export function hint(t) {
+  const names = [t.name, t['name:en'], t['name:th']].join(' ')
+  const market = () => /ตลาดน้ำ|floating/i.test(names) ? '水上マーケット' : NIGHT.test(names) ? '夜に開く市場' : /ตลาดนัด/.test(names) ? '決まった日に店が並ぶ市（タラートナット）'
+    : /ตลาดสด|fresh|wet market/i.test(names) ? '肉や魚、野菜などの生鮮市場' : t.building === 'roof' ? '屋根付きの市場' : '食べ物や日用品の店が集まる市場'
+  const what = t.amenity === 'marketplace' ? market() : t.amenity === 'place_of_worship' ? FAITH[t.religion] : SIGHT[t.artwork_type] ?? SIGHT[t.historic] ?? SIGHT[t.tourism] ?? (t.tourism === 'artwork' ? 'アート作品' : '')
+  // 曜日で変わるような書き方は、間違えて伝えないよう出さない
+  const open = t.opening_hours?.trim(), hours = open === '24/7' ? '24時間' : open?.match(/^(?:Mo-Su )?0?(\d+:\d\d)-0?(\d+:\d\d)$/)?.slice(1).join('〜')
+  return [what || KIND[groupOf(t)], hours && `営業 ${hours}`].filter(Boolean).join(' ・ ')
+}
 /** 場所に短い説明と、あれば日本語の名前を付ける。取れなければ種類だけ */
 export async function describe(places) {
-  for (const p of places) p.about ??= KIND[p.group] ?? ''
+  for (const p of places) p.about ??= p.hint || (KIND[p.group] ?? '')
   const some = places.filter(p => p.id).slice(0, 20)
   if (!some.length) return
   const r = await getJSON(`https://www.wikidata.org/w/api.php?action=wbgetentities&props=labels|descriptions|sitelinks&languages=ja&sitefilter=jawiki&ids=${some.map(p => p.id).join('|')}&${WIKI}`, {}, 8)

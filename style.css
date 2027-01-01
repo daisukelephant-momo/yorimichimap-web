@@ -78,7 +78,7 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px }
 .check input { width: 22px; height: 22px; accent-color: var(--go) }
 .stops { list-style: none; padding: 0 }
-.about { margin-top: 4px; font-size: 13px; line-height: 1.55 }
+.about { margin: 2px 0 4px; font-size: 13px; line-height: 1.55 }
 .links { display: flex; gap: 8px; margin-top: 6px }
 .stops .quiet { min-height: 36px; font-size: 13px }
 .stops li { position: relative; padding: 2px 0 14px 46px }
@@ -194,8 +194,10 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 #say.bad { background: var(--route); color: #fff }
 #say span { min-width: 0; overflow-wrap: anywhere }
 #say .quiet { flex: none; align-self: center; background: #fff }
+#say.two .quiet { flex: 1 1 0; justify-content: center; padding: 0 6px }
+#say.two { gap: 8px }
 [data-say] #say { display: flex }
 [data-say] #hint { display: none !important }
 [data-say] #locate { top: calc(env(safe-area-inset-top) + 74px) }
 @media (prefers-reduced-motion: reduce) { #say { animation: none } }
-@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #bar { padding-inline: 10px } #bar b { font-size: 15px } #title { font-size: 18px } }
+@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #say { padding-inline: 10px } #say.two .quiet { gap: 4px; font-size: 13px } #bar { padding-inline: 10px } #bar b { font-size: 15px } #title { font-size: 18px } }

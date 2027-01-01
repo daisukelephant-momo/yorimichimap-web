@@ -270,7 +270,7 @@ function here() {
 }
 const onlyRide = () => s.ride && s.mode !== 'walk'
 
-const find = (more = false) => run('コースを3つ考えています', async mine => {
+const find = (more = false) => run('コースを最大3つ考えています', async mine => {
   const o = s.from ?? await here(), dest = s.dest ?? { name: '出発した場所', ...o }
   const fixed = s.center && keepIn(s.center, o)
   if (fixed && distance(fixed, s.center) > reach() * .08) { // 現在地が分からないまま、丸を動かしていた。端での小さな誤差は気にしない
@@ -297,7 +297,7 @@ const find = (more = false) => run('コースを3つ考えています', async m
   if (!list.length) throw new Trouble('近くに寄れる場所が見つかりませんでした。時間や「寄りたい所」を変えると、見つかることがあります。')
   await describe(list.flatMap(c => c.stops.map(x => x.place))).catch(() => {}) // 説明がなくてもコースは使える
   unless(mine)
-  s.undo = more ? { text: '別のコースにしました', was: snapshot() } : null
+  s.undo = more ? { text: '別のコースにしました', back: '前のコースに戻る', was: snapshot() } : null
   s.used = used
   s.courses = list.map((c, i) => ({ ...c, extra, hours: s.hours, plan: want + (s.dest ? direct : 0), from: s.from, dest, loop: !s.dest, ride, mode, avoid, color: COLORS[i], madeAt: +now, arriveBy: +now + (direct + detour + buffer(direct)) * 1000 }))
   s.course = s.courses[0]
@@ -419,16 +419,16 @@ const setLog = list => { s.log = list; save('log', list) }
 const logged = rec => s.log.find(x => same(x, rec))
 const ride = rec => { setLog(put(s.log, rec, { at: Date.now() })); navigator.storage?.persist?.().catch(() => {}) }
 /** 記録を減らす操作は、元に戻せるようにする */
-function dropLog(text, change) {
+function dropLog(text, back, change) {
   const log = s.log
-  undoable(text, change)
+  undoable(text, back, change)
   s.undo.was.log = log
 }
 function heart(rec, i = '') {
   const on = !!logged(rec)?.fav
   return el('button', { type: 'button', className: 'heart', attrs: { 'aria-label': 'お気に入り', 'aria-pressed': on, 'data-key': `heart${i}` }, onclick: () => {
     const change = () => setLog(put(s.log, rec, { fav: !on }))
-    if (on) return dropLog('お気に入りから外しました', change)
+    if (on) return dropLog('お気に入りから外しました', 'お気に入りに戻す', change)
     change(); s.undo = null; draw()
   } }, icon('heart'))
 }
@@ -466,10 +466,10 @@ const next = () => run('残り時間を計算しています', async mine => {
   s.message = message; s.left = null // 進んだ後は、コース選びには戻らない
   setTrip({ ...t, from: null, stops, path, keep, at: Date.now() })
 })
-/** 確認は出さずにすぐ終わり、間違えた時は「元に戻す」で再開できる */
+/** 確認は出さずにすぐ終わり、間違えた時は「終了を取り消す」で再開できる */
 const finish = () => {
   const { trip, left } = s
-  undoable('終了しました。Googleマップの案内は、Googleマップで止めてください。', () => { setTrip(null); s.message = ''; s.left = null; s.center = s.dest = s.from = null; s.page = 'start' })
+  undoable('終了しました。Googleマップの案内は、Googleマップで止めてください。', '終了を取り消す', () => { setTrip(null); s.message = ''; s.left = null; s.center = s.dest = s.from = null; s.page = 'start' })
   Object.assign(s.undo.was, { trip, left })
 }
 /** 1か所の滞在する・しないを変えたコース。着く時刻もその分ずらす */
@@ -481,31 +481,31 @@ function toggleStay(c, i) {
 // ---- 戻る・やり直す ----
 const go = page => { s.page = page; s.error = ''; s.undo = null; s.sent = ''; draw() }
 const snapshot = () => Object.fromEntries([...Object.keys(FRESH), 'used', 'page'].map(k => [k, s[k]]))
-/** 取り消せる操作。上に「元に戻す」が出る */
-function undoable(text, change) {
+/** 取り消せる操作。上に、何に戻るかを書いたボタン（back）が出る */
+function undoable(text, back, change) {
   const was = snapshot()
   change()
   saveSettings()
-  s.error = ''; s.sent = ''; s.undo = { text, was }
+  s.error = ''; s.sent = ''; s.undo = { text, back, was }
   draw()
 }
 const undo = () => { Object.assign(s, s.undo.was, { undo: null, error: '' }); saveSettings(); save('log', s.log); save('trip', s.trip); draw() }
-const reset = () => undoable('最初の状態にしました', () => Object.assign(s, FRESH, { page: 'start', results: [], used: [], text: '' }))
+const reset = () => undoable('最初の状態にしました', '前の設定に戻す', () => Object.assign(s, FRESH, { page: 'start', results: [], used: [], text: '' }))
 const untouched = () => s.page === 'start' && !s.course && ['hours', 'mode', 'ride', 'avoid', 'from', 'dest', 'center'].every(k => s[k] === FRESH[k]) && !s.feelings.length
 /** 1つ前に戻る動き。戻る先がない画面ではnull */
 function backward() {
   if (s.shared) return closeShared
   if (s.trip) return s.left ? () => { setLog(put(s.log, courseRecord(s.left), { at: s.leftAt })); setTrip(null); s.course = s.left; s.left = null; draw() } : null
-  if (s.course) return () => undoable('コース選びをやめました', () => { s.course = null; s.page = 'start' })
+  if (s.course) return () => undoable('', '作ったコースに戻る', () => { s.course = null; s.page = 'start' })
   return s.page === 'start' ? null : () => go(s.page === 'search' || s.page === 'pick' ? s.end ?? 'where' : 'start')
 }
 /** お知らせは、どの画面でも一番上に帯で出す */
 function drawSay() {
-  const text = s.busy || document.body.dataset.screen === 'search' ? '' : s.error || s.sent || s.undo?.text
+  const text = s.busy || document.body.dataset.screen === 'search' ? '' : s.error || s.sent || s.undo?.text, two = s.undo?.text === '' && !s.busy && !s.error && !s.sent // コース選びから戻った時は、次にすることを2つ並べる
   const box = $('say')
-  box.className = s.error ? 'bad' : ''
-  box.replaceChildren(...text ? [el('span', {}, text), !s.error && !s.sent && quiet('元に戻す', undo)].filter(Boolean) : [])
-  document.body.toggleAttribute('data-say', !!text)
+  box.className = s.error ? 'bad' : two ? 'two' : ''
+  box.replaceChildren(...two ? [quiet(s.undo.back, undo, 'back'), quiet('最初からやり直す', reset, 'loop')] : text ? [el('span', {}, text), !s.error && !s.sent && quiet(s.undo.back, undo)].filter(Boolean) : [])
+  document.body.toggleAttribute('data-say', two || !!text)
 }
 /** 白い画面の一番上。左は1つ戻る、右はその画面でたまに使う1つだけ。最初の画面だけ、戻る先がないので使い方と記録 */
 function drawNav() {
@@ -514,7 +514,7 @@ function drawNav() {
   $('nav').replaceChildren(...[
     home ? quiet('使い方', () => go('help'), pic('help')) : back ? quiet('戻る', back, 'back') : el('span'),
     home ? quiet('記録', () => go('log'), pic('log'))
-      : s.shared ? rec && logged(rec) && quiet('消す', () => dropLog('記録を消しました', () => { setLog(s.log.filter(x => !same(x, rec))); s.shared = null; s.page = 'log' }))
+      : s.shared ? rec && logged(rec) && quiet('消す', () => dropLog('記録を消しました', '記録を戻す', () => { setLog(s.log.filter(x => !same(x, rec))); s.shared = null; s.page = 'log' }))
       : s.trip ? quiet('終了', finish)
       : s.course && quiet('このコースを友達に送る', () => sendCourse(s.course), 'send')].filter(Boolean))
   if (back && !history.state?.inside) history.pushState({ inside: true }, '') // 画面の端から指を滑らせても戻れるように
@@ -601,7 +601,7 @@ const helpView = () => ({
 const origin = p => p && !(me && distance(me, p) < 300) ? p : null
 const fromNote = c => origin(c.from) && note(`${c.from.name}から出発するコースです。時刻は、今そこを出た場合です。Googleマップの案内は、出発地に着いてから始めてください。`)
 const walkGuide = c => c.mode === 'bicycle' &&
-  note('Googleマップでは徒歩の時間が出るので、自転車ではこの画面の時間を見てください。自転車で通れない道や階段は、避けてください。')
+  note('自転車での時間は、この画面のものを見てください。自転車で通れない道や階段は、避けてください。')
 /** 選んだ時間と10分以上違う時の知らせ */
 function gap(c) {
   const d = courseTime(c) - c.plan
@@ -610,14 +610,13 @@ function gap(c) {
 /** 選んだ乗りものと違う案内で開く時は、送るボタンのすぐ上で先に知らせる */
 function opensAs(mode, to) {
   const as = mapsMode(mode, to)
-  return as !== mode && el('p', { id: 'as' }, 'Googleマップは', el('b', {}, `「${MODES[as]}」の案内`), `で開きます。${mode === 'bicycle' ? '自転車の案内は、使えない地域が多いためです。' : 'この国では、バイクの案内が使えないためです。'}`)
+  return as !== mode && el('p', { id: 'as' }, 'Googleマップは', el('b', {}, `「${MODES[as]}」の案内`), 'で開き、', el('b', {}, `時間も${MODES[as]}の時間`), `が出ます。${mode === 'bicycle' ? '自転車なら、もっと早く着きます。' : 'この国では、バイクの案内が使えないためです。'}`)
 }
 
 const stayChoice = (x, i, change) => el('div', { className: 'choice stay', attrs: { role: 'group', 'aria-label': `${x.place.name}に滞在するか` } }, [[true, '滞在する'], [false, '滞在しない']].map(([on, label]) =>
   el('button', { type: 'button', attrs: { 'aria-pressed': on === !!x.stay, 'data-key': `stay-${i}-${on}` }, onclick: () => { if (on !== !!x.stay) change() } }, label)))
 
-const stopRow = (name, detail, mark, place, extra) => el('li', { className: mark ? '' : 'goal' }, el('span', { className: 'mark' }, mark ?? icon('flag')), el('b', {}, name), el('small', {}, detail), extra,
-  place?.about && el('p', { className: 'about' }, place.about),
+const stopRow = (name, detail, mark, place, extra) => el('li', { className: mark ? '' : 'goal' }, el('span', { className: 'mark' }, mark ?? icon('flag')), el('b', {}, name), place?.about && el('p', { className: 'about' }, place.about), el('small', {}, detail), extra,
   place && el('div', { className: 'links' }, link('写真と口コミ', 'quiet', reviewLink(place)), place.wiki && link('Wikipedia', 'quiet', place.wiki)))
 
 /** シートを引き上げなくても、押せば中身が見えるように */

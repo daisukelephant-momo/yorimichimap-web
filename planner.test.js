@@ -284,3 +284,13 @@ test('一周するコースは、道を決める点ごと送れて、同じ場�
   assert.equal(unpack(pack({ ...c, way: [{ lat: 99, lon: 0 }] })), null)
   assert.equal(unpack(pack({ ...c, way: undefined })).way, undefined)
 })
+
+test('地図のデータだけで、場所のひとことを作る', async () => {
+  const { hint } = await import('./services.js')
+  assert.equal(hint({ amenity: 'marketplace', name: 'ตลาดอ่อนนุช', 'name:en': 'On Nut Fresh Market' }), '肉や魚、野菜などの生鮮市場')
+  assert.equal(hint({ amenity: 'marketplace', name: 'ตลาดนัดบ่อปลา' }), '決まった日に店が並ぶ市（タラートナット）')
+  assert.equal(hint({ amenity: 'place_of_worship', religion: 'buddhist', name: 'วัดทองใน' }), '仏教のお寺')
+  assert.equal(hint({ leisure: 'park', opening_hours: 'Mo-Su 05:00-19:00' }), '公園 ・ 営業 5:00〜19:00')
+  assert.equal(hint({ leisure: 'park', opening_hours: 'Sa-Su 08:00-17:00' }), '公園')
+  assert.equal(hint({ amenity: 'place_of_worship' }), 'お寺・神社・教会など')
+})
