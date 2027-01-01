@@ -254,7 +254,8 @@ body[data-base=start][data-stop] { --under: 76px }
 #state b { font-weight: inherit; white-space: nowrap }
 [data-base=start] #state b { font-size: 17px }
 #state small { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
-:is([data-say], [data-stop]) #state { --rope: 28px; top: calc(env(safe-area-inset-top) + 88px) }
+[data-say] #state { --rope: 28px; top: calc(env(safe-area-inset-top) + 88px) }
+[data-base=start]:is([data-say], [data-stop]) #state { display: none } /* 上のバーやお知らせの下へずらすと、丸と「〇〇エリア」が隠れる */
 /* 縦の短い画面では、看板まで出すと丸が隠れる */
 @media (max-height: 700px) {
   [data-base=start] #state { display: none }
