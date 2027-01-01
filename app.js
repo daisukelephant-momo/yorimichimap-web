@@ -536,7 +536,8 @@ function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
   if ($('reset')) $('reset').hidden = untouched()
   $('back').hidden = !back; $('back').onclick = back
-  $('back').replaceChildren(icon('back'), backLabel())
+  const label = backLabel()
+  $('back').replaceChildren(icon(label === '作り直す' ? 'edit' : 'back'), label)
   document.body.toggleAttribute('data-back', !!back)
   // 今、何をしている所か
   const now = home ? 'コース作成中' : s.shared ? (s.shared.mine ? '記録を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
