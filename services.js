@@ -245,7 +245,7 @@ export const reviewLink = p => `https://www.google.com/maps/search/?${new URLSea
 
 /** Googleマップで案内を始めるリンク。料金も鍵もいらない
  * shortcut: 経由地はアプリなら9つまで、アプリのないスマホのブラウザでは3つまで。アプリのない人が困ったら減らす */
-export function mapsLink(to, via, mode, avoid) {
+export function mapsLink(to, via, mode, avoid, from) {
   const p = x => `${x.lat},${x.lon}`
   avoid = mustAvoid(mode, avoid, to)
   if (mode === 'bicycle') mode = 'walk' // タイは対象外、京都でも道を出せなかった（2027-01に確認）。徒歩なら同じ道で出る
@@ -254,6 +254,7 @@ export function mapsLink(to, via, mode, avoid) {
     api: 1, destination: p(to),
     travelmode: { car: 'driving', motorcycle: 'two-wheeler', walk: 'walking' }[mode],
   })
+  if (from) q.set('origin', p(from))
   if (via.length) q.set('waypoints', via.map(p).join('|'))
   if (avoid && (mode === 'car' || mode === 'motorcycle')) q.set('avoid', 'tolls,highways')
   return `https://www.google.com/maps/dir/?${q}`

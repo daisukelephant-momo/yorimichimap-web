@@ -3,9 +3,9 @@ const MAX = 50 // お気に入り以外を残す数
 const point = p => `${p.lat.toFixed(4)},${p.lon.toFixed(4)}`
 const spot = ({ name, local, id, group, lat, lon }) => ({ name, local, id, group, lat, lon })
 
-/** 残す形にする。出発した場所に戻るコースでは、自宅などの場所を残さないようdestを入れない */
-export const record = ({ mode, avoid, loop, stops, dest, time }) =>
-  ({ mode, avoid, loop: !!loop, time, stops: stops.map(x => spot(x.place ?? x)), dest: loop ? null : spot(dest) })
+/** 残す形にする。出発した場所に戻るコースでは、自宅などの場所を残さないようdestを入れない。自分で選んだ出発地（from）は残す */
+export const record = ({ mode, avoid, loop, from, stops, dest, time }) =>
+  ({ mode, avoid, loop: !!loop, time, stops: stops.map(x => spot(x.place ?? x)), dest: loop ? null : spot(dest), from: from ? spot(from) : null })
 export const same = (a, b) => key(a) === key(b)
 const key = r => [r.mode, ...r.stops.map(point), r.dest ? point(r.dest) : ''].join()
 

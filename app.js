@@ -18,8 +18,8 @@ const $ = id => document.getElementById(id)
 const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch { return d } }
 const save = (k, v) => { try { localStorage[k] = JSON.stringify(v) } catch { /* 保存できなくても使える */ } }
 
-// 「最初から」で戻る状態。destが空なら、ここに戻ってくる
-const FRESH = { hours: 2, feelings: [], mode: 'car', ride: false, avoid: true, dest: null, center: null, course: null, courses: [] }
+// 「最初から」で戻る状態。fromが空なら今いる所から出発、destが空なら出発した場所に戻ってくる
+const FRESH = { from: null, hours: 2, feelings: [], mode: 'car', ride: false, avoid: true, dest: null, center: null, course: null, courses: [] }
 const { feeling: old, ...settings } = load('settings', {}) // 1つだけ選べた頃の設定も引き継ぐ
 const s = {
   ...FRESH, feelings: old ? [old] : [], ...settings,
@@ -112,9 +112,10 @@ function startMap() {
   })
 }
 function choosePoint({ lat, lng }) {
-  s.dest = { name: '地図のピン', lat, lon: lng }
+  const p = { name: '地図のピン', lat, lon: lng }
   s.results = []
-  fitted = fitKey([s.dest]) // 自分で選んだ直後に地図を動かさない
+  if (s.end === 'from') setFrom(p); else s.dest = p
+  fitted = fitKey(ends()) // 自分で選んだ直後に地図を動かさない
   go('start')
 }
 
@@ -136,12 +137,12 @@ function showArea(on) {
 }
 /** 丸がちょうど収まる所へ。自分で動かした後は、大きさが変わるまで触らない */
 const keepCenter = () => { const c = map.getCenter(); s.center = { lat: c.lat, lon: c.lng }; framed = view() }
-const view = () => [document.body.dataset.base, reach(), s.center?.lat, s.center?.lon, placing() && !!me].join()
+const view = () => [s.from?.lat, s.from?.lon, document.body.dataset.base, reach(), s.center?.lat, s.center?.lon, placing() && !!me].join()
 function frame() {
   if (!map) return
   const key = view()
   if (placing() && key !== framed) {
-    const c = s.center ?? me ?? s.start ?? HOME, { clientWidth: w, clientHeight: h } = map.getContainer()
+    const c = s.center ?? s.from ?? me ?? s.start ?? HOME, { clientWidth: w, clientHeight: h } = map.getContainer()
     map.jumpTo({ center: [c.lon, c.lat], zoom: Math.log2(40075017 * Math.cos(c.lat * Math.PI / 180) / 512 / (2 * reach() / Math.min(w * .8, (h - 48) * .8))) })
   }
   framed = key
@@ -232,7 +233,7 @@ function here() {
   if (s.start) return Promise.resolve(s.start)
   if (me && Date.now() - me.at < 60000) return Promise.resolve(me)
   return new Promise((ok, no) => {
-    const fail = () => { s.trouble = true; no(new Trouble('現在地を使えません。ブラウザの設定で位置情報を許可するか、下の場所から試してください。')) }
+    const fail = () => { s.trouble = true; no(new Trouble('現在地を使えません。ブラウザの設定で位置情報を許可するか、「出発」で場所を選んでください。')) }
     if (!navigator.geolocation) return fail()
     navigator.geolocation.getCurrentPosition(p => ok(spot(p)), fail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 })
   })
@@ -240,8 +241,8 @@ function here() {
 const onlyRide = () => s.ride && s.mode !== 'walk'
 
 const find = (more = false) => run('コースを3つ考えています', async mine => {
-  const o = await here(), dest = s.dest ?? { name: '出発した場所', ...o }
-  if (map && !s.center) s.center = { lat: o.lat, lon: o.lon } // 丸を動かしていなければ、今いる場所が中心
+  const o = s.from ?? await here(), dest = s.dest ?? { name: '出発した場所', ...o }
+  if (map && !s.center) s.center = { lat: o.lat, lon: o.lon } // 丸を動かしていなければ、出発地が中心
   if ((s.mode === 'walk' || s.mode === 'bicycle') && estimate(o, dest, s.mode) > 3 * 3600)
     throw new Trouble(`${MODES[s.mode]}では遠すぎます（直線で約${Math.round(distance(o, dest) / 1000)}km）。車かバイクにするか、近い行き先を選んでください。`)
   const { mode, avoid } = s, ride = onlyRide(), want = s.hours * 3600, now = new Date()
@@ -261,7 +262,7 @@ const find = (more = false) => run('コースを3つ考えています', async m
   unless(mine)
   s.undo = more ? { text: '別のコースにしました', was: snapshot() } : null
   s.used = used
-  s.courses = list.map((c, i) => ({ ...c, extra, dest, loop: !s.dest, ride, mode, avoid, color: COLORS[i], madeAt: +now, arriveBy: +now + (direct + detour + buffer(direct)) * 1000 }))
+  s.courses = list.map((c, i) => ({ ...c, extra, from: s.from, dest, loop: !s.dest, ride, mode, avoid, color: COLORS[i], madeAt: +now, arriveBy: +now + (direct + detour + buffer(direct)) * 1000 }))
   s.course = s.courses[0]
 })
 
@@ -281,7 +282,7 @@ const lookup = () => {
 // ---- 行き先の候補 ----
 const searching = () => document.body.dataset.screen === 'search'
 let popular = [], loading, typed = 0, timer
-const nearby = () => { const c = map?.getCenter(); return me ?? s.start ?? (c ? { lat: c.lat, lon: c.lng } : HOME) }
+const nearby = () => { const c = map?.getCenter(); return s.from ?? me ?? s.start ?? (c ? { lat: c.lat, lon: c.lng } : HOME) }
 /** 近くの有名な場所。1週間は覚えておき、サービスに何度も聞かない */
 async function loadPopular() {
   const near = nearby(), old = load('popular', null)
@@ -295,13 +296,16 @@ async function loadPopular() {
   loading = false
   if (searching()) showHints()
 }
-const chooseDest = p => {
-  s.dest = p; s.results = []; s.text = ''
+/** 出発地を選ぶ。丸も、その辺りへ移す */
+const setFrom = p => { s.from = p; s.center = null }
+const choosePlace = p => {
+  if (s.end === 'from') setFrom(p); else s.dest = p
+  s.results = []; s.text = ''
   const { name, alias, address, lat, lon } = p
   save('recent', [{ name, alias, address, lat, lon }, ...load('recent', []).filter(x => x.name !== name)].slice(0, 5))
   go('start')
 }
-const result = p => el('button', { type: 'button', className: 'result', onclick: () => chooseDest(p) }, el('b', {}, p.name),
+const result = p => el('button', { type: 'button', className: 'result', onclick: () => choosePlace(p) }, el('b', {}, p.name),
   el('small', {}, [me && `${(distance(me, p) / 1000).toFixed(1)}km`, p.address].filter(Boolean).join(' ・ ')))
 function showHints(found = s.results) {
   const key = plain($('q').value), hit = p => plain(`${p.name} ${p.alias ?? ''}`).includes(key), names = new Set()
@@ -353,8 +357,8 @@ function receive() {
 }
 /** 送られてきたコースか、自分の記録（mine）を開く */
 function open(rec, mine = false) {
-  const back = me ?? s.start, dest = rec.dest ?? (mine && back ? { lat: back.lat, lon: back.lon, name: 'ここに戻る' } : null) // 出発した場所に戻るコースは、今いる場所に戻る
-  const places = [...rec.stops, ...(dest ? [dest] : [])], points = dest && !rec.dest ? [dest, ...places] : places
+  const back = rec.from ?? me ?? s.start, dest = rec.dest ?? (mine && back ? { lat: back.lat, lon: back.lon, name: rec.from?.name ?? 'ここに戻る' } : null) // 出発地を選んでいなければ、今いる場所に戻る
+  const places = [...rec.stops, ...(dest ? [dest] : [])], first = rec.from ?? (rec.dest ? null : dest), points = first ? [first, ...places] : places
   const view = s.shared = { rec, mine, places, mode: rec.mode, toDest: !!dest, path: points.map(p => [p.lon, p.lat]) }
   s.undo = null; s.error = ''; s.sent = ''
   draw()
@@ -403,7 +407,7 @@ const depart = () => {
   const c = s.course, rec = courseRecord(c)
   s.leftAt = logged(rec)?.at
   ride(rec)
-  setTrip({ dest: c.dest, mode: c.mode, avoid: c.avoid, path: c.path, keep: c.keep, color: c.color, stops: c.stops, arriveBy: c.arriveBy, at: Date.now() })
+  setTrip({ from: c.from, dest: c.dest, mode: c.mode, avoid: c.avoid, path: c.path, keep: c.keep, color: c.color, stops: c.stops, arriveBy: c.arriveBy, at: Date.now() })
   s.course = null; s.undo = null; s.left = c
   // リンクが開くのを待ってから画面を替える
   setTimeout(draw, 100)
@@ -420,9 +424,9 @@ const next = () => run('残り時間を計算しています', async mine => {
   const { keep } = await steer(path, stops, t.mode, t.avoid)
   unless(mine)
   s.message = message; s.left = null // 進んだ後は、コース選びには戻らない
-  setTrip({ ...t, stops, path, keep, at: Date.now() })
+  setTrip({ ...t, from: null, stops, path, keep, at: Date.now() })
 })
-const finish = () => { setTrip(null); s.message = ''; s.ending = false; s.left = null; s.center = s.dest = null; go('start') }
+const finish = () => { setTrip(null); s.message = ''; s.ending = false; s.left = null; s.center = s.dest = s.from = null; go('start') }
 /** 1か所の滞在する・しないを変えたコース。着く時刻もその分ずらす */
 function toggleStay(c, i) {
   const x = c.stops[i], stay = x.stay ? 0 : x.was ?? 1800
@@ -443,13 +447,13 @@ function undoable(text, change) {
 }
 const undo = () => { Object.assign(s, s.undo.was, { undo: null, error: '' }); saveSettings(); save('log', s.log); draw() }
 const reset = () => undoable('最初の状態にしました', () => Object.assign(s, FRESH, { page: 'start', results: [], used: [], text: '' }))
-const untouched = () => s.page === 'start' && !s.course && ['hours', 'mode', 'ride', 'avoid', 'dest', 'center'].every(k => s[k] === FRESH[k]) && !s.feelings.length
+const untouched = () => s.page === 'start' && !s.course && ['hours', 'mode', 'ride', 'avoid', 'from', 'dest', 'center'].every(k => s[k] === FRESH[k]) && !s.feelings.length
 /** 1つ前に戻る動き。戻る先がない画面ではnull */
 function backward() {
   if (s.shared) return closeShared
   if (s.trip) return s.ending ? () => ending(false) : s.left ? () => { setLog(put(s.log, courseRecord(s.left), { at: s.leftAt })); setTrip(null); s.course = s.left; s.left = null; draw() } : null
   if (s.course) return () => undoable('コース選びをやめました', () => { s.course = null; s.page = 'start' })
-  return s.page === 'start' ? null : () => go({ search: 'where', pick: 'where' }[s.page] ?? 'start')
+  return s.page === 'start' ? null : () => go(s.page === 'search' || s.page === 'pick' ? s.end ?? 'where' : 'start')
 }
 /** 白い画面の一番上のボタン。どの画面でも同じ場所に出す */
 function drawNav() {
@@ -468,16 +472,22 @@ const title = (text, sub) => el('div', {}, el('h1', { id: 'title' }, text), sub 
 const feelingsText = () => (THEMES[s.feelings[0]] ?? 'おまかせ') + (s.feelings.length > 1 ? ` ほか${s.feelings.length - 1}つ` : '')
 const HOURS = [[1, '1時間'], [2, '2時間'], [3, '3時間'], [5, '半日']]
 // 最初の画面に重ねて出す設定
-const MODALS = { where: whereView, fun: funView, feel: feelView }
-function whereView() {
+const MODALS = { from: fromView, where: whereView, fun: funView, feel: feelView }
+const ends = () => [s.from && { ...s.from, ...START }, s.dest && { ...s.dest, kind: 'goal' }].filter(Boolean)
+const START = { kind: 'from', mark: '発' }
+/** 出発地（from）か行き先（where）を選ぶ画面。最初の1つ以外は同じ */
+function placeView(end, text, first) {
   const option = (i, name, about, onclick, on) => el('button', { type: 'button', className: 'option', onclick, attrs: { 'aria-pressed': !!on } }, icon(i), el('span', {}, el('b', {}, name), el('small', {}, about)))
+  s.end = end
   return {
-    body: [title('どこへ行く？'), el('div', { className: 'options' },
-      option('loop', 'ここに戻る', 'ぐるっと回って、今いる場所に帰ってくる', () => { s.dest = null; go('start') }, !s.dest),
+    body: [title(text), el('div', { className: 'options' },
+      option(...first),
       option('search', '名前で探す', '近くの有名な場所からも選べる', openSearch),
       option('flag', '地図から選ぶ', '地図を動かして、ピンを合わせる', () => go('pick')))],
   }
 }
+function fromView() { return placeView('from', 'どこから出発する？', ['here', '今いる所', 'スマホの位置情報を使う', () => { if (s.from) setFrom(null); go('start') }, !s.from]) }
+function whereView() { return placeView('where', 'どこへ行く？', ['loop', s.from ? '出発地に戻る' : 'ここに戻る', `ぐるっと回って、${s.from?.name ?? '今いる場所'}に帰ってくる`, () => { s.dest = null; go('start') }, !s.dest]) }
 
 function funView() {
   const motor = s.mode === 'car' || s.mode === 'motorcycle'
@@ -503,23 +513,23 @@ function feelView() {
 
 const searchView = () => ({
   body: [el('form', { className: 'search', onsubmit: e => { e.preventDefault(); lookup() } }, icon('search'),
-    el('input', { id: 'q', type: 'search', placeholder: '場所の名前', value: s.text ?? '', enterKeyHint: 'search', autocomplete: 'off', oninput: typing, attrs: { 'aria-label': '行き先', 'data-key': 'q' } }),
+    el('input', { id: 'q', type: 'search', placeholder: '場所の名前', value: s.text ?? '', enterKeyHint: 'search', autocomplete: 'off', oninput: typing, attrs: { 'aria-label': s.end === 'from' ? '出発地' : '行き先', 'data-key': 'q' } }),
     el('button', { className: 'quiet' }, '検索')),
   s.error && note(s.error, 'note bad'), el('div', { id: 'hints' })],
 })
 
 function pickView() {
   pins([])
-  return { body: [title('地図を動かして、ピンを合わせる')], bottom: [main('ここに行く', () => choosePoint(map.getCenter()), !map)] }
+  return { body: [title('地図を動かして、ピンを合わせる')], bottom: [main(s.end === 'from' ? 'ここから出発' : 'ここに行く', () => choosePoint(map.getCenter()), !map)] }
 }
 
 function startView() {
   const tile = (label, value, page) => el('button', { type: 'button', className: 'tile', onclick: () => go(page), attrs: { 'data-key': page } }, el('small', {}, label), el('b', {}, value))
-  pins(s.dest ? [{ ...s.dest, kind: 'goal' }] : [])
+  pins(ends())
   return {
     body: [title('何時間、どの辺り？', map ? '地図を動かして、丸を合わせてください' : '地図を表示できないため、今いる場所の近くで探します'), choice('', HOURS, 'hours'),
       choice('', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode'),
-      el('div', { className: 'tiles' }, tile('行き先', s.dest?.name ?? 'ここに戻る', 'where'), s.mode !== 'walk' && tile('楽しみ方', s.ride ? '走るだけ' : '降りて観光', 'fun'), tile('寄りたい所', feelingsText(), 'feel'))],
+      el('div', { className: 'tiles' }, tile('出発', s.from?.name ?? '今いる所', 'from'), tile('行き先', s.dest?.name ?? (s.from ? '出発地' : 'ここに戻る'), 'where'), s.mode !== 'walk' && tile('楽しみ方', s.ride ? '走るだけ' : '降りて観光', 'fun'), tile('寄りたい所', feelingsText(), 'feel'))],
     bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))), main('コースを作る', () => find())],
   }
 }
@@ -532,6 +542,9 @@ const helpView = () => ({
     quiet('このアプリを人に教える', () => send('よりみちマップ：時間と場所を選ぶと寄り道コースができて、Googleマップに送れます', PAGE), 'send'), s.sent && note(s.sent)],
 })
 
+/** 選んだ出発地をGoogleマップに渡す。もう着いていれば渡さない（すぐ案内が始まるように） */
+const origin = p => p && !(me && distance(me, p) < 300) ? p : null
+const fromNote = c => origin(c.from) && note(`${c.from.name}から出発するコースです。時刻は、今そこを出た場合です。Googleマップの案内は、出発地に着いてから始めてください。`)
 const walkGuide = c => c.mode === 'bicycle' &&
   note('Googleマップの自転車案内は使えない地域が多いため、徒歩の案内で開きます。時間は長めに出るので、この画面の時間を見てください。自転車で通れない道や階段は、避けてください。')
 
@@ -548,7 +561,7 @@ const more = () => el('button', { id: 'more', type: 'button', className: 'quiet'
 
 function courseView() {
   const c = s.course, stays = c.stops.some(x => x.stay), swap = i => { const n = toggleStay(c, i); s.courses = s.courses.map(x => x === c ? n : x); s.course = n; draw() }, spent = courseTime
-  pins([...c.stops.map((x, i) => ({ ...x.place, kind: 'stop', mark: String(i + 1) })), { ...c.dest, kind: 'goal' }], s.courses.map(x => ({ path: x.path, color: x.color, on: x === c })))
+  pins([...c.from && !c.loop ? [{ ...c.from, ...START }] : [], ...c.stops.map((x, i) => ({ ...x.place, kind: 'stop', mark: String(i + 1) })), { ...c.dest, kind: 'goal' }], s.courses.map(x => ({ path: x.path, color: x.color, on: x === c })))
   return {
     body: [s.courses.length > 1 && el('div', { className: 'choice', attrs: { role: 'group', 'aria-label': 'コースを選ぶ' } }, s.courses.map((x, i) => {
         const b = el('button', { type: 'button', className: 'tall', attrs: { 'aria-pressed': x === c, 'data-key': `course-${i}`, 'aria-label': `コース${i + 1}、${minutes(spent(x))}` }, onclick: () => { s.course = x; s.sent = ''; draw() } }, el('i', { className: 'line' }), el('b', {}, `コース${i + 1}`), minutes(spent(x)))
@@ -558,13 +571,14 @@ function courseView() {
       el('div', {}, el('div', { className: 'titled' }, el('h1', { className: 'via' }, c.stops.map(x => x.place.name).join(' → ')), heart(courseRecord(c))), note(`${stays ? `${MODES[c.mode]}で観光` : '走るだけ'} ・ ${clock(c.madeAt + spent(c) * 1000)}ごろ${c.loop ? 'に戻る' : '到着'}`), c.extra > 600 && note(`丸までの行き帰り 約${minutes(c.extra)}を足しています`),
         el('div', { className: 'row tools' }, more(), quiet('人に送る', () => sendCourse(c), 'send'), quiet('別の案', () => find(true), 'shuffle')), s.sent && note(s.sent)),
       el('ol', { className: 'stops' }, c.stops.map((x, i) => stopRow(x.place.name, `移動${minutes(x.travel)}${x.stay ? ` ・ 滞在${minutes(x.stay)}` : ''}`, String(i + 1), x.place, stayChoice(x, i, () => swap(i)))), stopRow(c.dest.name, `移動${minutes(c.finalTravel)}`)),
+      fromNote(c),
       c.used < .8 && note('この辺りは寄れる場所が少なく、選んだ時間より短いコースになりました。'),
       c.again > .2 && note('この辺りは道が少ないため、一部で同じ道を通ります。'),
       walkGuide(c),
       note(`${!stays ? '' : '営業時間は要確認です。Googleマップに出るのは移動時間だけで、滞在の時間は入りません。'}移動時間に渋滞は入っていません。混む時間は長めに見てください。`),
       note(c.miss > SAME ? 'この辺りは道が入り組んでいて、Googleマップでは一部が違う道になりそうです。丸を少し動かすと、合うコースが見つかることがあります。' : 'Googleマップでもほぼ同じ道になるよう、途中の点も経由地として送ります。渋滞などで、一部だけ変わることがあります。')],
     peek: s.courses.length > 1 ? 2 : 1,
-    bottom: [link('Googleマップに送る', 'main', mapsLink(c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid), depart)],
+    bottom: [link('Googleマップに送る', 'main', mapsLink(c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from)), depart)],
   }
 }
 
@@ -575,17 +589,17 @@ function sharedView() {
     body: [el('div', {}, note(!mine ? '送られてきたコース' : at ? `${day(at)}に行ったコース` : 'お気に入りのコース'), el('div', { className: 'titled' }, el('h1', {}, `${MODES[mode]}で${rec.stops.length}か所`), heart(rec)), more()),
       el('ol', { className: 'stops' }, places.map((p, i) => stopRow(p.name, '', toDest && p === last ? null : String(i + 1), p))),
       walkGuide({ mode, dest: last }),
-      note('1つ目の場所までは、今いる所から案内します。営業時間は要確認です。')],
+      note(`1つ目の場所までは、${origin(rec.from)?.name ?? '今いる所'}から案内します。営業時間は要確認です。`)],
     peek: 1,
     bottom: [mine ? logged(rec) && quiet('この記録を消す', () => dropLog('記録を消しました', () => { setLog(s.log.filter(x => !same(x, rec))); s.shared = null; s.page = 'log' })) : quiet('自分でコースを作る', closeShared),
-      link('Googleマップで案内を開く', 'main', mapsLink(last, guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid), () => { ride(rec); setTimeout(draw, 100) })],
+      link('Googleマップで案内を開く', 'main', mapsLink(last, guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid, origin(rec.from)), () => { ride(rec); setTimeout(draw, 100) })],
   }
 }
 
 function tripView() {
   const t = s.trip
   let at = t.at ?? Date.now()
-  pins([...t.stops.map((x, i) => ({ ...x.place, kind: 'stop', mark: String(i + 1) })), { ...t.dest, kind: 'goal' }], [{ path: t.path ?? [], color: t.color ?? COLORS[0], on: true }])
+  pins([...t.from && distance(t.from, t.dest) > 50 ? [{ ...t.from, ...START }] : [], ...t.stops.map((x, i) => ({ ...x.place, kind: 'stop', mark: String(i + 1) })), { ...t.dest, kind: 'goal' }], [{ path: t.path ?? [], color: t.color ?? COLORS[0], on: true }])
   const rows = t.stops.map((x, i) => {
     const arrive = at + x.travel * 1000
     at = arrive + x.stay * 1000
@@ -602,7 +616,7 @@ function tripView() {
     peek: s.message ? 2 : 1,
     bottom: s.ending ? [note('このコースを終了しますか？ Googleマップの案内は、Googleマップで止めてください。'), quiet('続ける', () => ending(false)), main('終了する', finish)]
       : [sights && quiet(t.stops.length > 1 ? 'ここは終わり。次の場所へ' : 'ここは終わり。最後の場所へ', next),
-      link('Googleマップで案内を開く', 'main', mapsLink(t.dest, guide(t.path ?? [], t.stops, t.mode, t.keep), t.mode, t.avoid))],
+      link('Googleマップで案内を開く', 'main', mapsLink(t.dest, guide(t.path ?? [], t.stops, t.mode, t.keep), t.mode, t.avoid, origin(t.from)))],
   }
 }
 

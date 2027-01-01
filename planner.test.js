@@ -76,6 +76,8 @@ test('候補はひらがなの途中入力や中点の違いでも一致する',
 
 test('Googleマップへは全部の寄り道を渡し、自転車は徒歩の案内にする', async () => {
   const { mapsLink } = await import('./services.js')
+  assert.equal(new URL(mapsLink({ lat: 1, lon: 2 }, [], 'car', true, { lat: 3, lon: 4 })).searchParams.get('origin'), '3,4')
+  assert.ok(!mapsLink({ lat: 1, lon: 2 }, [], 'car', true).includes('origin')) // 選ばなければ、今いる所から
   const link = (to, mode) => new URL(mapsLink(to, [{ lat: 1, lon: 2 }, { lat: 3, lon: 4 }], mode, true)).searchParams
   const bkk = { lat: 13.7, lon: 100.6 }
   assert.equal(link(bkk, 'bicycle').get('waypoints'), '1,2|3,4')
@@ -207,6 +209,7 @@ test('滞在しない場所は時間を使わず、残りの場所で分ける',
 
 test('記録は新しい順に残し、お気に入りは消えず、戻ってくる場所は残さない', async () => {
   const { record, put, same } = await import('./log.js')
+  assert.equal(record({ mode: 'car', loop: true, from: { name: '駅', lat: 3, lon: 4 }, stops: [], dest: { name: '駅', lat: 3, lon: 4 } }).from.name, '駅')
   const c = i => record({ mode: 'car', avoid: true, loop: true, time: 60, stops: [{ place: { name: `${i}`, lat: 13 + i / 100, lon: 100 } }], dest: { name: '家', lat: 1, lon: 2 } })
   assert.equal(c(0).dest, null)
   let log = put([], c(0), { fav: true })
