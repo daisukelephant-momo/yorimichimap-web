@@ -8,7 +8,7 @@ button { cursor: pointer }
 button, #map, #nav { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px }
 html, body { height: 100%; overflow: hidden }
-#page { position: fixed; inset: 0; max-width: 520px; margin: auto; overflow: hidden; --high: calc(100dvh - env(safe-area-inset-top) - 60px) }
+#page { position: fixed; inset: 0; max-width: 520px; margin: auto; overflow: hidden; overflow: clip; --high: calc(100dvh - env(safe-area-inset-top) - 60px) }
 html { overscroll-behavior: none }
 #map { position: absolute !important; z-index: 0; inset: 0 0 auto; height: calc(100dvh - var(--low, 300px) + 24px); background: #e5ecec }
 /* 戻る・やり直しは、どの画面でも白い画面の一番上 */
@@ -135,3 +135,11 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
 #ring { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
 [data-screen=start] #ring { display: block }
+/* 記録とお気に入り */
+.titled, .log { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.titled h1, .log > :first-child { flex: 1; min-width: 0; text-align: left }
+.log button:first-child { padding: 0 }
+.log b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+.heart { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--route) }
+.heart .icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 18; stroke-linejoin: round }
+.heart[aria-pressed=true] .icon { fill: currentColor }

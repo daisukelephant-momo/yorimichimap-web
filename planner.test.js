@@ -204,3 +204,16 @@ test('滞在しない場所は時間を使わず、残りの場所で分ける',
   assert.ok(stayFor(night, legs, day(10), 9000, [night[0]]) > 0)
   assert.deepEqual(refit(p, table(p), day(10), 10800, [p[1]]).map(x => x.stay > 0), [true, false, true])
 })
+
+test('記録は新しい順に残し、お気に入りは消えず、戻ってくる場所は残さない', async () => {
+  const { record, put, same } = await import('./log.js')
+  const c = i => record({ mode: 'car', avoid: true, loop: true, time: 60, stops: [{ place: { name: `${i}`, lat: 13 + i / 100, lon: 100 } }], dest: { name: '家', lat: 1, lon: 2 } })
+  assert.equal(c(0).dest, null)
+  let log = put([], c(0), { fav: true })
+  for (let i = 1; i <= 60; i++) log = put(log, c(i), { at: i })
+  assert.equal(log.length, 51)
+  assert.ok(log[0].at === 60 && log.some(x => x.fav && same(x, c(0))))
+  log = put(log, c(20), { at: 99 })
+  assert.ok(log.length === 51 && same(log[0], c(20)))
+  assert.equal(put(log, c(0), { fav: false }).length, 50) // 行っていないコースは、外すと消える
+})
