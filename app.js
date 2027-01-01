@@ -18,7 +18,7 @@ const $ = id => document.getElementById(id)
 const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch { return d } }
 const save = (k, v) => { try { localStorage[k] = JSON.stringify(v) } catch { /* 保存できなくても使える */ } }
 
-// 「最初から」で戻る状態。fromが空なら今いる場所から出発、destが空なら出発した場所に戻ってくる
+// 「設定をリセット」で戻る状態。fromが空なら今いる場所から出発、destが空なら出発した場所に戻ってくる
 const FRESH = { from: null, hours: 2, feelings: [], mode: 'car', ride: false, avoid: true, dest: null, center: null, course: null, courses: [] }
 const { feeling: old, ...settings } = load('settings', {}) // 1つだけ選べた頃の設定も引き継ぐ
 const s = {
@@ -495,7 +495,7 @@ const next = () => run('残り時間を計算しています', async mine => {
 /** 確認は出さずにすぐ終わり、間違えた時は「終了を取り消す」で再開できる */
 const finish = () => {
   const { trip, left } = s
-  undoable('終了しました。地図アプリの案内は、地図アプリで止めてください。', '終了を取り消す', () => { setTrip(null); s.message = ''; s.left = null; s.center = s.dest = s.from = null; s.page = 'start' })
+  undoable('終了しました。案内は地図アプリで止めてください。', '終了を取り消す', () => { setTrip(null); s.message = ''; s.left = null; s.center = s.dest = s.from = null; s.page = 'start' })
   Object.assign(s.undo.was, { trip, left })
 }
 /** 1か所の滞在する・しないを変えたコース。着く時刻もその分ずらす */
@@ -539,10 +539,10 @@ const backLabel = () => s.shared ? (s.shared.mine ? '記録一覧' : '閉じる'
 /** 1つ前に戻るボタンは、どの画面でも地図の左上。白い画面の一番上は、その画面でたまに使うものだけ */
 function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
-  $('back').hidden = !back; $('back').onclick = back
-  const label = backLabel()
-  $('back').replaceChildren(icon(label === '編集する' ? 'edit' : 'back'), label)
-  document.body.toggleAttribute('data-back', !!back)
+  // 左上は、最初の画面では設定、ほかの画面では1つ前へ戻る
+  $('back').hidden = !back && !home; $('back').onclick = back ?? (() => go('settings'))
+  $('back').replaceChildren(...back ? [icon('back'), backLabel()] : [icon('gear'), '設定'])
+  document.body.toggleAttribute('data-back', !$('back').hidden)
   // 今、何をしている所か
   const now = home ? 'コース作成中' : s.shared ? (s.shared.mine ? '記録を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
     : s.page === 'search' || s.page === 'pick' ? `${s.end === 'from' ? '出発地' : '行き先'}を選択中` : s.page === 'log' ? '記録を表示中' : ''
@@ -555,9 +555,7 @@ function drawNav() {
   $('again').hidden = !(home && s.last); $('again').onclick = reopen
   document.body.toggleAttribute('data-again', !$('again').hidden)
   $('nav').replaceChildren(...[
-    home && quiet('設定', () => go('settings'), 'gear'),
-    home ? el('button', { id: 'reset', type: 'button', className: 'quiet', hidden: untouched(), onclick: reset }, icon('loop'), '最初から')
-      : s.shared ? rec && logged(rec) && quiet('消す', () => dropLog('記録を消しました', '記録を戻す', () => { setLog(s.log.filter(x => !same(x, rec))); s.shared = null; s.page = 'log' }))
+    s.shared ? rec && logged(rec) && quiet('消す', () => dropLog('記録を消しました', '記録を戻す', () => { setLog(s.log.filter(x => !same(x, rec))); s.shared = null; s.page = 'log' }))
       : s.trip ? quiet('終了', finish)
       : s.course && quiet('このコースを友達に送る', () => sendCourse(s.course), 'send')].filter(Boolean))
   if (back && !history.state?.inside) history.pushState({ inside: true }, '') // 画面の端から指を滑らせても戻れるように
@@ -637,14 +635,15 @@ function startView() {
       choice('何で行く？', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode'),
       el('div', { className: 'tiles' }, tile('どこから', s.from?.name ?? '今いる場所', 'from', s.from ? 'flag' : 'here'), tile('どこに行く', s.dest?.name ?? (s.from ? '出発地に戻る' : ['今いる場所', el('wbr'), 'に戻る']), 'where', s.dest ? 'flag' : 'loop'), s.mode !== 'walk' && tile('どう楽しむ', s.ride ? [OUTING[s.mode], el('wbr'), 'のみ'] : '降りて観光', 'fun', s.ride ? 'road' : 'camera'), tile('どんな所', feelingsText(), 'feel', s.feelings[0] ?? 'shuffle'))],
     bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))), el('button', { id: 'detail', type: 'button', className: 'main line', onclick: () => { opened = Date.now(); rise(); sheet(steps.at(-2)) } }, '詳細を確認する'),
-      main('コースを作る', () => { if (Date.now() - opened > 500) find() })], // 「詳細を確認する」の続けて2回押しで、作り始めないように
+      main('コースを作る', () => { if (Date.now() - opened > 500) find() }),
+      el('button', { id: 'reset', type: 'button', hidden: untouched(), onclick: () => { if (Date.now() - opened > 500) reset() } }, icon('loop'), '設定をリセット')], // 「詳細を確認する」の続けて2回押しで、作り始めないように
   }
 }
 
 const helpView = () => ({
   body: [title('使い方'),
     el('ol', { className: 'help' }, ['時間と乗りものを選び、地図を動かして、丸を行きたい辺りに合わせます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースをGoogleマップに送ると、道を案内してくれます。iPhoneでは、車のコースをAppleマップにも送れます。', '行ったコースは、最初の画面の「設定」にある「記録」に残ります。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
-    el('div', {}, el('h2', {}, '間違えた時は'), note('どの画面でも、左上のボタンで1つ前に戻ります。「編集する」を押しても、作ったコースは消えません。右上の「さっきの地図へ」でまた開けます。最初の画面の「最初から」を押すと、全部まっさらになります。')),
+    el('div', {}, el('h2', {}, '間違えた時は'), note('最初の画面のほかは、左上のボタンで1つ前に戻ります。「編集する」を押しても、作ったコースは消えません。右上の「さっきの地図へ」でまた開けます。「設定をリセット」を押すと、選んだものが最初の状態に戻ります。')),
     el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')),
     quiet('このアプリを友達に教える', () => send('遠回りナビ：時間と場所を選ぶと遠回りコースができて、Googleマップに送れます', PAGE), 'send')],
 })
@@ -773,8 +772,10 @@ function measure(peek) {
   const last = [...$('body').children].slice(0, peek || undefined).at(-1)
   const top = $('sheet').getBoundingClientRect().top, inside = last ? last.getBoundingClientRect().bottom - top + $('body').scrollTop : 0
   const grip = step === 'down' ? $('grip').offsetHeight - 20 : 0 // 下げている間は、つまみが大きい
-  const want = Math.round(inside - grip + 14 + $('bottom').offsetHeight), most = $('sheet').offsetHeight
-  heights = { high: most, low: Math.min(want, most), down: 44 + $('bottom').offsetHeight }
+  // 「設定をリセット」は、上がっている時だけ出る。どちらの段の高さも、今の段によらず同じになるように足し引きする
+  const extra = $('reset') ? 38 : 0, full = $('bottom').offsetHeight + (extra && !$('reset').offsetHeight ? extra : 0)
+  const want = Math.round(inside - grip + 14 + full), most = $('sheet').offsetHeight
+  heights = { high: most, low: Math.min(want, most), down: 44 + full - extra }
   return want > most
 }
 let peeking, opened = 0
