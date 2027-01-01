@@ -4,7 +4,6 @@ export const MIN_STAY = 20 * 60, MAX_STAY = 60 * 60, MAX_STOPS = 4
 // shortcut: アプリのないスマホのブラウザでは経由地3つまでしか渡らない。困る人が出たら案内を分ける
 export const RIDE_POINTS = 3, MAX_RIDE_POINTS = 8
 const SPEED = { car: 30, motorcycle: 30, bicycle: 14, walk: 4.2 } // km/h
-const LOOP = 7 // エリアの中を8か所で一周する道のりは、半径のおよそ何倍か（京都とバンコクで測った目安）
 const MAX_RADIUS = { car: 40000, motorcycle: 40000, bicycle: 10000, walk: 3000 }
 
 export const buffer = direct => Math.max(direct * 0.1, 600)
@@ -39,30 +38,13 @@ export function shortlist(places, from, to, { mode, ride, detour, count = 8, rea
   return [...far, ...fit.filter(p => !far.includes(p))].slice(0, count)
 }
 
-/** 手書きの線 [[lon, lat], ...] が輪になっているか。始まりと終わりが離れていれば、ただの線とみなす */
-export function areaOf(points) {
-  const lons = points.map(p => p[0]), lats = points.map(p => p[1])
-  const low = { lon: Math.min(...lons), lat: Math.min(...lats) }, high = { lon: Math.max(...lons), lat: Math.max(...lats) }
-  const at = i => ({ lon: points.at(i)[0], lat: points.at(i)[1] })
-  const size = distance(low, high), closed = distance(at(0), at(-1)) < size * .5
-  const margin = closed ? 0 : Math.max(300, size * .08)
-  return { points, closed, margin, center: { lat: (low.lat + high.lat) / 2, lon: (low.lon + high.lon) / 2 }, radius: size / 2 + margin }
-}
-/** 走るだけで時間を使い切るには、エリアを何倍に広げればよいか。広げるのは4倍まで */
-export const widen = (area, detour, mode) => Math.min(4, Math.max(1, detour * SPEED[mode] / 3.6 / (area.radius * LOOP)))
-/** 中心から k 倍に広げたエリアに入っているか */
-export const inWide = (p, area, k) => inArea({ lat: area.center.lat + (p.lat - area.center.lat) / k, lon: area.center.lon + (p.lon - area.center.lon) / k }, area)
-/** 輪なら中、線なら線の近く */
-export function inArea({ lat, lon }, { points, closed, margin }) {
-  if (closed) return points.reduce((inside, [x, y], i) => {
-    const [px, py] = points.at(i - 1)
-    return (y > lat) !== (py > lat) && lon < (px - x) * (lat - y) / (py - y) + x ? !inside : inside
-  }, false)
-  const kx = 111320 * Math.cos(lat * Math.PI / 180), xy = points.map(([x, y]) => [(x - lon) * kx, (y - lat) * 111320])
-  return xy.slice(1).some(([bx, by], i) => {
-    return toSegment(...xy[i], bx, by) <= margin
-  })
-}
+/** 選んだ時間で回るのにちょうどよい丸の半径（m）。割る数は、京都とバンコクで測って決めた目安 */
+export const circle = (detour, mode, ride) =>
+  Math.min(MAX_RADIUS[mode], Math.max(700, detour * SPEED[mode] / 3.6 / (ride && mode !== 'walk' ? 10 : 14)))
+/** 丸が離れている時、行き帰りに余分にかかる時間 */
+export const approach = (from, to, { center, radius }, mode) =>
+  Math.max(0, estimate(from, center, mode) + estimate(center, to, mode) - estimate(from, to, mode) - 2 * radius * 1.4 / (SPEED[mode] / 3.6))
+
 /** 原点から線分までの距離 */
 function toSegment(ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)))

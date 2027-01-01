@@ -156,25 +156,18 @@ test('種類ごとの結果は1回で聞き、同じ場所を重ねずかわる�
 })
 
 test('狭いエリアを走るだけなら、場所を足して時間を使い切る', async () => {
-  const { areaOf, widen, inWide } = await import('./planner.js'), near = Array.from({ length: 8 }, (_, i) => at(.03 * Math.cos(i * Math.PI / 4), .03 * Math.sin(i * Math.PI / 4)))
+  const near = Array.from({ length: 8 }, (_, i) => at(.03 * Math.cos(i * Math.PI / 4), .03 * Math.sin(i * Math.PI / 4)))
   const c = run(near, { ride: true, budget: 3200, gap: 150 })
   assert.ok(c.stops.length > 3 && total(c) > 3200 * .8 && total(c) <= 3200)
-  const ring = areaOf([[100.5, 13.72], [100.56, 13.72], [100.56, 13.78], [100.5, 13.78], [100.5, 13.73]])
-  assert.equal(widen(ring, 600, 'car'), 1)
-  assert.equal(widen(ring, 72000, 'car'), 4)
-  const out = { lat: 13.75, lon: 100.58 }
-  assert.ok(!inWide(out, ring, 1) && inWide(out, ring, 2.5))
 })
 
-test('囲んだら中だけ、線なら近くだけを選ぶ', async () => {
-  const { areaOf, inArea } = await import('./planner.js'), p = (lon, lat) => ({ lon, lat })
-  // へこみのあるコの字。少し開いていても輪とみなす
-  const ring = areaOf([[100, 13], [100.1, 13], [100.1, 13.1], [100.07, 13.1], [100.07, 13.03], [100.03, 13.03], [100.03, 13.1], [100, 13.1], [100, 13.01]])
-  assert.ok(ring.closed && inArea(p(100.05, 13.01), ring) && inArea(p(100.01, 13.08), ring))
-  assert.ok(!inArea(p(100.05, 13.08), ring) && !inArea(p(100.2, 13.05), ring))
-  assert.ok(distance(ring.center, p(100, 13)) <= ring.radius + 1)
-  const line = areaOf([[100, 13], [100.05, 13], [100.1, 13]])
-  assert.ok(!line.closed && inArea(p(100.07, 13.003), line) && !inArea(p(100.07, 13.02), line))
+test('丸は時間と乗りものに合う大きさで、離れていれば行き帰りを足す', async () => {
+  const { circle, approach } = await import('./planner.js')
+  assert.ok(circle(3600, 'car', false) < circle(7200, 'car', false) && circle(7200, 'bicycle', false) < circle(7200, 'car', false))
+  assert.ok(circle(7200, 'car', true) > 5000 && circle(7200, 'car', true) < 7000)
+  assert.equal(circle(3600, 'walk', false), 700)
+  assert.equal(approach(o, o, { center: o, radius: 3000 }, 'car'), 0)
+  assert.ok(approach(o, o, { center: at(.3, 0), radius: 3000 }, 'car') > 3600)
 })
 
 test('同じ道を戻る割合を測り、戻らない回り方を選ぶ', async () => {
