@@ -6,6 +6,7 @@ import { search, suggest, plain, spots, describe, timeTable, line, mapsLink, rev
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
 const MODES = { car: '車', motorcycle: 'バイク', bicycle: '自転車', walk: '徒歩' }
+const AREA = { car: 'ドライブエリア', motorcycle: 'ツーリングエリア', bicycle: 'サイクリングエリア', walk: 'お散歩エリア' }
 // 出すコースの数だけ、地図で見分けやすい色
 const MAX_FEELINGS = 3
 // 地図で囲んだ時は種類を聞かず、いろいろ混ぜる
@@ -76,7 +77,7 @@ function startMap() {
   } catch { $('map').append(note('地図を表示できませんでした。')); return }
   $('map').append(
     el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')),
-    el('button', { id: 'draw', type: 'button', onclick: startDrawing }, icon('pen'), '囲んで選ぶ'),
+    el('button', { id: 'draw', type: 'button', onclick: startDrawing }, icon('pen'), el('span')),
     drawPad(),
     el('div', { id: 'aim', attrs: { 'aria-hidden': 'true' } }, el('div', { className: 'pin goal' }, icon('flag'))))
   if (s.start) showMe(s.start)
@@ -368,7 +369,7 @@ function home() {
   const motor = s.mode === 'car' || s.mode === 'motorcycle'
   const body = [top,
     choice('寄り道の時間', [[1, '1時間'], [2, '2時間'], [3, '3時間'], [5, '半日']], 'hours'),
-    s.area ? el('div', {}, el('div', { className: 'row' }, el('h2', {}, '囲んだ辺り'), quiet('描き直す', startDrawing, 'pen'), quiet('消す', () => { s.area = null; s.error = ''; draw() })),
+    s.area ? el('div', {}, el('div', { className: 'row' }, el('h2', {}, AREA[s.mode]), quiet('描き直す', startDrawing, 'pen'), quiet('消す', () => { s.area = null; s.error = ''; draw() })),
       note(s.area.closed ? '囲んだ中から、いろいろな種類を混ぜて選びます' : '描いた線の近くから、いろいろな種類を混ぜて選びます'))
     : el('div', {}, choice(`どんな感じ？（${MAX_FEELINGS}つまで）`, [['', 'おまかせ', 'shuffle'], ...Object.entries(THEMES).map(([k, v]) => [k, v, k])], 'feelings', MAX_FEELINGS), s.feelings.filter(f => ABOUT[f]).map(f => note(`${THEMES[f]}：${ABOUT[f]}`))),
     choice('移動手段', Object.entries(MODES).map(([k, v]) => [k, v, k]), 'mode'),
@@ -378,7 +379,7 @@ function home() {
     s.mode === 'motorcycle' && note('原付や125cc以下では通れない道を含むことがあります。標識を確認してください。'),
     quiet('このアプリを人に教える', () => send('寄り道しながら行くコースを作れる地図です', PAGE), 'send'), s.sent && note(s.sent),
     note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')]
-  const hint = s.error ? note(s.error, 'note bad') : !ready ? note('先に行き先を選んでください') : quiet(`${s.hours === 5 ? '半日' : `${s.hours}時間`} ・ ${s.area ? '囲んだ辺り' : (THEMES[s.feelings[0]] ?? 'おまかせ') + (s.feelings.length > 1 ? `ほか${s.feelings.length - 1}つ` : '')} ・ ${MODES[s.mode]}${onlyRide() ? 'で走るだけ' : ''}`, () => sheet(true))
+  const hint = s.error ? note(s.error, 'note bad') : !ready ? note('先に行き先を選んでください') : quiet(`${s.hours === 5 ? '半日' : `${s.hours}時間`} ・ ${s.area ? AREA[s.mode] : (THEMES[s.feelings[0]] ?? 'おまかせ') + (s.feelings.length > 1 ? `ほか${s.feelings.length - 1}つ` : '')} ・ ${MODES[s.mode]}${onlyRide() ? 'で走るだけ' : ''}`, () => sheet(true))
   pins(ready && !s.loop ? [{ ...s.dest, kind: 'goal' }] : [])
   return { body, bottom: [hint, s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; showMe(p); s.error = ''; s.trouble = false; draw() }))), main('寄り道を探す', () => find(), !ready)], peek: ready ? 2 : 1 }
 }
@@ -395,7 +396,7 @@ function pickView() {
 function drawView() {
   pins(s.dest ? [{ ...s.dest, kind: 'goal' }] : [])
   return {
-    body: [el('div', {}, el('h1', {}, '行きたい辺りを指で囲む'), note('ぐるっと囲むか、通りたい所に線を引いてください'))],
+    body: [el('div', {}, el('h1', {}, `${AREA[s.mode]}を囲む`), note('指でぐるっと囲むか、通りたい所に線を引いてください'))],
     peek: 1,
     bottom: [quiet('やめる', () => { s.drawing = false; draw() })],
   }
@@ -511,6 +512,8 @@ function startSheet() {
 function draw() {
   const focus = document.activeElement?.dataset?.key, screen = s.shared ? 'shared' : s.trip ? 'trip' : s.course ? 'course' : s.drawing ? 'draw' : s.picking ? 'pick' : 'home'
   document.body.dataset.screen = screen
+  const pen = document.querySelector('#draw span')
+  if (pen) pen.textContent = `${AREA[s.mode]}を囲む` // 地図を出せない時はボタンもない
   delete document.body.dataset.searching
   const v = { shared: sharedView, trip: tripView, course: courseView, draw: drawView, pick: pickView, home }[screen]()
   const flat = a => a.flat().filter(Boolean)
