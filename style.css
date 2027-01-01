@@ -319,3 +319,7 @@ body { --under: 8px }
 @media (max-height: 700px) { .places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px } .places h2 { font-size: 14px } }
 /* 名前を書いた旗 */
 .pin.named { display: flex; align-items: center; gap: 4px; width: max-content; height: 32px; padding: 0 11px 0 8px; border-radius: 99px; font-size: 14px; white-space: nowrap }
+.places h2 { white-space: nowrap }
+.places small { color: var(--slate); font-size: 13px; font-weight: 600 }
+@media (max-height: 700px) { .places small { margin-left: -3px; font-size: 11px; letter-spacing: -.04em } }
+@media (max-height: 700px) { .tile.done::before { left: -8px; top: -10px; width: 19px; height: 19px } }
