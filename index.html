@@ -54,16 +54,27 @@
     <svg class="snail" viewBox="0 0 1280 1280">
       <defs>
         <image id="snail-paint" width="1280" height="1280" href="snail.webp"/>
-        <clipPath id="body-cut"><path d="M0 0H960V451H1280V1280H0Z"/></clipPath>
-        <clipPath id="left-stalk-cut"><path d="M980 241H1055L1112 468H1030Z"/></clipPath>
-        <clipPath id="right-stalk-cut"><path d="M1181 241H1245L1188 468H1108Z"/></clipPath>
-        <clipPath id="left-eye-cut"><path d="M976 185H1056V244H976Z"/></clipPath>
-        <clipPath id="right-eye-cut"><path d="M1176 185H1248V244H1176Z"/></clipPath>
+        <clipPath id="body-cut"><path d="M0 0H740V385H868L945 335V312H1280V1280H0Z"/></clipPath>
+        <clipPath id="left-stalk-cut"><path d="M740 160H965V352L870 400H740Z"/></clipPath>
+        <clipPath id="right-stalk-cut"><path d="M975 100H1160V330H975Z"/></clipPath>
+        <clipPath id="left-eye-cut"><ellipse cx="857" cy="248" rx="62" ry="61"/></clipPath>
+        <clipPath id="right-eye-cut"><ellipse cx="1080" cy="187" rx="59" ry="60"/></clipPath>
+        <image id="real-paint" width="1280" height="1280"/>
+        <clipPath id="real-body"><path d="M0 0H960V451H1280V1280H0Z"/></clipPath>
+        <clipPath id="real-left-stalk"><path d="M980 241H1055L1112 468H1030Z"/></clipPath>
+        <clipPath id="real-right-stalk"><path d="M1181 241H1245L1188 468H1108Z"/></clipPath>
+        <clipPath id="real-left-eye"><path d="M976 185H1056V244H976Z"/></clipPath>
+        <clipPath id="real-right-eye"><path d="M1176 185H1248V244H1176Z"/></clipPath>
       </defs>
-      <g class="anatomy">
+      <g class="anatomy real">
+        <use href="#real-paint" clip-path="url(#real-body)"/>
+        <g class="stalk-left"><use href="#real-paint" clip-path="url(#real-left-stalk)"/><g class="eye-left"><use href="#real-paint" clip-path="url(#real-left-eye)"/></g></g>
+        <g class="stalk-right"><use href="#real-paint" clip-path="url(#real-right-stalk)"/><g class="eye-right"><use href="#real-paint" clip-path="url(#real-right-eye)"/></g></g>
+      </g>
+      <g class="anatomy cute">
         <use href="#snail-paint" clip-path="url(#body-cut)"/>
-        <g class="stalk-left"><use href="#snail-paint" clip-path="url(#left-stalk-cut)"/><g class="eye-left"><use href="#snail-paint" clip-path="url(#left-eye-cut)"/></g></g>
-        <g class="stalk-right"><use href="#snail-paint" clip-path="url(#right-stalk-cut)"/><g class="eye-right"><use href="#snail-paint" clip-path="url(#right-eye-cut)"/></g></g>
+        <g class="stalk-left"><use href="#snail-paint" clip-path="url(#left-stalk-cut)"/><ellipse class="lid" cx="857" cy="248" rx="62" ry="61"/><g class="eye-left"><use href="#snail-paint" clip-path="url(#left-eye-cut)"/></g></g>
+        <g class="stalk-right"><use href="#snail-paint" clip-path="url(#right-stalk-cut)"/><ellipse class="lid" cx="1080" cy="187" rx="59" ry="60"/><g class="eye-right"><use href="#snail-paint" clip-path="url(#right-eye-cut)"/></g></g>
       </g>
     </svg>
   </div>
@@ -78,5 +89,13 @@
 </div>
 <dialog id="over" aria-labelledby="title"><div tabindex="-1" autofocus></div></dialog>
 <div id="busy" role="status" hidden><div><svg id="think" viewBox="0 0 200 112" aria-hidden="true"><g><circle cx="52" cy="48" r="26"/><circle cx="80" cy="30" r="27"/><circle cx="116" cy="28" r="26"/><circle cx="148" cy="46" r="27"/><circle cx="120" cy="62" r="25"/><circle cx="82" cy="63" r="25"/><circle cx="100" cy="46" r="32"/><circle cx="146" cy="88" r="8"/><circle cx="142" cy="105" r="5"/></g><text id="percent" x="100" y="57" text-anchor="middle"></text></svg><img src="snail.webp" alt="" width="132" height="132"><svg viewBox="0 0 200 14" aria-hidden="true"><path d="M-40 8q10-9 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></svg><span id="busyText"></span></div></div>
+<script>
+  // お楽しみ：20回に1回、リアルなカタツムリが出る
+  if (Math.random() < 1 / 20) {
+    document.body.classList.add('rare')
+    document.getElementById('real-paint').setAttribute('href', 'snail-real.webp')
+    document.querySelector('#busy img').src = 'snail-real.webp'
+  }
+</script>
 </body>
 </html>
