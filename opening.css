@@ -15,7 +15,7 @@
 .route { animation:near-arrive 2.6s cubic-bezier(.18,.7,.25,1) both }
 .route-dot { fill:var(--route); opacity:.68; transform-box:fill-box; transform-origin:center; animation:dot-arrive .32s var(--delay) ease-out both }
 .heading { font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; position:absolute; z-index:3; inset:9.5% 0 auto; margin:0; color:var(--ink); text-align:center; animation:title-arrive 1s .12s cubic-bezier(.2,.7,.2,1) both }
-.heading-main { display:block; width:80%; height:auto; margin:0 auto }
+.heading-main { display:block; width:66%; height:auto; margin:0 auto }
 .heading-sub { display:block; margin-top:14px; color:var(--route); font-size:clamp(15px,4.6vw,20px); font-weight:800; line-height:1.6; letter-spacing:.06em }
 .snail-position { position:absolute; left:20%; top:67.3%; width:64.1%; aspect-ratio:1; z-index:2; animation:crawl-arrive 2.6s cubic-bezier(.25,.45,.3,1) both }
 .snail-shadow { position:absolute; left:7%; top:82.6%; width:87%; height:4%; border-radius:50%; background:#3c3924; opacity:.19; filter:blur(3px); transform:rotate(-2deg); animation:shadow-breathe 1.3s 2 ease-in-out }
@@ -59,4 +59,4 @@ body:not(.gold) .sparkles { display:none }
 @keyframes shadow-breathe { 0%,100% { transform:rotate(-2deg) scaleX(1); opacity:.19 } 40% { transform:rotate(-2deg) scaleX(1.035); opacity:.16 } }
 @media (prefers-reduced-motion:reduce) { .opening *, .opening *::before,.opening *::after { animation:none!important; transition:none!important } }
 @media (min-width:600px) { .opening { width:min(100%,462px); margin-inline:auto } }
-@media (max-height:650px) { .heading { top:6% } .heading-main { width:72% } .snail-position { top:auto; bottom:1.5%; width:56%; left:24% } }
+@media (max-height:650px) { .heading { top:6% } .heading-main { width:56% } .snail-position { top:auto; bottom:1.5%; width:56%; left:24% } }

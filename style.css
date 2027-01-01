@@ -116,11 +116,11 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 
 /* 最初の画面の、選ばなくてもよい設定。その場で選ぶボタン（灰色）と違い、押すと次の画面が開くので、白い枠と矢印にする */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
-.tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 6px; padding: 7px 10px 5px; border: 1.5px solid #d5dddd; border-radius: 12px; text-align: left }
+.tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: start; gap: 0 6px; padding: 7px 8px 5px; border: 1.5px solid #d5dddd; border-radius: 12px; text-align: left }
 .tile:last-child:nth-child(odd) { grid-column: span 2 }
 .tile strong { grid-column: 1 / 3; font-size: 16px; line-height: 1.3; white-space: nowrap }
 .tile strong::after { content: "？" }
-.tile b { grid-column: 2 / 4; overflow: hidden; font-size: 14px; font-weight: 600; color: var(--go); white-space: nowrap; text-overflow: ellipsis }
+.tile b { grid-column: 2 / 4; overflow: hidden; font-size: min(14px, 3.4vw); font-weight: 600; color: var(--go); white-space: nowrap; text-overflow: ellipsis }
 .tile .icon { width: 14px; height: 14px; transform: rotate(180deg); color: var(--slate) }
 /* 設定と「最初から」は、つまみの両わきに寄せて場所を節約する */
 [data-base=start] #nav { margin-top: -10px; padding-bottom: 6px; pointer-events: none }
@@ -141,6 +141,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
   .tiles .tile:last-child:nth-child(odd) { grid-column: auto }
   .tiles .tile :is(.pic, .icon) { display: none }
   .tiles .tile :is(strong, b) { grid-column: 1 / -1; font-size: 11px }
+  .tiles .tile b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: min(11px, 3.2vw); line-height: 1.3; white-space: normal; word-break: keep-all; overflow-wrap: anywhere }
   .tiles .tile strong { font-size: min(14px, 3.6vw) }
   .tiles .tile strong::after { content: none }
 }
@@ -178,6 +179,8 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
 #ring { position: absolute; z-index: 1; left: 50%; top: calc(50% + (var(--head, 0px) - var(--pad, 0px)) / 2); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
 [data-base=start] #ring { display: block }
+/* この丸が何かを、丸の線の上に書いておく */
+#area { position: absolute; left: 50%; top: -2px; transform: translate(-50%, -50%); padding: 3px 12px; border-radius: 14px; background: var(--go); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.5; white-space: nowrap }
 /* 記録とお気に入り */
 .titled, .log { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .titled h1, .log > :first-child { flex: 1; min-width: 0; text-align: left }
@@ -246,6 +249,7 @@ body[data-base=start][data-stop] { --under: 76px }
 /* 縦の短い画面では、看板まで出すと丸が隠れる */
 @media (max-height: 700px) {
   [data-base=start] #state { display: none }
+  #area { top: 18px } /* 左上の案内と重ならないよう、丸の内側へ */
   #hint { left: 12px; margin: 0; top: calc(env(safe-area-inset-top) + 18px) }
   [data-again] #hint { display: none !important }
 }
