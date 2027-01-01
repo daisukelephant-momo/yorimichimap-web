@@ -6,18 +6,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="よりみちマップメーカー">
+<meta name="apple-mobile-web-app-title" content="よりみちマップ">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="robots" content="noindex">
-<title>よりみちマップメーカー</title>
-<meta property="og:title" content="よりみちマップメーカー">
-<meta property="og:description" content="行き先と時間を選ぶと、寄り道しながら行くコースを3つ作る地図">
+<title>よりみちマップ｜寄り道コースをGoogleマップに送る</title>
+<meta property="og:title" content="よりみちマップ｜寄り道コースをGoogleマップに送る">
+<meta property="og:description" content="走りたい辺りを指でなぞると、寄り道コースを作ります。気に入ったらGoogleマップに送って出発">
 <meta property="og:image" content="https://daisukelephant-momo.github.io/yorimichimap-web/icon.png">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&text=%E3%82%88%E3%82%8A%E3%81%BF%E3%81%A1%E3%83%9E%E3%83%83%E3%83%97%E3%83%A1%E3%83%BC%E3%82%AB&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&text=%E3%82%B3%E3%83%BC%E3%82%B9%E3%82%92Google%E3%83%9E%E3%83%83%E3%83%97%E3%81%AB%E9%80%81%E3%82%8B&display=swap">
 <link rel="preload" as="image" href="landscape.webp">
 <link rel="preload" as="image" href="snail.webp">
+<link rel="preload" as="image" href="title.webp">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="opening.css">
 <script>try { if (sessionStorage.seen || (localStorage.trip ?? 'null') !== 'null') document.documentElement.className = 'seen'; sessionStorage.seen = 1 } catch {}</script>
@@ -37,6 +38,7 @@
 <symbol id="i-walk" viewBox="0 0 256 256"><path d="M152,84a36,36,0,1,0-36-36A36,36,0,0,0,152,84Zm0-48a12,12,0,1,1-12,12A12,12,0,0,1,152,36Zm68,112a12,12,0,0,1-12,12c-37,0-55.27-18.47-70-33.3-1.71-1.72-3.36-3.4-5-5l-8.63,19.85L159,166.23a12,12,0,0,1,5,9.77v56a12,12,0,0,1-24,0V182.17l-25.37-18.12L83,236.78a12,12,0,1,1-22-9.57l50.06-115.13q-10.64.75-25,8.4a159.78,159.78,0,0,0-29.83,21.23,12,12,0,0,1-16.43-17.5c2.61-2.45,64.36-59.67,104.09-25.18,3.94,3.42,7.64,7.16,11.22,10.78C168.43,123.28,181,136,208,136A12,12,0,0,1,220,148Z"/></symbol>
 <symbol id="i-search" viewBox="0 0 256 256"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></symbol>
 <symbol id="i-loop" viewBox="0 0 256 256"><path d="M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 256 256"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm68-84a12,12,0,0,1-12,12H128a12,12,0,0,1-12-12V72a12,12,0,0,1,24,0v44h44A12,12,0,0,1,196,128Z"/></symbol>
 <symbol id="i-back" viewBox="0 0 256 256"><path d="M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z"/></symbol>
 <symbol id="i-flag" viewBox="0 0 256 256"><path d="M40.14,46.88A12,12,0,0,0,36,56V224a12,12,0,0,0,24,0V181.72c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2,14.72,0,30.28-4.94,46.38-18.88A12,12,0,0,0,236,176V56a12,12,0,0,0-19.86-9.07c-24.71,21.41-44.53,13.31-74.82-1.68C113.19,31.27,78.17,13.94,40.14,46.88ZM212,170.26c-22.84,17.13-42.1,9.11-70.68-5C118.16,153.76,90.33,140,60,153.87V61.69c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2A63,63,0,0,0,212,78.08Z"/></symbol>
 <symbol id="i-camera" viewBox="0 0 256 256"><path d="M208,52H182.42L170,33.34A12,12,0,0,0,160,28H96a12,12,0,0,0-10,5.34L73.57,52H48A28,28,0,0,0,20,80V192a28,28,0,0,0,28,28H208a28,28,0,0,0,28-28V80A28,28,0,0,0,208,52Zm4,140a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V80a4,4,0,0,1,4-4H80a12,12,0,0,0,10-5.34L102.42,52h51.15L166,70.66A12,12,0,0,0,176,76h32a4,4,0,0,1,4,4ZM128,84a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,84Zm0,72a24,24,0,1,1,24-24A24,24,0,0,1,128,156Z"/></symbol>
@@ -63,7 +65,7 @@
     <path class="cloud cloud--two" d="M261 286c7-3 13-2 17-4 7-4 13-2 17 1 9-1 14 0 19 2-13 3-41 3-53 1Z"/>
   </svg>
   <svg class="route" viewBox="0 0 390 844" preserveAspectRatio="none"><circle class="route-dot" cx="198.00" cy="502.00" r="1.05" style="--delay:0.350s"/><circle class="route-dot" cx="204.05" cy="507.08" r="1.07" style="--delay:0.384s"/><circle class="route-dot" cx="198.53" cy="513.30" r="1.09" style="--delay:0.418s"/><circle class="route-dot" cx="190.63" cy="516.89" r="1.11" style="--delay:0.452s"/><circle class="route-dot" cx="181.96" cy="519.99" r="1.12" style="--delay:0.486s"/><circle class="route-dot" cx="173.85" cy="522.58" r="1.13" style="--delay:0.520s"/><circle class="route-dot" cx="165.08" cy="525.21" r="1.14" style="--delay:0.554s"/><circle class="route-dot" cx="155.91" cy="527.90" r="1.15" style="--delay:0.587s"/><circle class="route-dot" cx="146.58" cy="530.66" r="1.16" style="--delay:0.621s"/><circle class="route-dot" cx="137.35" cy="533.48" r="1.17" style="--delay:0.655s"/><circle class="route-dot" cx="128.44" cy="536.37" r="1.18" style="--delay:0.689s"/><circle class="route-dot" cx="119.25" cy="539.68" r="1.20" style="--delay:0.723s"/><circle class="route-dot" cx="110.38" cy="543.45" r="1.21" style="--delay:0.757s"/><circle class="route-dot" cx="102.17" cy="548.08" r="1.23" style="--delay:0.791s"/><circle class="route-dot" cx="96.07" cy="555.24" r="1.26" style="--delay:0.825s"/><circle class="route-dot" cx="99.96" cy="563.90" r="1.29" style="--delay:0.859s"/><circle class="route-dot" cx="108.58" cy="568.78" r="1.31" style="--delay:0.893s"/><circle class="route-dot" cx="117.98" cy="572.24" r="1.32" style="--delay:0.927s"/><circle class="route-dot" cx="128.23" cy="575.22" r="1.34" style="--delay:0.961s"/><circle class="route-dot" cx="138.56" cy="577.79" r="1.35" style="--delay:0.995s"/><circle class="route-dot" cx="148.41" cy="580.02" r="1.35" style="--delay:1.029s"/><circle class="route-dot" cx="158.91" cy="582.26" r="1.36" style="--delay:1.063s"/><circle class="route-dot" cx="169.94" cy="584.53" r="1.37" style="--delay:1.096s"/><circle class="route-dot" cx="181.40" cy="586.86" r="1.38" style="--delay:1.130s"/><circle class="route-dot" cx="191.48" cy="588.92" r="1.39" style="--delay:1.164s"/><circle class="route-dot" cx="201.72" cy="591.06" r="1.40" style="--delay:1.198s"/><circle class="route-dot" cx="212.06" cy="593.29" r="1.41" style="--delay:1.232s"/><circle class="route-dot" cx="222.44" cy="595.64" r="1.42" style="--delay:1.266s"/><circle class="route-dot" cx="232.77" cy="598.11" r="1.42" style="--delay:1.300s"/><circle class="route-dot" cx="243.00" cy="600.72" r="1.44" style="--delay:1.334s"/><circle class="route-dot" cx="254.70" cy="603.98" r="1.45" style="--delay:1.368s"/><circle class="route-dot" cx="266.06" cy="607.47" r="1.46" style="--delay:1.402s"/><circle class="route-dot" cx="276.97" cy="611.23" r="1.48" style="--delay:1.436s"/><circle class="route-dot" cx="287.31" cy="615.29" r="1.49" style="--delay:1.470s"/><circle class="route-dot" cx="298.30" cy="620.31" r="1.51" style="--delay:1.504s"/><circle class="route-dot" cx="308.25" cy="625.80" r="1.53" style="--delay:1.538s"/><circle class="route-dot" cx="318.00" cy="632.56" r="1.56" style="--delay:1.571s"/><circle class="route-dot" cx="326.87" cy="641.08" r="1.59" style="--delay:1.605s"/><circle class="route-dot" cx="334.24" cy="651.61" r="1.63" style="--delay:1.639s"/><circle class="route-dot" cx="339.68" cy="662.63" r="1.68" style="--delay:1.673s"/><circle class="route-dot" cx="342.82" cy="674.95" r="1.72" style="--delay:1.707s"/><circle class="route-dot" cx="342.45" cy="688.31" r="1.78" style="--delay:1.741s"/><circle class="route-dot" cx="338.37" cy="700.83" r="1.83" style="--delay:1.775s"/><circle class="route-dot" cx="331.15" cy="712.62" r="1.87" style="--delay:1.809s"/><circle class="route-dot" cx="322.08" cy="723.06" r="1.91" style="--delay:1.843s"/><circle class="route-dot" cx="311.24" cy="733.02" r="1.95" style="--delay:1.877s"/><circle class="route-dot" cx="299.99" cy="741.93" r="1.99" style="--delay:1.911s"/><circle class="route-dot" cx="287.99" cy="750.58" r="2.02" style="--delay:1.945s"/><circle class="route-dot" cx="275.61" cy="759.02" r="2.05" style="--delay:1.979s"/><circle class="route-dot" cx="263.22" cy="767.33" r="2.08" style="--delay:2.012s"/><circle class="route-dot" cx="250.29" cy="776.20" r="2.12" style="--delay:2.046s"/><circle class="route-dot" cx="237.89" cy="785.56" r="2.16" style="--delay:2.080s"/><circle class="route-dot" cx="225.74" cy="795.08" r="2.19" style="--delay:2.114s"/><circle class="route-dot" cx="213.59" cy="804.87" r="2.23" style="--delay:2.148s"/><circle class="route-dot" cx="201.42" cy="815.28" r="2.27" style="--delay:2.182s"/><circle class="route-dot" cx="189.40" cy="826.70" r="2.32" style="--delay:2.216s"/><circle class="route-dot" cx="178.45" cy="839.10" r="2.36" style="--delay:2.250s"/></svg>
-  <p class="heading"><span class="heading-main">よりみち</span><span class="heading-sub">マップメーカー</span></p>
+  <p class="heading"><img class="heading-main" src="title.webp" alt="よりみちマップ" width="1100" height="232"><span class="heading-sub">コースをGoogleマップに送る</span></p>
   <div class="snail-position">
     <div class="snail-shadow"></div>
     <svg class="snail" viewBox="0 0 1280 1280">
@@ -83,9 +85,12 @@
     </svg>
   </div>
 </div></div>
+<!-- 最初の画面で見せる、なぞり方のお手本 -->
+<template id="sample"><svg viewBox="0 0 200 160" aria-hidden="true"><path pathLength="100" d="M100 22C150 16 182 46 178 84s-40 58-84 54S18 108 24 72 58 27 100 22"/><circle r="13"><animateMotion dur="2.8s" repeatCount="indefinite" calcMode="linear" path="M100 22C150 16 182 46 178 84s-40 58-84 54S18 108 24 72 58 27 100 22"/></circle></svg></template>
 <div id="page">
 <div id="map" role="region" aria-label="地図"></div>
-<main id="sheet"><button id="grip" type="button" aria-label="設定を広げる" aria-expanded="false"></button><div id="body"></div></main>
+<nav id="nav" aria-label="戻る・やり直し"></nav>
+<main id="sheet"><button id="grip" type="button" aria-label="シートを上げる" aria-expanded="false"></button><div id="body"></div></main>
 <div id="bottom"></div>
 </div>
 <div id="busy" role="status" hidden><div><img src="snail.webp" alt="" width="132" height="132"><svg viewBox="0 0 200 14" aria-hidden="true"><path d="M-40 8q10-9 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></svg><span id="busyText"></span></div></div>

@@ -10,7 +10,11 @@ html, body { height: 100%; overflow: hidden }
 #page { position: fixed; inset: 0; max-width: 520px; margin: auto; overflow: hidden; --high: calc(100dvh - env(safe-area-inset-top) - 60px) }
 html { overscroll-behavior: none }
 #map { position: absolute !important; z-index: 0; inset: 0 0 auto; height: calc(100dvh - var(--low, 300px) + 24px); background: #e5ecec }
-[data-searching] :is(#bottom, #locate, #draw, #body > :not(:first-child)) { display: none }
+/* 戻る・やり直しは、どの画面でも左上 */
+#nav { position: absolute; z-index: 3; left: 12px; top: calc(env(safe-area-inset-top) + 7px); display: flex; gap: 8px }
+#nav .quiet { min-height: 46px; padding: 0 16px 0 13px; border-radius: 23px; background: #fff; color: var(--ink); box-shadow: 0 2px 8px #17262b40 }
+[data-fit] #grip { visibility: hidden }
+[data-screen=search] #bottom { display: none }
 /* ホーム画面から開くと時計の裏まで地図になる。白い時計が読めるよう上だけ少し暗くする */
 #map::after { content: ""; position: absolute; inset: 0 0 auto; z-index: 3; height: env(safe-area-inset-top); background: linear-gradient(#17262b99, #17262b00); pointer-events: none }
 #locate { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 12px); width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px #17262b40 }
@@ -37,19 +41,19 @@ html { overscroll-behavior: none }
 h1 { font-size: 24px; line-height: 1.3; overflow-wrap: anywhere }
 h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .icon { width: 22px; height: 22px; fill: currentColor; flex: none }
-.note { font-size: 13px; color: var(--slate) }
+.note { font-size: 14px; color: var(--slate) }
 .bad { color: var(--route) }
 .main { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 16px; background: var(--go); color: #fff; font-weight: 600; font-size: 17px; text-decoration: none }
 .main:disabled { background: var(--tile); color: var(--slate); cursor: default }
 .main:active, .quiet:active { opacity: .75 }
-.quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; color: var(--go); font-size: 15px; font-weight: 600; text-decoration: none; align-self: flex-start; white-space: nowrap }
+.quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--tile); color: var(--go); font-size: 15px; font-weight: 600; text-decoration: none; align-self: flex-start; white-space: nowrap }
 #bottom .quiet { align-self: center }
 .quiet .icon { width: 18px; height: 18px }
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px }
-.choice button { min-height: 44px; padding: 6px 2px; border-radius: 12px; background: var(--tile); font-size: 13px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px }
+.choice button { min-height: 56px; padding: 6px 2px; border-radius: 12px; background: var(--tile); font-size: 15px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px }
 .choice .line { width: 28px; height: 5px; border-radius: 3px; background: var(--c) }
-.choice b { font-size: 17px; line-height: 1.1 }
-.choice.many { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr) }
+.choice b { font-size: 15px; line-height: 1.2 }
+.choice.many { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr) }
 .choice .tall { min-height: 62px }
 .choice button:disabled { opacity: .4; cursor: default }
 .choice [aria-pressed=true] { background: var(--ink); color: #fff }
@@ -67,7 +71,7 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 .check input { width: 22px; height: 22px; accent-color: var(--go) }
 .stops { list-style: none; padding: 0 }
 .about { margin-top: 4px; font-size: 13px; line-height: 1.55 }
-.links { display: flex; gap: 18px }
+.links { display: flex; gap: 8px; margin-top: 6px }
 .stops .quiet { min-height: 36px; font-size: 13px }
 .stops li { position: relative; padding: 2px 0 14px 46px }
 .stops li:not(.goal)::before { content: ""; position: absolute; left: 12.5px; top: 28px; bottom: 0; width: 3px; background: var(--route) }
@@ -88,3 +92,33 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 @keyframes crawl { from { transform: scaleX(.93) } to { transform: scaleX(1.05) } }
 
 @media (prefers-reduced-motion: reduce) { #sheet { transition: none } #busy * { animation: none } }
+
+/* 最初の画面の4つの設定 */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.tile, .option { display: flex; align-items: center; gap: 10px; min-height: 66px; padding: 8px 12px; border-radius: 14px; background: var(--tile); text-align: left }
+.tile span, .option span { min-width: 0 }
+.tile .icon, .option .icon { color: var(--go) }
+.tile small, .option small { display: block; font-size: 13px; line-height: 1.35; color: var(--slate) }
+.tile b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 16px; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere }
+.tile:active, .option:active { opacity: .75 }
+.options { display: grid; gap: 8px }
+.option { padding: 12px 16px; gap: 14px }
+.option[aria-pressed=true] { background: var(--ink); color: #fff }
+.option[aria-pressed=true] :is(.icon, small) { color: #fff }
+.via { font-size: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
+.tools { justify-content: flex-start; gap: 6px; margin-top: 10px }
+.tools .quiet { padding: 0 10px; font-size: 14px; gap: 6px }
+#more { margin-top: 8px }
+.tools #more { margin-top: 0 }
+#undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 4px 4px 4px 14px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 14px; text-align: left }
+#undo .quiet { background: #fff }
+.help { padding-left: 1.4em }
+.help li + li { margin-top: 8px }
+#busy .quiet { display: flex; justify-content: center; margin: 12px auto 0 }
+#pad svg { position: absolute; left: 50%; top: calc(50% + 10px); width: min(62%, 240px); transform: translate(-50%, -50%); overflow: visible }
+#pad path { fill: #0d746622; stroke: var(--go); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100; animation: trace 2.8s linear infinite }
+#pad circle { fill: #fff; stroke: var(--go); stroke-width: 5 }
+#pad.used svg, [data-area] #pad svg { display: none }
+@keyframes trace { from { stroke-dashoffset: 100 } to { stroke-dashoffset: 0 } }
+@media (prefers-reduced-motion: reduce) { #pad path { animation: none } #pad circle { display: none } }
+.steps { margin-bottom: 4px; color: var(--go); font-weight: 600 }
