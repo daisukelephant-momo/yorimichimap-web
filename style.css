@@ -212,11 +212,9 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 #back, #again { position: absolute; z-index: 6; left: 12px; top: calc(env(safe-area-inset-top) + 8px); display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px 0 12px; border-radius: 23px; background: #fff; box-shadow: 0 2px 8px #17262b40; font-size: 16px; font-weight: 600 }
 #back .icon, #again .icon { width: 18px; height: 18px }
 #back:active, #again:active { background: var(--tile) }
-#back { height: 50px; border: 2px solid #fff; border-radius: 25px; background: var(--ink); box-shadow: 0 3px 12px #17262b73; color: #fff; font-size: 17px; font-weight: 700 }
-#back .icon { width: 20px; height: 20px }
-#back:active { background: var(--slate) }
+#back { border: 1.5px solid var(--ink) }
 @media (max-width: 374px) { /* 狭い画面では、看板を左上のボタンと現在地ボタンの間に置く */
-  #back { padding: 0 11px 0 7px; gap: 3px; font-size: 16px }
+  #back { padding: 0 11px 0 7px; gap: 3px }
   [data-back]:not([data-over]) #state { left: 122px; right: 60px; padding: 0 9px }
 }
 #again { z-index: 3; padding: 0 12px 0 18px; color: var(--go) }
