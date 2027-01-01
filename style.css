@@ -127,7 +127,7 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 #reset { color: var(--ink) }
 #hint { position: absolute; z-index: 3; left: 12px; top: calc(env(safe-area-inset-top) + 18px); padding: 6px 12px; border-radius: 17px; background: #ffffffeb; font-size: 14px; font-weight: 600; pointer-events: none; display: none }
 [data-base=start] #hint { display: block }
-@media (max-height: 640px) {
+@media (max-height: 700px) {
   [data-base=start] #body .choice .tall { min-height: 52px }
   [data-base=start] #body .choice .pic { width: 30px; height: 30px }
   .tiles { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); gap: 6px }
@@ -168,7 +168,7 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 @media (prefers-reduced-motion: reduce) { #over[open] > div, #over[open]::backdrop { animation: none } }
 #over > div:focus { outline: 0 }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
-#ring { position: absolute; z-index: 1; left: 50%; top: calc(50% - var(--pad, 0px) / 2); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
+#ring { position: absolute; z-index: 1; left: 50%; top: calc(50% + (var(--head, 0px) - var(--pad, 0px)) / 2); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
 [data-base=start] #ring { display: block }
 /* 記録とお気に入り */
 .titled, .log { display: flex; align-items: center; justify-content: space-between; gap: 8px }
@@ -222,12 +222,16 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 #state { --rope: 18px; position: absolute; z-index: 3; left: 0; right: 0; width: fit-content; top: calc(env(safe-area-inset-top) + 17px); display: flex; align-items: center; height: 28px; margin: 0 auto; padding: 0 14px; border: 1.5px solid #7a4a1e; border-radius: 5px 7px 4px 6px; background: radial-gradient(circle at 6px 50%, #5b3513 1.6px, #0000 2.1px), radial-gradient(circle at calc(100% - 6px) 50%, #5b3513 1.6px, #0000 2.1px), repeating-linear-gradient(1.5deg, #0000 0 5px, #9a622b40 5px 6px, #0000 6px 9px, #fff3 9px 10px), linear-gradient(#e3b273, #cc9450); box-shadow: 0 2px 5px #17262b59, inset 0 1px #fff6; color: #3c210a; font-size: 13px; font-weight: 700; transform-origin: 50% calc(-1 * var(--rope)); pointer-events: none }
 #state::before { content: ""; position: absolute; left: 16px; right: 16px; bottom: 100%; height: var(--rope); border: solid #8a5a2b; border-width: 0 2px }
 #hint, #again { left: 0; right: 0; width: fit-content; margin: 0 auto }
-#hint { top: calc(env(safe-area-inset-top) + 52px) }
-#again { top: calc(env(safe-area-inset-top) + 52px); height: 42px }
+[data-base=start] #state { flex-direction: column; justify-content: center; height: 50px; max-width: calc(100% - 132px); line-height: 1.3 }
+#state b { font-weight: inherit }
+[data-base=start] #state b { font-size: 17px }
+#state small { max-width: 100%; overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap }
+#hint { top: calc(env(safe-area-inset-top) + 73px) }
+#again { top: calc(env(safe-area-inset-top) + 73px); height: 42px }
 :is([data-say], [data-stop]) #state { --rope: 28px; top: calc(env(safe-area-inset-top) + 88px) }
-:is([data-say], [data-stop]) #again { top: calc(env(safe-area-inset-top) + 122px) }
+:is([data-say], [data-stop]) #again { top: calc(env(safe-area-inset-top) + 144px) }
 /* 縦の短い画面では、看板まで出すと丸が隠れる */
-@media (max-height: 640px) {
+@media (max-height: 700px) {
   [data-base=start] #state { display: none }
   #hint { left: 12px; margin: 0; top: calc(env(safe-area-inset-top) + 18px) }
   #again { left: 12px; margin: 0; top: calc(env(safe-area-inset-top) + 10px) }
@@ -241,3 +245,6 @@ h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px }
 [data-drag] #sheet { transform: translateY(calc(var(--high) - var(--down))); transition: transform .22s ease-out }
 [data-drag] #sheet > :is(#nav, #body) { opacity: 0 }
 @media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #sheet > :is(#nav, #body) { transition: none } }
+/* 丸を合わせる画面では、下の画面が上がっている時だけ「コースを作る」。下がっている時は「詳細を確認する」 */
+#detail { border: 2px solid var(--go); background: #fff; color: var(--go) }
+body:not([data-sheet=down], [data-drag]) #detail, :is([data-sheet=down], [data-drag]) #detail ~ .main { display: none }
