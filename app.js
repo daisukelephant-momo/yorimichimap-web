@@ -1,8 +1,8 @@
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js'
-import { courses, steer, SAME } from './courses.js'
-import { pack, unpack } from './share.js'
-import { record, same, put, shape, when } from './log.js'
-import { search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=ae49884890'
+import { courses, steer, SAME } from './courses.js?v=ae49884890'
+import { pack, unpack } from './share.js?v=ae49884890'
+import { record, same, put, shape, when } from './log.js?v=ae49884890'
+import { search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=ae49884890'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -976,6 +976,16 @@ function draw() {
   $('page').inert = !!s.busy
   if (focus) ($('over').open ? $('over') : document).querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true })
 }
+/** 新しい版が公開されていたら開き直す。コースを作っている途中や見ている間は、消えないように待つ */
+async function renew() {
+  const mine = document.querySelector('script[src^="app.js?v="]')?.src.split('v=')[1]
+  if (!mine || document.hidden) return // 手元で試している時は、印が付いていない
+  const now = (await fetch(location.pathname, { cache: 'no-cache' }).then(r => r.text()).catch(() => '')).match(/app\.js\?v=(\w+)/)?.[1]
+  if (!now || now === mine || s.busy || s.course || s.shared || set || placed || !['start', 'plan'].includes(s.page)) return
+  try { if (sessionStorage.renewed === now) return; sessionStorage.renewed = now; sessionStorage.removeItem('seen') } catch { return } // 同じ版では1回だけ
+  location.reload()
+}
+document.addEventListener('visibilitychange', renew)
 /** 開いた時は、まず時間と乗りものを聞く。前に選んだものが入っている */
 function welcome() {
   $('hello').remove()
@@ -997,3 +1007,4 @@ receive()
 if (document.documentElement.classList.contains('seen')) welcome()
 addEventListener('hashchange', receive)
 watch()
+renew()
