@@ -592,7 +592,7 @@ function settingsView() {
 function placeView(end, text, first) {
   s.end = end
   return {
-    body: [title(text), el('div', { className: 'options' },
+    body: [title(text, fromLine()), el('div', { className: 'options' },
       ...first.map(x => option(...x)),
       option('flag', '地図にピンを立てる', '地図を動かして、ピンを合わせる', () => go('pick')),
       option('search', '名前で探す', '近くの有名な場所からも選べる', openSearch))],
@@ -631,9 +631,13 @@ const searchView = () => ({
   s.error && note(s.error, 'note bad'), el('div', { id: 'hints' })],
 })
 
+/** 行き先を選ぶ間、選んでおいた出発地を見せる */
+const fromLine = () => s.end === 'where' && s.from ? (s.from.name === '地図のピン' ? '地図の「発」が、選んだ出発地です' : `出発地：${s.from.name}（地図の「発」）`) : ''
 function pickView() {
-  pins([])
-  return { body: [title('地図を動かして、ピンを合わせる')], bottom: [pickIt(s.end === 'from' ? 'ここから出発' : 'ここに行く', () => choosePoint(map.getCenter()), !map)] }
+  const list = s.end === 'where' && s.from ? [{ ...s.from, ...START }] : []
+  pins(list)
+  fitted = fitKey(list) // 出発地は丸の中にあって、もう見えているので、地図は動かさない
+  return { body: [title('地図を動かして、ピンを合わせる', fromLine())], bottom: [pickIt(s.end === 'from' ? 'ここから出発' : 'ここに行く', () => choosePoint(map.getCenter()), !map)] }
 }
 
 function startView() {
@@ -706,7 +710,7 @@ function courseView() {
         return b
       })),
       el('div', {}, el('div', { className: 'titled' }, el('h1', { className: 'via' }, c.stops.map(x => x.place.name).join(' → ')), heart(courseRecord(c))), note(`${stays ? `${MODES[c.mode]}で観光` : `${OUTING[c.mode]}のみ`} ・ ${clock(c.madeAt + spent(c) * 1000)}ごろ${c.loop ? 'に戻る' : '到着'}`), c.extra > 600 && note(`丸までの行き帰り 約${minutes(c.extra)}を足しています`), gap(c),
-        el('div', { className: 'tools' }, more(), quiet('別のコースを作る', () => find(true), 'shuffle'))),
+        el('div', { className: 'tools' }, more(), quiet('別のコースを作る', () => $('ask').showModal(), 'shuffle'))),
       el('ol', { className: 'stops' }, c.stops.map((x, i) => stopRow(x.place.name, `移動${minutes(x.travel)}${x.stay ? ` ・ 滞在${minutes(x.stay)}` : ''}`, String(i + 1), x.place, stayChoice(x, i, () => swap(i)))), stopRow(c.dest.name, `移動${minutes(c.finalTravel)}`)),
       fromNote(c),
       c.again > .2 && note('この辺りは道が少ないため、一部で同じ道を通ります。'),
@@ -872,7 +876,9 @@ function draw() {
 }
 $('hello').onclick = e => e.currentTarget.remove() // 急いでいる時は触って飛ばす
 $('busyText').after(quiet('やめる', stop))
-addEventListener('popstate', () => { if (location.hash !== hash) return; if (s.busy) stop(); else backward()?.(); drawNav() })
+addEventListener('popstate', () => { if (location.hash !== hash) return; if ($('ask').open) $('ask').close(); else if (s.busy) stop(); else backward()?.(); drawNav() })
+$('ask').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close() } // 外側を押したら、やめる
+$('ask').firstElementChild.append(el('div', { className: 'pair' }, pickIt('やめる', () => $('ask').close()), main('作り直す', () => { $('ask').close(); find(true) })))
 $('over').onclick = e => { if (e.target === e.currentTarget) go('start') } // 外側を押しても閉じる
 $('over').oncancel = e => { e.preventDefault(); go('start') }
 startMap()

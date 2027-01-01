@@ -170,7 +170,12 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #busy .quiet { display: flex; justify-content: center; margin: 12px auto 0 }
 /* 最初の画面に重ねて出す設定 */
 #over { width: 100%; max-width: 520px; max-height: none; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit }
-#over::backdrop { background: #17262b80 }
+#over::backdrop, #ask::backdrop { background: #17262b80 }
+/* 消える前の確認。画面の真ん中に出す */
+#ask { width: min(340px, calc(100% - 40px)); margin: auto; padding: 24px 16px 16px; border: 0; border-radius: 24px; background: #fff; color: inherit; text-align: center }
+#ask > div:focus { outline: 0 }
+#ask h2 { font-size: min(18px, 5vw); line-height: 1.5 }
+#ask .note { margin: 6px 0 18px }
 #over > div { display: flex; flex-direction: column; gap: 20px; max-height: calc(100dvh - env(safe-area-inset-top) - var(--under) - 52px); overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff }
 #over > div > * { flex: none }
 #over[open] > div { animation: rise .22s cubic-bezier(.2, .9, .25, 1) }
