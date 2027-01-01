@@ -265,9 +265,10 @@ export const reviewLink = p => `https://www.google.com/maps/search/?${new URLSea
 /** Googleマップで実際に開く乗りもの。自転車はタイが対象外で、京都でも道を出せなかった（2027-01に確認）。徒歩なら同じ道で出る */
 export const mapsMode = (mode, to) => mode === 'bicycle' ? 'walk' : mode === 'motorcycle' && !inThailand(to) ? 'car' : mode
 
-/** Appleマップで案内を始めるリンク。徒歩と自転車は、寄り道が1つでもあると道が出ない（2027-01に確認）ので作らない */
+/** Appleマップで案内を始めるリンク。車だけ。徒歩と自転車は、寄り道が1つでもあると道が出ない（2027-01に確認）。
+ * バイクは、高速を避ける指定をしても高速の道が候補に出る。タイでは走れず事故になるので、絶対に作らない */
 export function appleLink(to, via, mode, avoid, from) {
-  if (mode !== 'car' && mode !== 'motorcycle') return null
+  if (mode !== 'car') return null
   const p = x => `${x.lat},${x.lon}`
   const q = new URLSearchParams({ destination: p(to), mode: 'driving' })
   if (from) q.set('source', p(from))

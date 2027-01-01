@@ -633,7 +633,7 @@ function startView() {
 
 const helpView = () => ({
   body: [title('使い方'),
-    el('ol', { className: 'help' }, ['時間と乗りものを選び、地図を動かして、丸を行きたい辺りに合わせます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースをGoogleマップに送ると、道を案内してくれます。iPhoneでは、車とバイクのコースをAppleマップにも送れます。', '行ったコースは「記録」に残ります。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
+    el('ol', { className: 'help' }, ['時間と乗りものを選び、地図を動かして、丸を行きたい辺りに合わせます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースをGoogleマップに送ると、道を案内してくれます。iPhoneでは、車のコースをAppleマップにも送れます。', '行ったコースは「記録」に残ります。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
     el('div', {}, el('h2', {}, '間違えた時は'), note('どの画面でも、左上のボタンで1つ前に戻ります。「作り直す」を押しても、作ったコースは消えません。右上の「さっきの地図へ」でまた開けます。最初の画面の「最初から」を押すと、全部まっさらになります。')),
     el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')),
     quiet('このアプリを友達に教える', () => send('よりみちマップ：時間と場所を選ぶと寄り道コースができて、Googleマップに送れます', PAGE), 'send')],
@@ -652,11 +652,10 @@ function gap(c) {
 /** 選んだ乗りものと違う案内で開く時は、送るボタンのすぐ上で先に知らせる */
 function opensAs(mode, to) {
   const as = mapsMode(mode, to)
-  if (APPLE && as === 'motorcycle') return el('p', { id: 'as' }, 'Appleマップは', el('b', {}, '「車」の案内'), 'で開きます。', el('b', {}, '高速道路の道を選ばない'), 'よう、気をつけてください。')
-  return as !== mode && el('p', { id: 'as' }, 'Googleマップは', el('b', {}, `「${MODES[as]}」の案内`), 'で開き、', el('b', {}, `時間も${MODES[as]}の時間`), `が出ます。${mode === 'bicycle' ? '自転車なら、もっと早く着きます。' : 'この国では、バイクの案内が使えないためです。'}${APPLE && mode === 'motorcycle' ? 'Appleマップも同じです。' : ''}`)
+  return as !== mode && el('p', { id: 'as' }, 'Googleマップは', el('b', {}, `「${MODES[as]}」の案内`), 'で開き、', el('b', {}, `時間も${MODES[as]}の時間`), `が出ます。${mode === 'bicycle' ? '自転車なら、もっと早く着きます。' : 'この国では、バイクの案内が使えないためです。'}`)
 }
 const APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
-/** 地図アプリに送るボタン。Appleの端末で、車かバイクの時は、GoogleとAppleの2つを並べる */
+/** 地図アプリに送るボタン。Appleの端末で、車の時は、GoogleとAppleの2つを並べる */
 function sendTo(name, trip, onclick) {
   const apple = APPLE && appleLink(...trip), google = mapsLink(...trip)
   if (!apple) return [link(name('Googleマップ'), 'main send', google, onclick)]
@@ -694,7 +693,7 @@ function courseView() {
       walkGuide(c),
       note(`${!stays ? '' : '営業時間は要確認です。地図アプリに出るのは移動時間だけで、滞在の時間は入りません。'}時間は目安です。寄れる場所や道によって、選んだ時間より短くなることも、長くなることもあります。渋滞は入っていないので、混む時間は長めに見てください。`),
       note(c.miss > SAME ? 'この辺りは道が入り組んでいて、Googleマップでは一部が違う道になりそうです。丸を少し動かすと、合うコースが見つかることがあります。' : 'Googleマップでもほぼ同じ道になるよう、途中の点も経由地として送ります。渋滞などで、一部だけ変わることがあります。'),
-      APPLE && note(appleLink(c.dest, [], c.mode) ? 'Appleマップは道の選び方が違うので、この画面と違う道になることがあります。' : 'Appleマップは、徒歩と自転車では寄り道を受け取れないため、Googleマップだけに送れます。')],
+      APPLE && note(appleLink(c.dest, [], c.mode) ? 'Appleマップは道の選び方が違うので、この画面と違う道になることがあります。' : c.mode === 'motorcycle' ? 'Appleマップはバイク用の案内がなく、高速道路に案内することがあるため、Googleマップだけに送れます。' : 'Appleマップは、徒歩と自転車では寄り道を受け取れないため、Googleマップだけに送れます。')],
     peek: 1 + (s.courses.length > 1) + few,
     bottom: [opensAs(c.mode, c.dest), ...sendTo(app => `${minutes(spent(c))}のコースを${app && `${app}に`}送る`, [c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from)], depart)],
   }

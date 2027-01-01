@@ -85,12 +85,12 @@ test('Googleマップへは全部の寄り道を渡し、自転車は徒歩の�
   assert.equal(link({ lat: 36.5, lon: 136.6 }, 'bicycle').get('travelmode'), 'walking')
 })
 
-test('Appleマップへは、車とバイクだけ、全部の寄り道を渡す', async () => {
+test('Appleマップへは、車だけ、全部の寄り道を渡す', async () => {
   const { appleLink } = await import('./services.js')
   const bkk = { lat: 13.7, lon: 100.5 }, via = [{ lat: 1, lon: 2 }, { lat: 3, lon: 4 }], q = (...a) => new URL(appleLink(...a)).searchParams
   assert.deepEqual(q(bkk, via, 'car', false).getAll('waypoint'), ['1,2', '3,4'])
   assert.equal(q(bkk, via, 'car', false).has('avoid'), false)
-  assert.equal(q(bkk, via, 'motorcycle', false).get('avoid'), 'tolls,highways') // タイのバイクは必ず避ける
+  for (const avoid of [true, false]) assert.equal(appleLink(bkk, via, 'motorcycle', avoid), null) // 高速に案内されて事故になるので、絶対に作らない
   assert.equal(q(bkk, via, 'car', true, { lat: 5, lon: 6 }).get('source'), '5,6')
   assert.equal(appleLink(bkk, via, 'walk', true), null)
   assert.equal(appleLink(bkk, via, 'bicycle', true), null)
