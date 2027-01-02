@@ -105,7 +105,7 @@ function painter(track, g, soil) {
   return paint
 }
 
-let game, frame, wait // wait＝動きを減らす設定の人の遊び。枠を押すまでは始めない
+let game, frame, wait, go // wait＝動きを減らす設定の人の遊び。枠を押すまでは始めない。go＝「よーい」から「スタート！」までの待ち
 /** 乗りものと強さに合わせた絵。金とリアルのカタツムリが当たった時は、そのまま */
 export function dress(mode) {
   const snail = document.querySelector('#rider img'), level = Math.min(UPS.length, game?.level ?? 0), src = `ride-${mode}${level ? `-${level}` : ''}.webp`
@@ -116,13 +116,13 @@ export const drop = () => { if (game) release(game) }
 export const hop = () => { wait?.(); wait = null; if (game) { jump(game); document.getElementById('track').classList.add('on') } }
 /** 次の画面のボタンまで押してしまわないよう、コースが出る少し前に遊びを終わらせる */
 export function goal() {
-  wait = null
-  document.getElementById('track').classList.add('goal')
+  wait = null; clearTimeout(go)
+  document.getElementById('track').classList.remove('ready'); document.getElementById('track').classList.add('goal')
   document.getElementById('tip').textContent = `${game?.got ? `コイン${game.got}枚！ ` : ''}もうすぐコースが出ます`
   if (game) arrive(game)
 }
 /** 遊びを片付けて、取ったコインの数を返す */
-export function rest() { const got = game?.got ?? 0; cancelAnimationFrame(frame); game = wait = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone, .missile, canvas)').forEach(c => c.remove()); delete document.getElementById('busy').dataset.kind; document.getElementById('track').classList.remove('oops'); return got }
+export function rest() { const got = game?.got ?? 0; cancelAnimationFrame(frame); clearTimeout(go); game = wait = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone, .missile, canvas)').forEach(c => c.remove()); delete document.getElementById('busy').dataset.kind; document.getElementById('track').classList.remove('oops'); return got }
 export function play(mode, kind = luck()) {
   rest()
   const rich = kind === 'rich'
@@ -134,12 +134,14 @@ export function play(mode, kind = luck()) {
   track.style.setProperty('--lap', `${40 / g.pace}s`) // 地面もコインと同じ速さで流す
   document.getElementById('tip').textContent = rich ? 'コインだらけ！ 集めるほど大きくなるよ！' : kind === 'rain' ? '雨の日！ よくすべるけど、いつもより速いよ！' : 'できるまで、コインを集めて遊んでね！'
   const paint = rich && painter(track, g, soil)
-  const start = () => {
-    game = g
+  const shout = (text, big = false) => { up.textContent = text; up.classList.toggle('big', big); up.getAnimations().forEach(a => a.cancel()); up.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .2 }, { opacity: 1, transform: 'none', offset: .8 }, { opacity: 0 }], 1100) }
+  track.classList.add('ready') // 始まるまでは、地面もカタツムリも止めておく
+  const start = () => { shout('よーい…', true); go = setTimeout(run, 1000) }
+  const run = () => {
+    game = g; track.classList.remove('ready'); shout('スタート！', true)
     const plain = document.body.matches('.gold, .rare')
     const ready = n => { if (n <= UPS.length && !plain) new Image().src = `ride-${mode}-${n}.webp` } // 次の絵だけ先に読み込む
     ready(1); let level = 0
-    const shout = text => { up.textContent = text; up.getAnimations().forEach(a => a.cancel()); up.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .2 }, { opacity: 1, transform: 'none', offset: .8 }, { opacity: 0 }], 1100) }
     let last = performance.now(), counted = 0
     const tick = now => {
       const air = g.up
