@@ -93,10 +93,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .stops li:not(.goal)::before { content: ""; position: absolute; left: 12.5px; top: 28px; bottom: 0; width: 3px; background: var(--c, var(--route)) }
 .stops .goal { padding-bottom: 0 }
 .stops .from .mark { background: var(--go) }
-.stops .from b, .stops .from small, .brief b, .brief small { display: block }
-/* 案内中の一覧は、ひと目で見えるように詰める */
-.stops.brief li { padding: 0 0 12px 42px; line-height: 1.35 }
-.stops.brief li:last-child { padding-bottom: 0 }
+.stops .from b, .stops .from small { display: block }
 .mark { position: absolute; left: 0; top: 0; width: 28px; height: 28px }
 .mark, .pin { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700 }
 .goal .mark, .pin.goal { background: var(--c, var(--route)) }
@@ -193,8 +190,13 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .option[aria-pressed=true] :is(.icon, small) { color: #fff }
 .via { font-size: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px }
+/* 立ち寄る順番が、下へ行くほど薄くなって消える所。上げ下げしても、画面の同じ高さに見える */
+#veil { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; justify-content: center; align-items: end; height: 112px; padding-bottom: 12px; background: linear-gradient(#fff0, #fffffff2 62%, #fff); pointer-events: none; transform: translateY(calc(var(--low, 300px) - var(--room, 168px) - 104px)); transition: transform .24s cubic-bezier(.2, .9, .25, 1) }
+[data-sheet=high] #veil { transform: translateY(calc(var(--high) - var(--room, 168px) - 104px)) }
+[data-sheet=down] #veil { visibility: hidden }
+#sheet:has(#veil:not([hidden])) #body::after { height: calc(var(--room) + 70px) }
 /* 開け閉めは、決定のボタンと見分けが付くように小さなピルにする。押せる範囲は広いまま */
-#more { position: relative; justify-self: center; gap: 7px; min-height: 34px; padding: 0 14px; border: 1.5px solid #c4d6d2; border-radius: 17px; background: #fff; font-size: 14px }
+#more { position: relative; align-self: end; pointer-events: auto; gap: 7px; min-height: 34px; padding: 0 14px; border: 1.5px solid #c4d6d2; border-radius: 17px; background: #fff; font-size: 14px }
 #more::after { content: ""; position: absolute; inset: -6px 0 }
 #more i { position: relative; width: 11px; height: 11px }
 #more i::before, #more i::after { content: ""; position: absolute; left: 0; right: 0; top: 4.5px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .24s }
@@ -274,8 +276,6 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .tools .heart .icon { width: 18px; height: 18px; stroke-width: 24 }
 .heart[aria-pressed=true] .icon { fill: currentColor }
 /* 3つ作れなかった時の知らせ。開かなくても見える所に出す */
-#few { padding: 10px 14px; border-radius: 12px; background: #fdf0e6; font-size: 13px; line-height: 1.5 }
-#few b { display: block; font-size: 15px; color: var(--route) }
 /* 選んだ乗りものと違う案内で開く時の知らせ */
 #as { width: 100%; font-size: 13px; line-height: 1.5; text-wrap: balance }
 #as b { color: var(--route) }

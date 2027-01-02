@@ -20,11 +20,11 @@
 <link rel="preload" as="image" href="snail.webp">
 <link rel="preload" as="image" href="title.webp">
 <link rel="preload" as="image" href="pics.webp">
-<link rel="stylesheet" href="style.css?v=86f8f437c2">
-<link rel="stylesheet" href="opening.css?v=86f8f437c2">
+<link rel="stylesheet" href="style.css?v=70126d33eb">
+<link rel="stylesheet" href="opening.css?v=70126d33eb">
 <script>try { if (sessionStorage.seen || (localStorage.trip ?? 'null') !== 'null') document.documentElement.className = sessionStorage.seen ? 'seen' : 'seen uncredited'; sessionStorage.seen = 1 } catch {}</script>
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
-<script type="module" src="app.js?v=86f8f437c2"></script>
+<script type="module" src="app.js?v=70126d33eb"></script>
 </head>
 <body data-screen="start" data-base="start">
 <!-- 絵: Phosphor Icons (MIT) -->
@@ -99,7 +99,7 @@
 <button id="back" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>戻る</button>
 <div id="state" hidden></div>
 <button id="history" type="button" aria-label="履歴"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></button>
-<main id="sheet"><button id="grip" type="button" aria-label="シートを上げる" aria-expanded="false"></button><nav id="nav" aria-label="画面の移動"></nav><div id="body"></div></main>
+<main id="sheet"><button id="grip" type="button" aria-label="シートを上げる" aria-expanded="false"></button><nav id="nav" aria-label="画面の移動"></nav><div id="body"></div><div id="veil" hidden><button id="more" class="quiet" type="button"><span></span><i aria-hidden="true"></i></button></div></main>
 <div id="bottom"></div>
 <div id="say" role="status"></div>
 </div>

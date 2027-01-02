@@ -1,9 +1,9 @@
-import { goal as finishLine, hop, play, rest } from './jump.js?v=86f8f437c2'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=86f8f437c2'
-import { courses, steer, SAME } from './courses.js?v=86f8f437c2'
-import { pack, unpack } from './share.js?v=86f8f437c2'
-import { record, same, put, shape, when } from './log.js?v=86f8f437c2'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=86f8f437c2'
+import { goal as finishLine, hop, play, rest } from './jump.js?v=70126d33eb'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=70126d33eb'
+import { courses, steer, SAME } from './courses.js?v=70126d33eb'
+import { pack, unpack } from './share.js?v=70126d33eb'
+import { record, same, put, shape, when } from './log.js?v=70126d33eb'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=70126d33eb'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -403,7 +403,7 @@ const find = (more = false) => run('コースを最大3つ考えています', a
   step(100)
   await new Promise(ok => setTimeout(ok, 350)) // 100%が見えてから開く
   unless(mine)
-  s.sent = more ? '別のコースにしました' : ''
+  s.sent = list.length < COLORS.length ? `${COLORS.length}つ作れず、${list.length}つだけになりました。輪を動かすか、時間や「寄りたい所」を変えると、増えることがあります` : more ? '別のコースにしました' : ''
   s.used = used
   s.courses = list.map((c, i) => ({ ...c, extra, hours: s.hours, plan: want + (s.dest ? direct : 0), from: s.from, dest, loop: !s.dest, ride, mode, avoid, color: COLORS[i], madeAt: +now, arriveBy: +now + (direct + detour + buffer(direct)) * 1000 }))
   s.course = s.courses[0]; keepMade(s.course)
@@ -828,23 +828,20 @@ const stopRow = (name, detail, mark, place, extra) => el('li', { className: mark
 
 /** シートを引き上げなくても、押せば中身が見えるように */
 const moreText = () => high() ? '閉じる' : 'コースの詳細を見る'
-const more = () => el('button', { id: 'more', type: 'button', className: 'quiet', onclick: () => sheet(high() ? 'low' : 'high') }, el('span', {}, moreText()), el('i', { attrs: { 'aria-hidden': 'true' } })) // 閉じている時は＋、開いている時は−
 
 /** 着く時刻を、回る順に。最後は到着地 */
 const arrivals = (c, at = c.madeAt) => { return [...c.stops, { travel: c.finalTravel, stay: 0 }].map(x => { const then = at + x.travel * 1000; at = then + x.stay * 1000; return clock(then) }) }
 
 function courseView() {
-  const few = s.courses.length < COLORS.length, c = s.course, stays = c.stops.some(x => x.stay), swap = i => { const n = toggleStay(c, i); s.courses = s.courses.map(x => x === c ? n : x); s.course = n; draw() }, spent = courseTime, times = arrivals(c)
+  const c = s.course, stays = c.stops.some(x => x.stay), swap = i => { const n = toggleStay(c, i); s.courses = s.courses.map(x => x === c ? n : x); s.course = n; draw() }, spent = courseTime, times = arrivals(c)
   pins([...c.from && !c.loop ? [{ ...c.from, ...START }] : [], ...c.stops.map((x, i) => ({ ...x.place, kind: 'stop', mark: String(i + 1) })), { ...c.dest, kind: 'goal' }], s.courses.map(x => ({ path: x.path, color: x.color, on: x === c })))
   return {
-    body: [few && el('p', { id: 'few' }, el('b', {}, `${COLORS.length}つ作れず、${s.courses.length}つだけになりました`), '丸を動かすか、時間や「寄りたい所」を変えると、増えることがあります。'),
-      s.courses.length > 1 && el('div', { className: 'choice', attrs: { role: 'group', 'aria-label': 'コースを選ぶ' } }, s.courses.map((x, i) => {
+    body: [s.courses.length > 1 && el('div', { className: 'choice', attrs: { role: 'group', 'aria-label': 'コースを選ぶ' } }, s.courses.map((x, i) => {
         const b = el('button', { type: 'button', className: 'tall', attrs: { 'aria-pressed': x === c, 'data-key': `course-${i}`, 'aria-label': `コース${i + 1}、${minutes(spent(x))}` }, onclick: () => { s.course = x; keepMade(x); s.sent = ''; draw() } }, el('i', { className: 'line' }), el('b', {}, `コース${i + 1}`), minutes(spent(x)))
         b.style.setProperty('--c', x.color)
         return b
       })),
-      el('div', {}, el('h1', { className: 'via' }, c.stops.map(x => x.place.name).join(' → ')), note(`${stays ? `${MODES[c.mode]}で観光` : `${OUTING[c.mode]}のみ`} ・ ${clock(c.madeAt + spent(c) * 1000)}ごろ${c.loop ? 'に戻る' : '到着'}`), c.extra > 600 && note(`丸までの行き帰り 約${minutes(c.extra)}を足しています`), gap(c),
-        el('div', { className: 'tools' }, more())),
+      el('div', {}, el('h1', { className: 'via' }, c.stops.map(x => x.place.name).join(' → ')), note(`${stays ? `${MODES[c.mode]}で観光` : `${OUTING[c.mode]}のみ`} ・ ${clock(c.madeAt + spent(c) * 1000)}ごろ${c.loop ? 'に戻る' : '到着'}`), c.extra > 600 && note(`丸までの行き帰り 約${minutes(c.extra)}を足しています`), gap(c)),
       el('ol', { className: 'stops' }, stopRow(c.from?.name ?? '出発する場所', `${clock(c.madeAt)} 出発`, '発'), c.stops.map((x, i) => stopRow(x.place.name, `${times[i]}ごろ着 ・ 移動${minutes(x.travel)}${x.stay ? ` ・ 滞在${minutes(x.stay)}` : ''}`, String(i + 1), x.place, stayChoice(x, i, () => swap(i)))),
         stopRow(c.loop ? `${c.dest.name}に戻る` : c.dest.name, `${times.at(-1)}ごろ着 ・ 移動${minutes(c.finalTravel)}`)),
       fromNote(c),
@@ -852,7 +849,7 @@ function courseView() {
       note([c.again > .2 && '一部で同じ道を通ります。', wantsApple() && c.mode === 'car' ? 'Appleマップでは、道が変わることがあります。' : c.miss > SAME && 'Googleマップでは、一部が違う道になりそうです。',
         `時間は目安で、渋滞は入っていません。${stays ? '営業時間もご確認ください。' : ''}`].filter(Boolean).join('')),
       el('div', { className: 'tools last' }, heart(courseRecord(c), '', true), quiet('友達に送る', () => sendCourse(c)))],
-    peek: 1 + (s.courses.length > 1) + few,
+    peek: 1,
     bottom: [opensAs(c.mode, c.dest), sendTo(app => `${minutes(spent(c))}のコースを${app}に送る`, [c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from)], depart),
       el('button', { id: 'other', type: 'button', className: 'quiet under', onclick: () => sure('今のコースはリセットされます。\nいいですか？', '時間や乗りものの設定は残ります', '作り直す', () => find(true)) }, signed('別のコースを作る'))],
   }
@@ -865,8 +862,8 @@ function tripView() {
   pins([...c.from && !c.loop ? [{ ...c.from, ...START }] : [], ...c.stops.map((x, i) => ({ ...x.place, kind: 'stop', mark: String(i + 1) })), { ...c.dest, kind: 'goal' }], [{ path: c.path, color: c.color, on: true }])
   const scheme = app === 'apple' ? 'maps://' : IOS && 'comgooglemaps://', label = [icon(app), 'マップアプリに戻る'] // 道を渡さずに開くと、案内の続きがそのまま出る
   return {
-    body: [el('ol', { className: 'stops brief', attrs: { 'aria-label': '立ち寄る順番' } }, stopRow(c.from?.name ?? '出発した場所', `${clock(at)} 出発`, '発'),
-      c.stops.map((x, i) => stopRow(x.place.name, `${times[i]}ごろ着${x.stay ? ` ・ ${minutes(x.stay)}くらい過ごす` : ''}`, String(i + 1))), stopRow(c.loop ? `${c.dest.name}に戻る` : c.dest.name, `${times.at(-1)}ごろ着`)),
+    body: [el('ol', { className: 'stops', attrs: { 'aria-label': '立ち寄る順番' } }, stopRow(c.from?.name ?? '出発した場所', `${clock(at)} 出発`, '発'),
+      c.stops.map((x, i) => stopRow(x.place.name, `${times[i]}ごろ着${x.stay ? ` ・ ${minutes(x.stay)}くらい過ごす` : ''}`, String(i + 1), x.place)), stopRow(c.loop ? `${c.dest.name}に戻る` : c.dest.name, `${times.at(-1)}ごろ着`)),
       walkGuide(c),
       note('寄り道はすべて地図アプリに渡してあります。この画面を触らなくても、案内は続きます。案内が消えてしまった時は、左上の「プレビューに戻る」から送り直せます。')],
     peek: 1,
@@ -889,7 +886,7 @@ function sharedView() {
   const { rec, mine, places, way, route, mode, toDest, path, keep } = s.shared, last = places.at(-1), old = mine && logged(rec), at = old?.at, lead = `1つ目の場所までは、${origin(rec.from)?.name ?? '今いる場所'}から案内します。`
   pins(places.map((p, i) => toDest && p === last ? { ...p, kind: 'goal' } : { ...p, kind: 'stop', mark: String(i + 1) }), [{ path, color: COLORS[0], on: true }])
   return {
-    body: [el('div', {}, note(!mine ? '送られてきたコース' : at ? `${day(at)}に行ったコース` : old?.made ? `${day(old.made)}に作ったコース` : 'お気に入りのコース'), el('h1', {}, `${MODES[mode]}で${rec.stops.length}か所`), el('div', { className: 'tools' }, more())),
+    body: [el('div', {}, note(!mine ? '送られてきたコース' : at ? `${day(at)}に行ったコース` : old?.made ? `${day(old.made)}に作ったコース` : 'お気に入りのコース'), el('h1', {}, `${MODES[mode]}で${rec.stops.length}か所`)),
       el('ol', { className: 'stops' }, stopRow(origin(rec.from)?.name ?? '今いる場所', '出発', '発'), places.map((p, i) => stopRow(p.name, '', toDest && p === last ? null : String(i + 1), p))),
       walkGuide({ mode, dest: last }),
       note(`${mine ? lead : ''}営業時間は要確認です。`),
@@ -919,7 +916,7 @@ function sheet(to) {
   $('grip').ariaExpanded = String(to !== 'down')
   $('grip').replaceChildren(...to === 'down' && !placing() ? [icon('back'), '引き上げて、メニューを出す'] : [])
   if (to !== 'down' || placing()) $('grip').ariaLabel = to === 'down' ? 'メニューを上げる' : 'メニューを下げて、地図を広く見る'; else $('grip').removeAttribute('aria-label')
-  if ($('more')) $('more').firstChild.textContent = moreText()
+  $('more').firstChild.textContent = moreText()
   map?.resize()
   if (map && (under !== pad || over !== head)) {
     const { clientWidth: w, clientHeight: h } = map.getContainer(), keep = set && looked && to === 'down' // 見て回っている間は、地図をその場から動かさない
@@ -933,8 +930,10 @@ function sheet(to) {
 }
 /** 低い段の高さは、見せたい項目（先頭からpeek個、なければ全部）がちょうど収まるように決める */
 function measure(peek) {
+  const list = $('body').querySelector('.stops'); $('veil').hidden = !list // 立ち寄る順番は少しだけ見せ、薄くなった所に「コースの詳細を見る」を乗せる
   const last = [...$('body').children].slice(0, peek || undefined).at(-1)
-  const top = $('sheet').getBoundingClientRect().top, inside = last ? last.getBoundingClientRect().bottom - top + $('body').scrollTop : 0
+  const top = $('sheet').getBoundingClientRect().top - $('body').scrollTop
+  const inside = list ? list.getBoundingClientRect().top - top + (innerHeight > 700 ? 128 : 84) : last ? last.getBoundingClientRect().bottom - top : 0
   const grip = step === 'down' ? $('grip').offsetHeight - 20 : 0 // 下げている間は、つまみが大きい
   $('bottom').dataset.zone = set ? 'ready' : 'area'; const zone = placing() ? $('bottom').offsetHeight : 0
   delete $('bottom').dataset.zone
@@ -943,7 +942,7 @@ function measure(peek) {
   const want = Math.round(inside - grip + 14 + full), most = $('sheet').offsetHeight
   heights = { high: most, low: Math.min(want, most), down: placing() ? 20 + zone : 44 + full - extra }
   drawZone()
-  $('body').style.setProperty('--room', `${$('bottom').offsetHeight}px`)
+  $('sheet').style.setProperty('--room', `${$('bottom').offsetHeight}px`)
   return want > most
 }
 let peeking, opened = 0
@@ -1059,6 +1058,7 @@ function welcome() {
 hello.onclick = () => { if (Date.now() - opened > 500) welcome() } // 急いでいる時は触って飛ばす。「終了する」の続けて2回押しでは飛ばさない
 hello.onanimationend = e => { if (e.animationName === 'bye') welcome() }
 $('tip').after(quiet('やめる', stop))
+$('more').onclick = () => sheet(high() ? 'low' : 'high') // 閉じている時は＋、開いている時は−
 $('track').onpointerdown = hop // 枠の外では跳ねない
 addEventListener('popstate', () => { if (location.hash !== hash) return; if ($('ask').open) $('ask').close(); else if (s.busy) stop(); else backward()?.(); drawNav() })
 $('ask').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close() } // 外側を押したら、やめる
