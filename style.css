@@ -34,7 +34,7 @@ html { overscroll-behavior: none }
 /* 下のボタンに隠れない余白。paddingだと、中身が短い時にSafariがスクロールさせてくれない */
 #body::after { content: ''; flex: none; height: var(--room, 168px) } /* 一番下まで動かした時に、最後のものがボタンに隠れないように */
 [data-sheet=high] #body { overflow-y: auto }
-:is([data-screen=course], [data-screen=trip], [data-screen=shared]) #body { gap: 14px }
+:is([data-screen=course], [data-screen=shared]) #body { gap: 14px }
 #bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: #fff; padding: 10px 20px calc(var(--foot) + var(--slot)); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center }
 /* 一番下の1段（.duo）は、左が戻る・右が進む。どの画面でも同じ高さ。その下（--slot）は「終了してスタート画面に戻る」か短い説明の場所 */
 :root { --foot: max(12px, calc(env(safe-area-inset-bottom) - 8px)); --slot: 52px }
@@ -278,9 +278,9 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 /* overflow: clip は、下から出てくる途中で、中身を見せようと勝手に送られて動きが飛ぶのを防ぐ */
 #over { overflow: clip; width: 100%; max-width: 520px; max-height: none; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit }
 #over::backdrop, #ask::backdrop { background: #17262b80 }
-/* 緑の丸が何かの説明。時間と乗りものの画面で、地図の上に出す。赤い知らせが出ている間は隠す */
-#legend { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 50%; width: max-content; margin: 0; padding: 6px 16px; border-radius: 14px; background: #fffffff0; font-size: 14px; font-weight: 600; line-height: 1.45; text-align: center; translate: -50% 0; box-shadow: 0 1px 6px #17262b2e }
-#over:not([data-first]) #legend, #over:has(#far:not([hidden])) #legend { visibility: hidden }
+/* 緑の丸が何かの説明。時間と乗りものの画面で、丸の下、重ねた画面のすぐ上に出す */
+#legend { position: fixed; left: 50%; width: max-content; margin: 0; padding: 7px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.45; text-align: center; translate: -50% 0; box-shadow: 0 2px 8px #17262b59; animation: dim .5s .25s ease-out backwards }
+#over:not([data-first]) #legend { visibility: hidden }
 #legend[hidden] { display: none }
 #over[data-first]::backdrop { background: #17262b24 } /* 時間と乗りものの画面は、丸がどう変わるか見えるように、地図をあまり暗くしない */
 #over #history { position: fixed; right: max(12px, calc(50vw - 248px)) }
@@ -331,7 +331,7 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 [data-screen=plan] #over > :first-child > :first-child h2 { margin-bottom: 16px }
 [data-screen=plan] #over h2 { font-size: min(17px, 4.4vw) } /* 長い見出しも、どの幅でも1行に収める */
 #history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 17px); width: 46px; height: 50px; padding: 0; display: none; place-items: center; filter: drop-shadow(0 2px 3px #17262b59) } /* 看板と上端・下端をそろえる */
-:is([data-base=start], [data-base=trip]) #history { display: grid }
+[data-base=start] #history { display: grid }
 /* 履歴とお気に入り */
 .titled, .log { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .titled h1, .log > :first-child { flex: 1; min-width: 0; text-align: left }
@@ -374,18 +374,16 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 [data-say] #say { display: flex }
 #say img { width: 19px; height: 19px; margin: -4px 2px -3px 3px; vertical-align: middle }
 #say .whole { white-space: nowrap }
-[data-say=kept] #say { padding-right: 52px; font-size: clamp(14px, 3.8vw, 15px) }
-[data-say=kept] #history { z-index: 10; right: calc(6% + 8px); transform: scale(.72); transform-origin: 100% 30%; animation: nudge .45s .45s ease-in-out 6 alternate }
-@keyframes nudge { from { transform: scale(.72) } to { transform: translateY(5px) scale(.72) } }
+[data-say=kept] #say { font-size: clamp(14px, 3.8vw, 15px) }
 [data-sheet=high] :is(#locate, #gear), [data-base=pick]:has(#aim > .goal) #locate { visibility: hidden } /* 現在地へ飛べるのは、出発地の旗を立てる時だけ */
 #gear { position: absolute; left: 12px; bottom: calc(100% + 12px); width: 46px; height: 46px; display: none; place-items: center; border-radius: 50%; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40 }
 #gear .icon { width: 24px; height: 24px }
 [data-base=start] #gear { display: grid }
 body:has(#body .gauge):has(#bottom:not([data-zone])) :is(#gear, #locate) { visibility: hidden } /* ゲージが出て地図が狭い時は、右上のブックマークと重なるので隠す */
-@media (prefers-reduced-motion: reduce) { #say, #far, [data-say=kept] #history { animation: none } }
+@media (prefers-reduced-motion: reduce) { #say, #far { animation: none } }
 @media (max-width: 350px) { #say { padding-inline: 10px } #title, :is(#zone, #ready) h1 { font-size: 18px } .step { gap: 6px } .step .pic { width: 36px; height: 36px } .step ~ .note { font-size: 12px } }
 #zone h1 { font-size: min(4.9vw, 24px) } /* 長いので、どの幅でも1行に収める */
-/* 左上＝1つ前へ戻る、右上＝履歴（最初の画面と、案内中）。*/
+/* 左上＝1つ前へ戻る、右上＝履歴（最初の画面）。*/
 body { --under: 8px }
 #back { position: absolute; z-index: 6; left: 12px; top: calc(env(safe-area-inset-top) + var(--under)); display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px 0 12px; border: 1.5px solid var(--go); border-radius: 23px; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40; font-size: 16px; font-weight: 600; white-space: nowrap }
 #back .icon { width: 18px; height: 18px }
@@ -395,6 +393,7 @@ body { --under: 8px }
 #state::before { content: ""; position: absolute; left: 16px; right: 16px; bottom: 100%; height: var(--rope); border: solid #8a5a2b; border-width: 0 2px }
 .choice span { word-break: keep-all; line-height: 1.25 }
 #state b { font-weight: inherit; white-space: nowrap }
+#state.two { height: 44px; line-height: 1.35; text-align: center } /* 履歴のページ。上に何か、下に作った日時 */
 /* 縦の短い画面では、看板まで出すと丸が隠れる */
 @media (max-height: 700px) {
   [data-base=start]:not([data-sheet=down]) #state { display: none }
@@ -572,17 +571,11 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 #ask .quiet { white-space: normal }
 #ask .pair > * { font-size: min(16px, 4.2vw) }
 #ask .note { text-wrap: balance }
-/* 出かけ終わった時のボタンと、その後のあいさつ。緑＝進む、薄い赤＝消す、とは違う色にする */
-.duo > .over { background: #ffc857; color: var(--ink); font-size: min(17px, 4vw) }
-.over + .send { flex: 0 0 clamp(72px, 22%, 88px); flex-direction: column; gap: 1px }
-.over + .send b { display: flex; align-items: center; gap: 5px }
-.over + .send b .icon + .icon { width: 15px; height: 15px; rotate: 180deg }
-.over + .send small { font-size: 12px; font-weight: 600; line-height: 1.2 }
-@media (max-width: 350px) { .over .icon { display: none } }
-#ask.bye::before { content: ""; display: block; height: 96px; margin-bottom: 12px; background: url(snail.webp) center / contain no-repeat }
-#ask.bye .pair { grid-template-columns: 1fr }
-#ask.bye .note { word-break: keep-all }
-#ask .pair [hidden] { display: none }
+/* 地図アプリへ送り出す時の絵 */
+#ask.off::before { content: ""; display: block; height: 132px; margin-bottom: 14px; background: url(send-off.webp) center / contain no-repeat }
+#ask.off h2 { font-size: min(20px, 5vw) }
+#ask.off .note { white-space: pre-line; word-break: keep-all }
+#ask .send { white-space: nowrap }
 #ask .shut .icon { width: 18px; height: 18px }
 #ask:has(.shut:not([hidden])) h2 { padding: 0 32px; text-wrap: balance }
 @media (max-height: 600px) { [data-base=start]:not([data-sheet=down]) #locate { visibility: hidden } } /* 一番小さい画面では、右上のブックマークと重なる */
