@@ -1,5 +1,5 @@
 // 無料の公開サービスとのやり取り。どれも登録・鍵なしで、好意で動いているので回数を抑える。
-import { distance, interleave } from './planner.js?v=ea18b52ed7'
+import { distance, interleave } from './planner.js?v=f1f2e57418'
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 const VALHALLA = 'https://valhalla1.openstreetmap.de/'
