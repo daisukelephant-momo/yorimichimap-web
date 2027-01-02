@@ -270,6 +270,8 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 /* overflow: clip は、下から出てくる途中で、中身を見せようと勝手に送られて動きが飛ぶのを防ぐ */
 #over { overflow: clip; width: 100%; max-width: 520px; max-height: none; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit }
 #over::backdrop, #ask::backdrop { background: #17262b80 }
+#over[data-first]::backdrop { background: #17262b24 } /* 最初の画面は、丸がどう変わるか見えるように、地図をあまり暗くしない */
+#over #history { position: fixed; right: max(12px, calc(50vw - 248px)) }
 /* 消える前の確認。画面の真ん中に出す */
 #ask { width: min(340px, calc(100% - 40px)); margin: auto; padding: 24px 16px 16px; border: 0; border-radius: 24px; background: #fff; color: inherit; text-align: center }
 #ask > div:focus { outline: 0 }
@@ -361,8 +363,8 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 #say img { width: 19px; height: 19px; margin: -4px 2px -3px 3px; vertical-align: middle }
 #say .whole { white-space: nowrap }
 [data-say=kept] #say { padding-right: 52px; font-size: clamp(14px, 3.8vw, 15px) }
-[data-say=kept] #history { z-index: 10; transform: translateX(-8px) scale(.72); transform-origin: 100% 30%; animation: nudge .45s .45s ease-in-out 6 alternate }
-@keyframes nudge { from { transform: translateX(-8px) scale(.72) } to { transform: translate(-8px, 5px) scale(.72) } }
+[data-say=kept] #history { z-index: 10; right: calc(6% + 8px); transform: scale(.72); transform-origin: 100% 30%; animation: nudge .45s .45s ease-in-out 6 alternate }
+@keyframes nudge { from { transform: scale(.72) } to { transform: translateY(5px) scale(.72) } }
 [data-sheet=high] :is(#locate, #gear), [data-base=pick]:has(#aim > .goal) #locate { visibility: hidden } /* 現在地へ飛べるのは、出発地の旗を立てる時だけ */
 #gear { position: absolute; left: 12px; bottom: calc(100% + 12px); width: 46px; height: 46px; display: none; place-items: center; border-radius: 50%; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40 }
 #gear .icon { width: 24px; height: 24px }
@@ -396,7 +398,7 @@ body { --under: 8px }
 #body { transition: opacity .15s }
 [data-base=start] #sheet { transition-duration: .65s } /* 地図の動きと同じ長さ */
 [data-drag] #sheet { transform: translateY(calc(var(--high) - var(--down))); transition-duration: .3s }
-[data-drag] #body, [data-base=start][data-sheet=down] #body { opacity: 0 } /* 下げている間は、まとめ（#ready）だけ見せる */
+[data-drag] #body, [data-base=start][data-sheet=down] #body { opacity: 0; transition: none } /* 下げている間は、まとめ（#ready）だけ見せる */
 [data-lift] #body { opacity: 1 !important }
 @media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #body { transition: none } }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }

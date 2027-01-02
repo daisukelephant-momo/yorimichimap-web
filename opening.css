@@ -24,6 +24,7 @@
 .heading-sub { display:block; margin-top:14px; color:var(--route); font-size:clamp(15px,4.6vw,20px); font-weight:800; line-height:1.6; letter-spacing:.06em }
 /* コイン取りの記録。見た目は小さく、押せる所は広く */
 #coins { position:relative; display:flex; align-items:center; gap:5px; width:fit-content; height:30px; margin:8px auto 0; padding:0 11px 0 6px; border-radius:15px; background:#fffaf0d9; color:var(--ink); font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums }
+#coins[hidden] { display:none }
 #coins::after { content:""; position:absolute; inset:-8px }
 #coins i { width:20px; height:20px; background:url(coin.webp) center/contain no-repeat }
 #coins b { font-weight:700 }
