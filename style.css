@@ -68,7 +68,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .choice.courses { display: flex; gap: 6px }
 .courses button { flex: 1 }
 .courses button, .courses b { font-size: min(15px, 4vw) }
-.courses #other { flex: 0 0 62px; gap: 5px; background: var(--mint); color: var(--go); font-size: 11px }
+.courses #other { flex: 0 0 62px; gap: 5px; font-size: 11px }
 .courses #other .icon { width: 20px; height: 20px }
 .choice button:disabled { opacity: .4; cursor: default }
 .choice [aria-pressed=true] { background: var(--ink); color: #fff }
