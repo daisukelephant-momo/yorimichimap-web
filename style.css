@@ -287,9 +287,10 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 #over { overflow: clip; width: 100%; max-width: 520px; max-height: none; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit }
 #over::backdrop, #ask::backdrop { background: #17262b80 }
 /* 緑の丸が何かの説明。時間と乗りものの画面で、丸の下、重ねた画面のすぐ上に出す */
-#legend { position: fixed; left: 50%; width: max-content; margin: 0; padding: 7px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.45; text-align: center; translate: -50% 0; box-shadow: 0 2px 8px #17262b59; animation: dim .5s .25s ease-out backwards }
+#legend { white-space: pre-line; position: fixed; left: 50%; width: max-content; margin: 0; padding: 7px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.45; text-align: center; translate: -50% 0; box-shadow: 0 2px 8px #17262b59; animation: dim .5s .25s ease-out backwards }
 #over:not([data-first]) #legend { visibility: hidden }
 #legend[hidden] { display: none }
+#over[data-stuck] #legend { display: block !important } /* data-stuck＝地図を動かそうとした。説明を出す場所がない小さい画面でも、知らせは出す */
 #over[data-first]::backdrop { background: none } /* 時間と乗りものの画面は、丸がどう変わるか見えるように、地図を暗くしない */
 #over #history { position: fixed; right: max(12px, calc(50vw - 248px)) }
 /* 消える前の確認。画面の真ん中に出す */
@@ -341,7 +342,7 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 #over[data-page=plan] > :first-child { gap: 14px }
 /* 基本設定の間は、地図は見るだけ。触れないと分かるように、地図だけ色をなくす（丸と札は緑のまま） */
 #map canvas { transition: filter .4s }
-[data-screen=plan] #map canvas { filter: grayscale(.3) } /* 色を70%残す */
+[data-screen=plan] #map canvas { filter: grayscale(.5) brightness(.95) } /* 色を50%残し、黒を5%重ねた明るさ */
 [data-screen=plan] #area .icon { display: none }
 #over[data-page=plan] h2 { font-size: min(15px, 4.1vw) } /* 見出しは「基本設定」。その下の小さい見出し */
 #history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 17px); width: 46px; height: 50px; padding: 0; display: none; place-items: center; filter: drop-shadow(0 2px 3px #17262b59) } /* 看板と上端・下端をそろえる */
@@ -425,7 +426,7 @@ body { --under: 8px }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }
 :is(#zone, #ready) { width: 100%; text-align: left }
 .quiet.wide { display: flex; justify-content: center; width: 100%; min-height: 48px; margin: 12px 0 8px; border: 1.5px solid var(--go); border-radius: 16px; background: #fff; font-size: 16px } /* #moreと同じ、その場で開くボタンの緑の線 */
-body:has(#bottom[data-zone=area]) #grip { visibility: hidden } /* 4番は上げ下げできないので、つまみを出さない */
+:is([data-base=pick], body:has(#bottom[data-zone=area])) #grip { visibility: hidden } /* 2・3・4番は上げ下げできないので、つまみを出さない */
 :is(#zone, #ready) .duo { margin-top: 14px }
 /* 地図アプリに送るボタンを2つ並べる時 */
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
