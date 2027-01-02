@@ -123,20 +123,26 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #busy[data-think] > div { padding-top: 10px }
 #busy[data-think] #think { width: 122px; margin: 0 auto 4px }
 #busy[data-think] #percent { font-size: 42px }
-[data-think] #track { height: 200px; margin: 0 12px 12px; border: 2px dashed #8fbdb2; border-radius: 18px; overflow: hidden; background: linear-gradient(#e6f3f1, #f6faf3); cursor: pointer }
-[data-think] #track:active:not(.goal) { background: #d9ede8 }
-[data-think] #track.goal { border-color: transparent; background: #f4f5f3 }
-#here { position: absolute; z-index: 1; left: 50%; bottom: 139px; padding: 6px 14px; border-radius: 16px; background: var(--go); color: #fff; font-size: 15px; line-height: 1.3; white-space: nowrap; translate: -50% 0; animation: here .6s ease-in-out infinite alternate; pointer-events: none }
+/* --soil＝道の下の土の厚み。穴は、土ごと切れて見える */
+[data-think] #track { --soil: 20px; --sky: linear-gradient(#e6f3f1, #f6faf3); height: 220px; margin: 0 12px 12px; border: 2px dashed #8fbdb2; border-radius: 18px; overflow: hidden; background: linear-gradient(#d9ad74, #b98549) bottom / 100% 27px no-repeat, var(--sky); cursor: pointer }
+[data-think] #track:active:not(.goal) { --sky: linear-gradient(#d9ede8, #d9ede8) }
+[data-think] #track.goal { border-color: transparent; --sky: linear-gradient(#f4f5f3, #f4f5f3) }
+#here { position: absolute; z-index: 2; left: var(--at, 50%); bottom: 159px; padding: 6px 14px; border-radius: 16px; background: var(--go); color: #fff; font-size: 15px; line-height: 1.3; white-space: nowrap; translate: -50% 0; animation: here .6s ease-in-out infinite alternate; pointer-events: none }
 #here::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 2px; background: inherit; rotate: 45deg }
 @keyframes here { to { transform: translateY(-7px) } }
 #busy:not([data-think]) #here, :is(.on, .goal) > #here { display: none }
-[data-think] #rider { position: absolute; left: 50%; bottom: 11px; margin-left: -58px }
-[data-think] #track svg { position: absolute; left: 0; bottom: 0 }
+[data-think] #rider { position: absolute; left: var(--at, 50%); bottom: calc(11px + var(--soil)); margin-left: -58px }
+[data-think] #track svg { position: absolute; left: 0; bottom: var(--soil) }
 #rider { display: block }
 /* 跳ねて取るコインと、取った数 */
 .coin, #purse::before { width: 30px; height: 30px; background: url(coin.webp) center / contain no-repeat }
 .coin { position: absolute; margin: 0 0 -15px -15px; animation: spin .55s ease-in-out infinite alternate }
 .coin.got { animation: got .35s ease-out both }
+/* よける穴と石ころ。道の上、カタツムリの後ろ */
+.hole { position: absolute; bottom: 0; height: 35px; box-sizing: border-box; translate: -50% 0; border: solid #7d4f25; border-width: 0 4px; background: linear-gradient(#f6faf3 7px, #4a3120 7px, #120b07 70%) }
+.stone { position: absolute; bottom: calc(9px + var(--soil)); width: 30px; height: 20px; translate: -50% 0; border-radius: 48% 52% 22% 26% / 78% 70% 30% 28%; background: radial-gradient(circle at 34% 24%, #c9c3b6, #8d8678 55%, #625c51); box-shadow: inset 0 -2px #4d483f }
+[data-think] #rider, .coin { z-index: 1 }
+.oops path { animation-play-state: paused !important }
 @keyframes spin { from { transform: none } to { transform: scaleX(.25) } }
 @keyframes got { to { transform: translateY(-26px) scale(1.5); opacity: 0 } }
 #purse { position: absolute; z-index: 1; right: 14px; top: 14px; display: flex; align-items: center; gap: 4px; font-size: 18px; font-variant-numeric: tabular-nums; transform-origin: 80% 50% }
@@ -145,7 +151,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #track:not(.goal) :is(#cheer, #pole), #busy:not([data-think]) :is(#cheer, #pole) { display: none }
 .goal path, .goal img { animation-play-state: paused !important }
 #cheer { position: absolute; left: 0; right: 0; top: 8px; color: var(--route); font-size: 30px; animation: cheer .45s cubic-bezier(.3, 1.6, .5, 1) both }
-#pole { position: absolute; left: calc(50% + 62px); bottom: 10px; width: 5px; height: 128px; border-radius: 3px; background: #8a5a2b; animation: pole .4s ease-out both }
+#pole { position: absolute; left: calc(var(--at, 50%) + 62px); bottom: calc(10px + var(--soil, 0px)); width: 5px; height: 128px; border-radius: 3px; background: #8a5a2b; animation: pole .4s ease-out both }
 #pole::after { content: ""; position: absolute; left: 5px; top: 3px; width: 48px; height: 32px; border: 2px solid var(--ink, #17262b); border-radius: 0 4px 4px 0; background: repeating-conic-gradient(#17262b 0 25%, #fff 0 50%) 0 0 / 16px 16px }
 @keyframes cheer { from { transform: scale(.4); opacity: 0 } }
 @keyframes pole { from { transform: translateX(110px) } }
@@ -234,6 +240,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
 #ring { position: absolute; z-index: 1; width: var(--ring); height: var(--ring); left: var(--rx, 50%); top: var(--ry, calc(50% + (var(--head, 0px) - var(--pad, 0px)) / 2)); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
 [data-base=start] #ring { display: block; transition: scale .18s cubic-bezier(.3, 1.6, .5, 1), box-shadow .18s }
+[data-edge] #ring { box-shadow: 0 0 0 5px #0d746640 } /* ふちに引っ掛かっている間 */
 [data-carry] #ring { scale: 1.05; background: #0d746638; box-shadow: 0 10px 26px #17262b59 } /* 長押しで持ち上げた時 */
 /* この丸が何かを、丸の線の上に書いておく */
 #area { display: flex; align-items: center; gap: 5px; position: absolute; left: 50%; top: clamp(-15px, calc(var(--ring) - 85px), -2px); transform: translate(-50%, -50%); padding: 3px 12px; border-radius: 14px; background: var(--go); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.5; white-space: nowrap }
@@ -262,7 +269,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 [data-screen=plan] #over > :first-child > :first-child h2 { margin-bottom: 16px }
 #history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + var(--under)); width: 46px; height: 46px; display: none; place-items: center; border-radius: 50%; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40 }
 #history .icon { width: 24px; height: 24px }
-[data-base=start] #history { display: grid }
+:is([data-base=start], [data-base=trip]) #history { display: grid }
 /* 履歴とお気に入り */
 .titled, .log { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .titled h1, .log > :first-child { flex: 1; min-width: 0; text-align: left }
@@ -302,7 +309,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 [data-base=start] #gear { display: grid }
 @media (prefers-reduced-motion: reduce) { #say { animation: none } }
 @media (max-width: 350px) { #say { padding-inline: 10px } #title, :is(#zone, #ready) h1 { font-size: 18px } [data-base=start] #state b { font-size: 15px !important } }
-/* 左上＝1つ前へ戻る、右上＝履歴（最初の画面だけ）。*/
+/* 左上＝1つ前へ戻る、右上＝履歴（最初の画面と、案内中）。*/
 body { --under: 8px }
 #back { position: absolute; z-index: 6; left: 12px; top: calc(env(safe-area-inset-top) + var(--under)); display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px 0 12px; border: 1.5px solid var(--go); border-radius: 23px; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40; font-size: 16px; font-weight: 600; white-space: nowrap }
 #back .icon { width: 18px; height: 18px }
@@ -313,7 +320,7 @@ body { --under: 8px }
 }
 [data-two]:not([data-over]) #back { gap: 3px; padding: 0 12px 0 8px; font-size: 14px; line-height: 1.25; text-align: left }
 @media (max-width: 392px) { [data-two]:not([data-over]) #state { left: 146px; right: 8px } }
-@media (max-width: 430px) { [data-screen=trip]:not([data-over]) #state { left: 166px; right: 8px } }
+@media (max-width: 430px) { [data-screen=trip]:not([data-over]) #state { left: 166px; right: 58px } }
 /* 今の状態を書いた、小さな木の看板。地図の真ん中の上からぶら下がる。*/
 #state { --rope: 18px; position: absolute; z-index: 3; left: 0; right: 0; width: fit-content; top: calc(env(safe-area-inset-top) + 17px); display: flex; align-items: center; height: 28px; margin: 0 auto; padding: 0 14px; border: 1.5px solid #7a4a1e; border-radius: 5px 7px 4px 6px; background: radial-gradient(circle at 6px 50%, #5b3513 1.6px, #0000 2.1px), radial-gradient(circle at calc(100% - 6px) 50%, #5b3513 1.6px, #0000 2.1px), repeating-linear-gradient(1.5deg, #0000 0 5px, #9a622b40 5px 6px, #0000 6px 9px, #fff3 9px 10px), linear-gradient(#e3b273, #cc9450); box-shadow: 0 2px 5px #17262b59, inset 0 1px #fff6; color: #3c210a; font-size: 13px; font-weight: 700; transform-origin: 50% calc(-1 * var(--rope)); pointer-events: none }
 #state::before { content: ""; position: absolute; left: 16px; right: 16px; bottom: 100%; height: var(--rope); border: solid #8a5a2b; border-width: 0 2px }

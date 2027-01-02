@@ -1,9 +1,9 @@
-import { goal as finishLine, hop, play, rest } from './jump.js?v=fc5ee4cab9'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=fc5ee4cab9'
-import { courses, steer, SAME } from './courses.js?v=fc5ee4cab9'
-import { pack, unpack } from './share.js?v=fc5ee4cab9'
-import { record, same, put, shape, when } from './log.js?v=fc5ee4cab9'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=fc5ee4cab9'
+import { goal as finishLine, hop, play, rest } from './jump.js?v=80464c148c'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=80464c148c'
+import { courses, steer, SAME } from './courses.js?v=80464c148c'
+import { pack, unpack } from './share.js?v=80464c148c'
+import { record, same, put, shape, when } from './log.js?v=80464c148c'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=80464c148c'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -58,7 +58,7 @@ const minutes = t => {
 }
 /** ボタンの言葉に付けるアイコン。同じ言葉には、どの画面でも同じものが付く。絵（pic）は設定の項目だけに使う */
 const SIGNS = { 'これでOK': 'check', '同じにする': 'check', '到着地は出発地と同じ': 'home', 'ここに到着': 'flag', 'ここから出発': 'flag', '地図にピンを立てる': 'flag', 'このエリアにする': 'ring', '設定を編集する': 'tune',
-  'コースを作る': 'route', '自分でコースを作る': 'route', 'やめる': 'close', '作らずに戻る': 'back', 'やっぱりやめる': 'close', '設定をリセット': 'loop', 'リセットする': 'loop', '作り直す': 'shuffle', '消す': 'trash', '履歴から消す': 'trash', '編集する': 'pencil', '終了する': 'exit', '送らずに終了する': 'exit', '検索': 'search', 'はじめる': 'check', '友達に送る': 'send', 'このアプリを友達に教える': 'send' }
+  'コースを作る': 'route', '自分でコースを作る': 'route', 'やめる': 'close', '作らずに戻る': 'back', '案内中に戻る': 'back', 'やっぱりやめる': 'close', '設定をリセット': 'loop', 'リセットする': 'loop', '作り直す': 'shuffle', '消す': 'trash', '履歴から消す': 'trash', '編集する': 'pencil', '終了する': 'exit', '送らずに終了する': 'exit', '検索': 'search', 'はじめる': 'check', '友達に送る': 'send', 'このアプリを友達に教える': 'send' }
 const signed = label => SIGNS[label] ? [icon(SIGNS[label]), label] : [label]
 const quiet = (label, onclick) => el('button', { type: 'button', className: 'quiet', onclick }, signed(label))
 /** 薄い赤の、終わるボタンと消すボタン */
@@ -95,8 +95,9 @@ function startMap() {
   try {
     map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [c.lon, c.lat], zoom: 12, attributionControl: { compact: true }, locale: { 'AttributionControl.ToggleAttribution': '地図の出典', 'Map.Title': '地図' },
       transformCameraUpdate: ({ center: c }) => { // 旗が輪から出ないようにする
-        if (s.page !== 'pick' || !s.center) return {}
-        const at = { lat: c.lat, lon: c.lng }, to = keepIn(at, s.center, .98)
+        const at = { lat: c.lat, lon: c.lng }, zoning = !set && placing() && document.body.hasAttribute('data-drag') // 指で輪を合わせている
+        if (!zoning && (s.page !== 'pick' || !s.center)) return {}
+        const to = zoning ? catchEdge(at) : keepIn(at, s.center, .98)
         return to === at ? {} : { center: new maplibregl.LngLat(to.lon, to.lat) }
       } })
   } catch { set = true; $('map').append(note('地図を表示できませんでした。')); return }
@@ -172,8 +173,16 @@ function keepIn(c, p = leaving(), share = .92) {
   const most = reach() * share, far = p ? distance(p, c) : 0
   return far <= most ? c : { lat: p.lat + (c.lat - p.lat) * most / far, lon: p.lon + (c.lon - p.lon) * most / far }
 }
+/** 現在地（出発地）が輪から抜ける時、ふちで一瞬引っ掛ける。そこから指30pxぶん動かすと抜ける */
+let inside = false
+function catchEdge(c, p = leaving()) {
+  const over = p ? distance(p, c) - reach() : 0, held = !!p && inside && over > 0 && over < 30 * meters(c.lat, map.getZoom())
+  if (over <= 0) inside = true; else if (!held) inside = false
+  document.body.toggleAttribute('data-edge', held)
+  return held ? keepIn(c, p, .985) : c
+}
 let rising
-const rise = () => { clearTimeout(rising); document.body.removeAttribute('data-drag'); drawZone() }
+const rise = () => { clearTimeout(rising); document.body.removeAttribute('data-drag'); document.body.removeAttribute('data-edge'); drawZone() }
 // away＝出発地が丸の外にある。placed＝丸を動かして、まだ「このエリアにする」を押していない
 // set＝エリアを決めた後。輪は地図に固定し、地図は自由に見て回れる。looked＝その間に地図を動かした
 // pages＝コースを作るまでの段の数。出発地も聞く時だけ4つ
@@ -256,7 +265,7 @@ function carryRing() {
   })
   map.on('touchmove', e => {
     if (!carry) { if (Math.hypot(e.point.x - from.x, e.point.y - from.y) > 8) clearTimeout(wait); return }
-    carry.at = spotOf(map.unproject([e.point.x + carry.dx, e.point.y + carry.dy])); drawRing()
+    carry.at = catchEdge(spotOf(map.unproject([e.point.x + carry.dx, e.point.y + carry.dy]))); drawRing()
   })
   map.on('touchend', drop); map.on('touchcancel', drop)
 }
@@ -646,7 +655,7 @@ function slide(go) {
 /** 1つ前に戻る動き。戻る先がない画面ではnull */
 function backward() {
   if (s.shared) return closeShared
-  if (s.trip) return () => { setTrip(null); draw() }
+  if (s.trip) return s.page === 'log' ? () => go('start') : () => { setTrip(null); draw() }
   if (s.course) return () => { s.course = null; go('start') }
   if (deciding && s.page === 'pick') return s.end === deciding ? quit : () => decide()
   if (s.page === 'guide') return endGuide
@@ -680,14 +689,14 @@ function drawSay() {
   hushing = setTimeout(hushSay, stay)
 }
 /** 左上のボタンの文字。「戻る」ではなく、押すと何をするかを書く */
-const backLabel = () => s.shared ? '閉じる' : s.trip ? 'プレビューに戻る' : s.course ? '条件を編集' : deciding && s.end === deciding ? '閉じる' : s.page === 'search' || s.page === 'pick' ? '選び直す' : s.page === 'help' ? '設定' : '閉じる'
+const backLabel = () => s.shared || s.page === 'log' ? '閉じる' : s.trip ? 'プレビューに戻る' : s.course ? '条件を編集' : deciding && s.end === deciding ? '閉じる' : s.page === 'search' || s.page === 'pick' ? '選び直す' : s.page === 'help' ? '設定' : '閉じる'
 /** 1つ前に戻るボタンは、どの画面でも地図の左上。白い画面の一番上は、その画面でたまに使うものだけ */
 function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
   // 左上は1つ前へ戻る。最初の画面には出さず、「設定」は地図の左下に置く
   if ($('reset')) $('reset').hidden = untouched() // 丸を動かしただけの時も、リセットできるように
   $('back').hidden = !back || !!s.shared?.mine; // 履歴のコースは、下の「終了する」で閉じる
-  $('back').onclick = s.course && !s.shared ? () => slide(back) : back
+  $('back').onclick = s.course && !s.shared && s.page !== 'log' ? () => slide(back) : back
   const close = backLabel() === '閉じる' // 閉じるだけの時は、✕の丸いボタン
   $('back').replaceChildren(...close ? [icon('close')] : [icon('back'), backLabel()])
   $('back').ariaLabel = close ? '閉じる' : null
@@ -853,7 +862,8 @@ function gap(c) {
 function opensAs(mode, to) {
   const as = mapsMode(mode, to), only = wantsApple() && mode !== 'car' && 'Appleマップは車だけなので、Googleマップで開きます。'
   if (as === mode) return only && el('p', { id: 'as' }, only)
-  return el('p', { id: 'as' }, only, 'Googleマップは', el('b', {}, `「${MODES[as]}」の案内`), 'で開き、', el('b', {}, `時間も${MODES[as]}の時間`), `が出ます。${mode === 'bicycle' ? '自転車なら、もっと早く着きます。' : 'この国では、バイクの案内が使えないためです。'}`)
+  const guide = el('b', {}, `「${MODES[as]}」の案内`)
+  return el('p', { id: 'as' }, only, el('b', {}, `${MODES[mode]}の場合`), 'は', guide, ...mode === 'bicycle' ? ['で開きます。', el('br'), `時間も${MODES[as]}用なので、もっと早く着きます。`] : [`で、時間も${MODES[as]}のものです。`, el('br'), 'この国では、バイクの案内が使えないためです。'])
 }
 const APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
 /** 「設定」でAppleマップを選んでいても、Appleマップは車しか案内できないので、ほかはGoogleマップに送る */
@@ -921,7 +931,7 @@ function tripView() {
 /** 履歴のコースの乗りもの・時間・場所を設定に入れて、作り直せるようにする */
 function edit(rec) {
   const mid = k => { const all = rec.stops.map(p => p[k]); return (Math.min(...all) + Math.max(...all)) / 2 }
-  closeShared()
+  closeShared(); setTrip(null); s.course = null
   Object.assign(s, { mode: rec.mode, avoid: rec.avoid, from: rec.from ?? null, dest: rec.dest ?? null, center: { lat: mid('lat'), lon: mid('lon') } })
   if (rec.time) s.hours = [1, 2, 3, 5].reduce((a, b) => Math.abs(b * 3600 - rec.time) < Math.abs(a * 3600 - rec.time) ? b : a)
   away = outside(); pages = away ? 4 : 3
@@ -938,10 +948,10 @@ function sharedView() {
       note(`${mine ? lead : ''}営業時間は要確認です。`)],
     peek: 1,
     bottom: [!mine && quiet('自分でコースを作る', closeShared), mine && pickIt('編集する', () => slide(() => edit(rec))),
-      opensAs(mode, last), sendTo(app => `${app}で案内を開く`, [route.at(-1), way ? route.slice(0, -1) : guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid, origin(rec.from)], () => { ride(rec); setTimeout(draw, 100) }),
+      opensAs(mode, last), sendTo(app => `${app}で案内を開く`, [route.at(-1), way ? route.slice(0, -1) : guide(path, places.slice(0, -1).map(place => ({ place })), mode, keep), mode, rec.avoid, origin(rec.from)], () => { ride(rec); if (s.trip) { setTrip(null); s.course = null } setTimeout(draw, 100) }), // 案内中に別のコースへ出発したら、前の案内は終わり
       !mine && under(lead), mine && el('div', { className: 'under pair' },
         red('履歴から消す', () => sure('本当に消していいですか？', 'このコースの履歴は、元に戻せません', '消す', () => { setLog(s.log.filter(x => !same(x, rec))); closeShared(); s.sent = '履歴を消しました'; drawSay() })),
-        red('終了する', () => { closeShared(); splash() }))],
+        s.trip ? quiet('案内中に戻る', () => { closeShared(); go('start') }) : red('終了する', () => { closeShared(); splash() }))],
   }
 }
 
@@ -1060,8 +1070,8 @@ function drawOver(view) {
 }
 
 function draw() {
-  const focus = document.activeElement?.dataset?.key, screen = s.shared ? 'shared' : s.trip ? 'trip' : s.course ? 'course' : s.page
-  const over = MODALS[screen], base = over ? 'start' : screen
+  const focus = document.activeElement?.dataset?.key, screen = s.shared ? 'shared' : s.trip ? s.page === 'log' ? 'log' : 'trip' : s.course ? 'course' : s.page // 案内中は、履歴だけ開ける
+  const over = MODALS[screen], base = over ? s.trip ? 'trip' : 'start' : screen
   document.body.dataset.screen = screen
   document.body.dataset.base = base
   if (!placing()) rise()
@@ -1105,8 +1115,8 @@ function welcome() {
   if (s.page === 'start' && !s.shared && !s.course && !set) { s.page = load('guided', false) ? 'plan' : 'guide'; draw() }
   welcomeBack() // ページが閉じられていた時
 }
-hello.onclick = () => { if (Date.now() - opened > 500) welcome() } // 急いでいる時は触って飛ばす。「終了する」の続けて2回押しでは飛ばさない
-hello.onanimationend = e => { if (e.animationName === 'bye') welcome() }
+const begun = $('begin').dataset.early // 読み込みが終わる前に押していた
+$('begin').onclick = () => { if (Date.now() - opened > 500) welcome() } // 「終了する」の続けて2回押しでは始めない
 $('tip').after(quiet('作らずに戻る', stop))
 $('more').onclick = () => sheet(high() ? 'low' : 'high') // 閉じている時は＋、開いている時は−
 $('track').onpointerdown = hop // 枠の外では跳ねない
@@ -1124,7 +1134,7 @@ startMap()
 startSheet()
 draw()
 receive()
-if (document.documentElement.classList.contains('seen')) welcome()
+if (begun || document.documentElement.classList.contains('seen')) welcome()
 addEventListener('hashchange', receive)
 watch()
 renew()

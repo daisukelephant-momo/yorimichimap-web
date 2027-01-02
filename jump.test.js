@@ -1,14 +1,27 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrive, begin, jump, step } from './jump.js?v=fc5ee4cab9'
+import { arrive, begin, jump, step } from './jump.js?v=80464c148c'
 
-const run = (mode, tap) => { const g = begin(mode, 300); for (let i = 0; i < 20 * 60; i++) { if (tap) jump(g); step(g, 1 / 60, () => .6) } return g }
-test('跳ねないとコインは取れず、跳ねると取れる', () => {
-  assert.equal(run('car', false).got, 0)
-  assert.ok(run('car', true).got > 5)
+// 同じ並びで試せる、決まった順の乱数
+const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647
+/** 20秒遊ぶ。press＝今押すかどうか */
+function run(mode, press, seed) {
+  const g = begin(mode, 270), random = dice(seed), fell = []
+  g.on = press !== never
+  for (let i = 0; i < 20 * 60; i++) { if (press(g)) jump(g); const was = g.hurt; step(g, 1 / 60, random); if (!was && g.hurt) fell.push(i) }
+  return { got: g.got, fell: fell.length }
+}
+// 頂上（0.26秒後）が、次に来るものの真ん中になるように跳ぶ人
+const good = g => { const t = g.things.find(c => !c.hit && c.x > g.at); return t && (t.x - g.at) / g.pace < .27 }
+const never = () => false
+const sum = (mode, press) => [7, 11, 23, 42, 99].map(n => run(mode, press, n)).reduce((a, b) => ({ got: a.got + b.got, fell: a.fell + b.fell }))
+test('跳ねないと、コインは取れず、穴も石ころも出てこない', () => assert.deepEqual(run('car', never), { got: 0, fell: 0 }))
+for (const mode of ['motorcycle', 'car', 'bicycle', 'walk']) test(`うまく跳べば必ずよけられ、連打だと落ちる（${mode}）`, () => {
+  const a = sum(mode, good), b = sum(mode, () => true)
+  assert.ok(a.fell === 0 && a.got > b.got && b.fell >= 5, JSON.stringify([a, b]))
 })
 test('バイクと車は、自転車や徒歩より多く取れる', () => {
-  const [m, c, b, w] = ['motorcycle', 'car', 'bicycle', 'walk'].map(x => run(x, true).got)
+  const [m, c, b, w] = ['motorcycle', 'car', 'bicycle', 'walk'].map(x => sum(x, good).got)
   assert.ok(Math.min(m, c) > b && b > w && w > 0, `${[m, c, b, w]}`)
 })
 test('跳んでいる間に押しても、高く飛び続けない', () => {
@@ -19,5 +32,5 @@ test('跳んでいる間に押しても、高く飛び続けない', () => {
 test('ゴールの後は、押しても跳ねず、コインも流れてこない', () => {
   const g = begin('car', 300); for (let i = 0; i < 120; i++) step(g, 1 / 60)
   arrive(g); for (let i = 0; i < 300; i++) { jump(g); step(g, 1 / 60) }
-  assert.deepEqual([g.up, g.coins.length], [0, 0])
+  assert.deepEqual([g.up, g.things.length], [0, 0])
 })
