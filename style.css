@@ -1,4 +1,4 @@
-/* 色の役割：緑＝押すと動く（塗り＝一番大事な1つ）、黒＝今選んでいるもの、灰＋黒字＝選べるもの、橙＝注意、薄い赤＝リセット、--c＝見ているコースの色 */
+/* 色の役割：緑＝押すと動く（塗り＝一番大事な1つ）、黒＝今選んでいるもの、灰＋黒字＝選べるもの、橙＝注意、薄い赤＝取り返しがつかないこと、--c＝見ているコースの色 */
 :root { --ink: #17262b; --slate: #5a6b70; --tile: #f0f3f3; --route: #cc4919; --go: #0d7466; --mint: #e2f1ec; color-scheme: light }
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
@@ -341,10 +341,6 @@ body { --under: 8px }
 [data-base=start] #map .maplibregl-ctrl-bottom-right { bottom: auto; top: calc(env(safe-area-inset-top) + var(--under)); z-index: 2 }
 [data-base=start] #map .maplibregl-compact-show { margin-top: 62px }
 [data-base=start] #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { font-size: 10px; line-height: 20px; white-space: nowrap }
-/* 設定をリセット。「コースを作る」と押し間違えないよう、小さく控えめに */
-#reset { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 8px; padding: 0 14px; border-radius: 16px; background: var(--mint); color: var(--go); font-size: 13px; font-weight: 600 }
-#reset::after { content: ""; position: absolute; inset: -9px -12px -3px } /* 見た目より広く押せるように */
-#reset[hidden] { display: inline-flex !important; visibility: hidden } /* 後から出ても、画面の高さが変わらないように場所だけ取っておく */
 #body { transition: opacity .15s }
 [data-base=start] #sheet { transition: transform .42s cubic-bezier(.3, 1.45, .5, 1) }
 [data-drag] #sheet { transform: translateY(calc(var(--high) - var(--down))); transition: transform .22s ease-out }
@@ -396,7 +392,6 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 [data-base=start] #body .area b { flex: 1; min-width: 0; display: block; font-size: 14px; white-space: nowrap }
 .area span { color: var(--slate); font-size: 12px; font-weight: 600 }
 [data-base=start] #body .area .icon { display: block }
-#reset { margin-bottom: 4px }
 @media (max-height: 700px) {
   [data-base=start] #body { gap: 6px }
   [data-base=start] #body h2 { margin-bottom: 4px; font-size: 13px; line-height: 1.2 }
@@ -412,7 +407,6 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 .main { gap: 9px }
 .main:not(.send) .icon { width: 20px; height: 20px }
 :is(.duo, #busy) .quiet .icon { width: 14px; height: 14px }
-#reset .icon { width: 15px; height: 15px }
 #ask .pair .main { gap: 6px }
 #ask .pair .main .icon { width: 17px; height: 17px }
 /* 前の画面に戻る時は、今の画面が右へすべって、下から前の画面が出る */
