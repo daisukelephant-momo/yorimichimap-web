@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=655eefe027'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=655eefe027'
-import { courses, steer, SAME } from './courses.js?v=655eefe027'
-import { pack, unpack } from './share.js?v=655eefe027'
-import { record, same, put, shape, when } from './log.js?v=655eefe027'
-import { search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=655eefe027'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=b3212b3fcf'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=b3212b3fcf'
+import { courses, steer, SAME } from './courses.js?v=b3212b3fcf'
+import { pack, unpack } from './share.js?v=b3212b3fcf'
+import { record, same, put, shape, when } from './log.js?v=b3212b3fcf'
+import { search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=b3212b3fcf'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -58,7 +58,7 @@ const minutes = t => {
   return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? `${m % 60}分` : ''}`
 }
 /** ボタンの言葉に付けるアイコン。同じ言葉には、どの画面でも同じものが付く。絵（pic）は設定の項目だけに使う */
-const SIGNS = { 'これでOK': 'check', 'ここにする': 'flag', 'ここから出発': 'flag', '今いる場所から出発': 'flag', '地図にピンを立てる': 'flag', 'この範囲にする': 'ring', '設定を編集する': 'tune',
+const SIGNS = { 'これでOK': 'check', 'ここにする': 'flag', 'ここから出発': 'pin', '今いる場所から出発': 'pin', '地図にピンを立てる': 'flag', 'この範囲にする': 'ring', '設定を編集する': 'tune',
   'この条件でコースを作る': 'route', '自分でコースを作る': 'route', 'やめる': 'close', '作らずに戻る': 'back', '再生成する': 'redo', '消す': 'trash', '履歴から消す': 'trash', '編集する': 'pencil', '戻る': 'back', 'もう一度条件を選ぶ': 'tune', '選び直す': 'tune', 'はじめる': 'check', '友達に送る': 'send', 'このアプリを友達に教える': 'send' }
 /** 「|」の所で2行にする言葉。ほかでは折り返さない */
 const words = text => el('span', {}, text.split('|').flatMap((x, i) => i ? [el('wbr'), x] : [x]))
@@ -889,8 +889,8 @@ function drawNav() {
 /** nth＝看板と同じ、何番目の画面か。見出しの頭に付ける */
 const numbered = nth => nth ? { 'data-nth': nth } : {}
 /** 決めていく画面の見出し。頭に、出発地・エリア・到着地・確認の絵を付ける */
-const stepTitle = (name, nth, text, id = '') => el('h1', { id, className: 'step', attrs: numbered(nth) }, pic(`step-${name}`), text)
-for (const name of ['from', 'area', 'where', 'check']) new Image().src = `step-${name}.webp` // 画面が変わった時に、絵が遅れて出ないように
+const stepTitle = (name, nth, text, id = '') => el('h1', { id, className: 'step', attrs: numbered(nth) }, pic(`step-${name === 'from' ? 'leave' : name}`), text)
+for (const name of ['leave', 'area', 'where', 'check']) new Image().src = `step-${name}.webp` // 画面が変わった時に、絵が遅れて出ないように
 const title = (text, sub) => el('div', {}, el('h1', { id: 'title' }, text), sub && note(sub))
 const feelingsText = () => (THEMES[s.feelings[0]] ?? 'おまかせ') + (s.feelings.length > 1 ? ` ほか${s.feelings.length - 1}つ` : '')
 /** 乗りものごとの、出かけ方の呼び名 */
@@ -902,7 +902,7 @@ const SIDES = { settings: 'pop', help: 'pop', log: 'right' }
 /** 出発地と到着地のピン */
 const ends = () => untold() || picking() ? [] : [leaving() && { ...leaving(), end: 'from', kind: startKind(), mark: startMark() }, s.dest && { ...s.dest, end: 'goal', kind: 'goal named', mark: named() }].filter(Boolean)
   .map(p => lows.includes(p.end) ? { ...p, kind: `${p.kind} hang`, hang: true } : p)
-const START = { kind: 'from', mark: '発' }, named = from => [icon('flag'), from ? '出発地' : '到着地']
+const START = { kind: 'from', mark: '発' }, named = from => [icon(from ? 'pin' : 'flag'), from ? '出発地' : '到着地'] // 旗は到着地だけ。同じ形だと見分けにくい
 /** 出発と到着が同じところなら、1つのピンに「出発地」「到着地」を縦に並べる */
 const together = () => !s.dest
 const startKind = () => together() ? 'from named both' : 'from named'
@@ -1031,7 +1031,7 @@ function startView() {
   return {
     body: [stepTitle('check', 4, size), !map && note('地図を表示できないため、今いる場所の近くで探します'),
       ...planChoices(),
-      el('div', { className: 'places' }, group('どこからどこへ？', tile('出発地', s.from?.name ?? '今いる場所', 'from', s.from ? 'flag' : 'here', true), tile('到着地', s.dest?.name ?? (s.from ? '出発地に戻る' : ['今いる場所', el('wbr'), 'に戻る']), 'where', s.dest ? 'flag' : 'round', true)), group(['その他の設定', el('small', {}, '（オプション）')], s.mode !== 'walk' && tile('楽しみ方', s.ride ? [OUTING[s.mode], el('wbr'), 'のみ'] : '各場所で観光', 'fun', s.ride ? 'road' : 'camera', s.checked.includes('fun')), tile('寄りたい所', s.coffee.length ? [feelingsText(), el('wbr'), '＋', el('i', { className: 'cup', attrs: { role: 'img', 'aria-label': 'カフェ' } })] : feelingsText(), 'feel', s.feelings[0] ?? 'shuffle', s.checked.includes('feel'))))],
+      el('div', { className: 'places' }, group('どこからどこへ？', tile('出発地', s.from?.name ?? '今いる場所', 'from', s.from ? 'step-leave' : 'here', true), tile('到着地', s.dest?.name ?? (s.from ? '出発地に戻る' : ['今いる場所', el('wbr'), 'に戻る']), 'where', s.dest ? 'flag' : 'round', true)), group(['その他の設定', el('small', {}, '（オプション）')], s.mode !== 'walk' && tile('楽しみ方', s.ride ? [OUTING[s.mode], el('wbr'), 'のみ'] : '各場所で観光', 'fun', s.ride ? 'road' : 'camera', s.checked.includes('fun')), tile('寄りたい所', s.coffee.length ? [feelingsText(), el('wbr'), '＋', el('i', { className: 'cup', attrs: { role: 'img', 'aria-label': 'カフェ' } })] : feelingsText(), 'feel', s.feelings[0] ?? 'shuffle', s.checked.includes('feel'))))],
     bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))),
       el('div', { id: 'zone' }, stepTitle('area', 3, '可動範囲を動かしてください'), note('緑の丸の中で、遠回りのコースを作ります'), note('地図を動かして、行きたい辺りに合わせてください'), duo(backTo(() => decide('where')), main('この範囲にする', () => { if (Date.now() - opened > 400) expand() })), homeLink()),
       el('div', { id: 'ready' }, stepTitle('check', 4, size), note(`${s.from?.name ?? '今いる場所'} → ${s.dest?.name ?? (s.from ? '出発地に戻る' : '今いる場所に戻る')} ・ ${feelingsText()}${s.coffee.length ? '＋カフェ' : ''}`),
