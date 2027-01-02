@@ -36,10 +36,10 @@ try {
 <link rel="preload" as="image" href="title.webp">
 <link rel="preload" as="image" href="begin.webp">
 <link rel="preload" as="image" href="pics.webp">
-<link rel="stylesheet" href="style.css?v=2e7f022802">
-<link rel="stylesheet" href="opening.css?v=2e7f022802">
+<link rel="stylesheet" href="style.css?v=40b0bdc754">
+<link rel="stylesheet" href="opening.css?v=40b0bdc754">
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
-<script type="module" src="app.js?v=2e7f022802"></script>
+<script type="module" src="app.js?v=40b0bdc754"></script>
 </head>
 <body data-screen="start" data-base="start">
 <!-- 絵: Phosphor Icons (MIT) -->
@@ -62,7 +62,8 @@ try {
 <symbol id="i-back" viewBox="0 0 256 256"><path d="M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z"/></symbol>
 <symbol id="i-flag" viewBox="0 0 256 256"><path d="M40.14,46.88A12,12,0,0,0,36,56V224a12,12,0,0,0,24,0V181.72c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2,14.72,0,30.28-4.94,46.38-18.88A12,12,0,0,0,236,176V56a12,12,0,0,0-19.86-9.07c-24.71,21.41-44.53,13.31-74.82-1.68C113.19,31.27,78.17,13.94,40.14,46.88ZM212,170.26c-22.84,17.13-42.1,9.11-70.68-5C118.16,153.76,90.33,140,60,153.87V61.69c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2A63,63,0,0,0,212,78.08Z"/></symbol>
 <symbol id="i-land" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice"><path fill="#f3eee2" d="M0 0h480v300H0Z"/><path fill="#d3e8cf" d="M300 0h180v84q-50 34-104 20T300 0ZM0 196q70-26 116 22t74 82H0Z"/><path fill="none" stroke="#a9cdec" stroke-width="26" d="M-10 92q84-34 138 18t112 18 92 62 160 20"/><g fill="none" stroke="#fff" stroke-width="9"><path d="M60-10v320M176-10v320M292-10v320M404-10v320M-10 52h500M-10 150h500M-10 250h500"/></g><path fill="none" stroke="#f6d68a" stroke-width="12" d="M-10 276 210 128 250-10M210 128l280 76"/></symbol>
-<symbol id="i-here" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M116 12h24v29a88 88 0 0 1 75 75h29v24h-29a88 88 0 0 1-75 75v29h-24v-29a88 88 0 0 1-75-75H12v-24h29a88 88 0 0 1 75-75ZM128 64a64 64 0 1 0 0 128a64 64 0 0 0 0-128ZM128 96a32 32 0 1 1 0 64a32 32 0 0 1 0-64Z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M128 48a80 80 0 1 1 0 160a80 80 0 0 1 0-160ZM128 92a36 36 0 1 0 0 72a36 36 0 0 0 0-72Z"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(0 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(45 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(90 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(135 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(180 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(225 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(270 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(315 128 128)"/></symbol>
+    <symbol id="i-here" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M116 12h24v29a88 88 0 0 1 75 75h29v24h-29a88 88 0 0 1-75 75v29h-24v-29a88 88 0 0 1-75-75H12v-24h29a88 88 0 0 1 75-75ZM128 64a64 64 0 1 0 0 128a64 64 0 0 0 0-128ZM128 96a32 32 0 1 1 0 64a32 32 0 0 1 0-64Z"/></symbol>
 </svg>
 <div id="hello"><div class="opening">
   <div class="land land--sky"></div>
@@ -110,9 +111,9 @@ try {
 </div></div>
 <div id="page">
 <div id="map" role="region" aria-label="地図"></div>
-<button id="back" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>戻る</button>
+<button id="back" class="close" type="button" aria-label="閉じる" hidden><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
 <div id="state" hidden></div>
-<button id="history" type="button" aria-label="お気に入りと履歴"><img src="mark.webp" alt="" width="34" height="34"></button>
+<button id="history" type="button" aria-label="お気に入りと履歴"><img src="mark.webp" alt="" width="50" height="50"></button>
 <main id="sheet"><button id="grip" type="button" aria-label="シートを上げる" aria-expanded="false"></button><div id="body"></div><div id="veil" hidden><button id="more" class="quiet" type="button"><span></span><i aria-hidden="true"></i></button></div></main>
 <div id="bottom"></div>
 <div id="say" role="status"></div>
