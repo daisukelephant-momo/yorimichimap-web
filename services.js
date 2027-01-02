@@ -1,5 +1,5 @@
 // 無料の公開サービスとのやり取り。どれも登録・鍵なしで、好意で動いているので回数を抑える。
-import { distance, interleave } from './planner.js?v=5d7f6dbabb'
+import { distance, interleave } from './planner.js?v=a2cd981716'
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 const VALHALLA = 'https://valhalla1.openstreetmap.de/'
@@ -35,6 +35,27 @@ export async function search(text, near) {
   const a = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ja,en&q=${encodeURIComponent(text)}${box}`)
   if (a?.length) return a.map(x => ({ name: x.name || x.display_name.split(',')[0], address: x.display_name, lat: +x.lat, lon: +x.lon, box: x.boundingbox && [2, 0, 3, 1].map(i => +x.boundingbox[i]) }))
   return suggest(text, near)
+}
+
+/** 場所の住所。［通りや町だけ, 全体］。分からなければ null */
+export async function addressOf({ lat, lon }) {
+  const ask = async zoom => (await getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=${zoom}&accept-language=ja,en&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`, {}, 10))?.address
+  let a = await ask(18)
+  if (a && !(a.country_code === 'jp' ? a.neighbourhood ?? a.hamlet ?? a.quarter : a.road ?? a.residential)) { // 建物の名前だけで、通りや町が付いていない
+    await new Promise(ok => setTimeout(ok, 1100)) // 1秒に1回まで
+    a = await ask(17).catch(() => null) ?? a
+  }
+  return a ? addressText(a) : null
+}
+export function addressText(a) {
+  const town = a.city ?? a.town ?? a.village ?? a.administrative ?? a.municipality, area = a.suburb ?? a.city_district
+  if (a.country_code === 'jp') {
+    const block = a.neighbourhood ?? a.hamlet ?? a.quarter, spot = block && block + (a.house_number ?? '')
+    return [spot ?? area ?? town ?? '', [a['ISO3166-2-lvl4'] === 'JP-13' ? '東京都' : a.province ?? a.state, a.county, town, area, spot].filter(Boolean).join('')]
+  }
+  const road = a.road ?? a.residential, street = road && [a.house_number, road].filter(Boolean).join(' ')
+  const all = [...new Set([street, area ?? a.quarter, town ?? a.county, a.province ?? a.state].filter(Boolean))]
+  return [all[0] ?? '', all.join('、')]
 }
 
 /** 途中まで打った文字でも探せる方。boxは場所の広さ［西・南・東・北］、wideは市や県など。日本の外では、読めるように英語の名前で受け取る */

@@ -49,8 +49,10 @@ function fly(g, dt) {
 export const release = g => { g.held = false }
 /** ゴール。もう跳ねず、何も流れてこない */
 export const arrive = g => { g.done = true; g.things = []; g.shots = []; g.gap = Infinity }
-/** 1回遊んだ後の記録。best＝1回でいちばん多く取った数、total＝今までの合計 */
-export const tally = ({ best, total }, got) => ({ best: Math.max(best, got), total: total + got })
+/** 1回遊んだ後の記録。best＝1回でいちばん多く持った数（後で落としても残る）、total＝今までの合計、plain＝コインだらけの回を除いた最高（一緒にすると、ふつうの回では二度と超えられない） */
+export const tally = ({ best, total, plain = 0 }, { got, most, kind }) => ({ best: Math.max(best, most), total: total + got, plain: kind === 'rich' ? plain : Math.max(plain, most) })
+/** 前の最高を超えたか。初めて遊んだ時は、比べるものがないので出さない */
+export const beaten = (g, best) => best > 0 && g.most > best
 /** dt秒だけ進める。コインは1〜3枚続き、高い所のものは長く押さないと届かない。穴と石ころは、1度跳ねてから出てくる（遊ばない人の邪魔をしない） */
 export function step(g, dt, random = Math.random) {
   if (!g.held && g.up > SMALL) g.speed = Math.min(g.speed, CUT)
@@ -123,14 +125,19 @@ export const hop = () => { wait?.(); wait = null; if (game) { jump(game); docume
 export function goal() {
   wait = null; clearTimeout(go)
   document.getElementById('track').classList.remove('ready'); document.getElementById('track').classList.add('goal')
-  document.getElementById('tip').textContent = `${game?.got ? `コイン${game.got}枚！ ` : ''}もうすぐコースが出ます`
+  const cheer = document.getElementById('cheer'), best = !!game && beaten(game, record)
+  cheer.classList.toggle('best', best); cheer.textContent = best ? 'ベストレコード！' : 'ゴール！'
+  if (best) cheer.append(Object.assign(document.createElement('small'), { textContent: `${record}枚 → ${game.most}枚` }))
+  document.getElementById('tip').textContent = `${game?.got && !best ? `コイン${game.got}枚！ ` : ''}もうすぐコースが出ます`
   if (game) arrive(game)
 }
+let record = 0 // この回を始める前の、最高の枚数
 /** 遊びを片付けて、取ったコインの数を返す */
-export function rest() { const got = game?.got ?? 0; cancelAnimationFrame(frame); clearTimeout(go); game = wait = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone, .missile, canvas)').forEach(c => c.remove()); delete document.getElementById('busy').dataset.kind; document.getElementById('track').classList.remove('oops'); return got }
-export function play(mode, kind = luck()) {
+export function rest() { const { got = 0, most = 0, kind } = game ?? {}; cancelAnimationFrame(frame); clearTimeout(go); game = wait = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone, .missile, canvas)').forEach(c => c.remove()); delete document.getElementById('busy').dataset.kind; document.getElementById('track').classList.remove('oops'); return { got, most, kind } }
+export function play(mode, kind = luck(), { best = 0, plain = 0 } = {}) {
   rest()
   const rich = kind === 'rich'
+  record = rich ? best : plain
   document.getElementById('busy').dataset.kind = kind
   const track = document.getElementById('track'), rider = document.getElementById('rider'), purse = document.getElementById('purse'), up = document.getElementById('up'), shown = new Map()
   purse.textContent = 0; rider.style.transform = ''; track.classList.remove('goal', 'on'); document.getElementById('tip').textContent = ''
@@ -147,7 +154,7 @@ export function play(mode, kind = luck()) {
     const plain = document.body.matches('.gold, .rare')
     const ready = n => { if (n <= UPS.length && !plain) new Image().src = picture(mode, n) } // 次の絵だけ先に読み込む
     ready(1); let level = 0
-    let last = performance.now(), counted = 0
+    let last = performance.now(), counted = 0, calm = 0, told = false // calm＝強くなった知らせが消える時、told＝ベストレコードを知らせた
     const tick = now => {
       const air = g.up
       step(g, Math.min(.05, Math.max(0, now - last) / 1000)); last = now
@@ -161,7 +168,9 @@ export function play(mode, kind = luck()) {
         rider.animate([{ scale: .75, filter: 'brightness(3)' }, { scale: 1.06, filter: 'brightness(1.6)', offset: .45 }, {}], { duration: 450, easing: 'ease-out' })
         const [name, how] = POWERS[level] ?? [g.most >= GIANT ? '巨大化！！' : 'でっかくなった！', '大きいと、穴も石もへっちゃら！']
         shout(name); document.getElementById('tip').textContent = how
+        calm = now + 1100
       }
+      if (!told && now > calm && beaten(g, record)) { told = true; shout('ベストレコード！') }
       if (rich) { paint(now); if (g.got !== counted) purse.textContent = counted = g.got }
       else for (const c of g.things) {
         const coin = c.kind === 'coin'

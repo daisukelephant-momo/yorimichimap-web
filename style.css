@@ -112,6 +112,8 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 .stops .goal { padding-bottom: 0 }
 .stops .from .mark { background: var(--go) }
 .stops .from b, .stops .from small { display: block }
+.stops [data-spot] { display: block; margin: 2px 0 4px; font-size: 13px; line-height: 1.5 }
+.stops [data-spot]:empty { display: none }
 .mark { position: absolute; left: 0; top: 0; width: 28px; height: 28px }
 .mark, .pin { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700 }
 .goal .mark, .pin.goal { background: var(--c, var(--route)) }
@@ -203,8 +205,11 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 [data-kind=rich] #tip { margin-top: auto; color: #3c210a }
 [data-kind=rich] #pole { display: none }
 #busy[data-kind=rich] > div > #purse { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 50px); padding: 4px 12px 4px 8px; border-radius: 99px; background: #ffffffe6; font-size: 24px }
-#up.big, [data-kind=rich] #up { left: 0; right: 0; bottom: auto; top: 34%; z-index: 3; font-size: 44px; text-align: center }
-[data-kind=rich] #cheer { top: 30%; z-index: 3; font-size: 52px; text-shadow: 0 0 4px #fff, 0 0 8px #fff }
+#up.big, [data-kind=rich] #up { left: 0; right: 0; bottom: auto; top: 34%; z-index: 3; font-size: min(44px, 11vw); text-align: center }
+#cheer small { display: block; margin-top: 2px; color: var(--ink); font-size: 16px; font-weight: 700 }
+[data-kind=rich] #cheer { padding: 10px 0 12px; background: #ffffffe0; top: 30%; z-index: 3; font-size: 52px; text-shadow: 0 0 4px #fff, 0 0 8px #fff }
+[data-kind=rich] #cheer.best { font-size: min(52px, 11vw) }
+[data-kind=rich] #cheer small { font-size: 22px }
 #rider { transform-origin: 50% 100% }
 /* 雨の日。空を暗くして、手前に雨を降らせる */
 [data-kind=rain] #track { --sky: linear-gradient(#aebfcb, #dbe5ea) !important; background: linear-gradient(#9f8a74, #75604c) bottom / 100% 27px no-repeat, var(--sky) }
@@ -248,13 +253,12 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 .option { display: flex; align-items: center; text-align: left; min-height: 66px; border-radius: 14px; background: var(--tile) }
 .option span { min-width: 0 }
 .option .icon { color: var(--go) }
-.option small { display: block; font-size: 13px; line-height: 1.35; color: var(--slate) }
 .tile:active, .option:active { opacity: .75 }
 .options { display: grid; gap: 8px }
 .option { padding: 12px 16px; gap: 14px }
 .option[aria-pressed=true] { background: var(--ink); color: #fff }
 .option[aria-pressed=true] :is(.icon, small) { color: #fff }
-.via { margin: 0; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+.via { margin: 0 0 2px; font-size: clamp(18px, 5vw, 21px); line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden }
 .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px }
 /* 立ち寄る順番が、下へ行くほど薄くなって消える所。上げ下げしても、画面の同じ高さに見える */
 #veil { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; justify-content: center; align-items: end; height: 112px; padding-bottom: 12px; background: linear-gradient(#fff0, #fffffff2 62%, #fff); pointer-events: none; transform: translateY(calc(var(--low, 300px) - var(--room, 168px) - 104px)); transition: transform .24s cubic-bezier(.2, .9, .25, 1) }
@@ -333,6 +337,10 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 #over[data-side=''] #back.close { top: 10px }
 #over:has(#back.close) > :first-child > :first-child { padding-right: 48px }
 #over[data-page=plan] > :first-child { gap: 14px }
+/* 基本設定の間は、地図は見るだけ。触れないと分かるように、地図だけ色をなくす（丸と札は緑のまま） */
+#map canvas { transition: filter .4s }
+[data-screen=plan] #map canvas { filter: grayscale(1) brightness(.85) } /* 白黒にして、黒を15%重ねた明るさ */
+[data-screen=plan] #area .icon { display: none }
 #over[data-page=plan] h2 { font-size: min(15px, 4.1vw) } /* 見出しは「基本設定」。その下の小さい見出し */
 #history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 17px); width: 46px; height: 50px; padding: 0; display: none; place-items: center; filter: drop-shadow(0 2px 3px #17262b59) } /* 看板と上端・下端をそろえる */
 [data-base=start] #history { display: grid }
@@ -352,14 +360,9 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 .named { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .named .bookmark { margin-right: -8px; transition: scale .2s cubic-bezier(.3, 1.6, .5, 1) }
 .named .bookmark:active { scale: .82 }
-.tools .bookmark { display: inline-flex; width: auto; height: auto }
 .bookmark .icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 18; stroke-linejoin: round }
-.tools .bookmark .icon { width: 18px; height: 18px; stroke-width: 24 }
 .bookmark[aria-pressed=true] .icon { fill: currentColor }
 /* 3つ作れなかった時の知らせ。開かなくても見える所に出す */
-/* 選んだ乗りものと違う案内で開く時の知らせ */
-#as { width: 100%; font-size: 13px; line-height: 1.5; text-wrap: balance }
-#as b { color: var(--route) }
 /* 丸をこれ以上動かせない時に、地図の上いっぱいに出すバー */
 /* 上のお知らせは、時計の帯に触れさせない。iOS 26は、画面の上端に触れた固定の帯の色を時計の帯に使い、消えた後もその色が残る */
 @keyframes drop { from { opacity: 0; transform: translateY(var(--fall, -14px)) } }
@@ -509,7 +512,7 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 .slides::-webkit-scrollbar { display: none }
 .slides section { flex: none; width: 100%; padding: 0 20px; scroll-snap-align: start; scroll-snap-stop: always; text-align: center }
 .slides h2 { margin: 16px 0 4px; font-size: 20px }
-.slides .note { min-height: 3em; margin: 0 -8px }
+.slides .note { min-height: 1.5em; margin: 0 -8px }
 .demo { position: relative; height: clamp(150px, 27dvh, 230px); overflow: hidden; border-radius: 18px; background: var(--tile); font-size: 13px; font-weight: 700 }
 .demo > svg:not(.icon), .drift svg { position: absolute; inset: 0; width: 100%; height: 100% }
 .picks { display: grid; grid-template: 1fr 1.5fr / repeat(4, 1fr); gap: 8px; padding: 18px 12px; background: #e3ebea }
@@ -579,6 +582,7 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 #ask.off::before { content: ""; display: block; height: 132px; margin-bottom: 14px; background: url(send-off.webp) center / contain no-repeat }
 #ask.off h2 { font-size: min(20px, 5vw) }
 #ask.off .note { white-space: pre-line; word-break: keep-all }
+#ask.off .note b { display: block; margin-top: 10px; color: var(--route); line-height: 1.5 }
 #ask .send { white-space: nowrap }
 #ask .shut .icon { width: 18px; height: 18px }
 #ask:has(.shut:not([hidden])) h2 { padding: 0 32px; text-wrap: balance }

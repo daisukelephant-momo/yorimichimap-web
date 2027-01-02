@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, across, spread, tidy, long, split, coffee, opens } from './planner.js?v=5d7f6dbabb'
+import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, across, spread, tidy, long, split, coffee, opens } from './planner.js?v=a2cd981716'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
@@ -397,4 +397,13 @@ test('出発地と到着地の2つとも、いつも丸の中に入る', async (
   }
   const in_ = { lat: 35.01, lon: 135.71 }
   assert.equal(hold(in_, [a], r), in_); assert.equal(hold(in_, [], r), in_)
+})
+
+test('住所：日本は県から続けて、ほかの国は通りから並べる', async () => {
+  const { addressText } = await import('./services.js')
+  assert.deepEqual(addressText({ neighbourhood: '祇園町北側', hamlet: '辰巳町', suburb: '東山区', city: '京都市', province: '京都府', country_code: 'jp' }), ['祇園町北側', '京都府京都市東山区祇園町北側'])
+  assert.deepEqual(addressText({ neighbourhood: '渋谷二丁目', quarter: '渋谷', city: '渋谷区', 'ISO3166-2-lvl4': 'JP-13', country_code: 'jp' }), ['渋谷二丁目', '東京都渋谷区渋谷二丁目'])
+  assert.deepEqual(addressText({ house_number: '1', administrative: '那覇市', province: '沖縄県', country_code: 'jp' }), ['那覇市', '沖縄県那覇市'])
+  assert.deepEqual(addressText({ house_number: '20/1', road: 'スクムウィット14通り', suburb: 'Khlong Toei District', city: 'バンコク', country_code: 'th' }), ['20/1 スクムウィット14通り', '20/1 スクムウィット14通り、Khlong Toei District、バンコク'])
+  assert.deepEqual(addressText({ country_code: 'th' }), ['', ''])
 })
