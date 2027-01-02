@@ -8,6 +8,8 @@ export const begin = (mode, width) => ({ pace: PACE[mode], width, at: width * AT
 export const jump = g => { if (!g.up && !g.done && !g.hurt) { g.speed = JUMP; g.on = true } }
 /** ゴール。もう跳ねず、何も流れてこない */
 export const arrive = g => { g.done = true; g.things = []; g.gap = Infinity }
+/** 1回遊んだ後の記録。best＝1回でいちばん多く取った数、total＝今までの合計 */
+export const tally = ({ best, total }, got) => ({ best: Math.max(best, got), total: total + got })
 /** dt秒だけ進める。コインは1〜3枚続く。穴と石ころは、1度跳ねてから出てくる（遊ばない人の邪魔をしない） */
 export function step(g, dt, random = Math.random) {
   g.up = Math.max(0, g.up + g.speed * dt); g.speed = g.up ? g.speed - FALL * dt : 0
@@ -39,7 +41,8 @@ export function goal() {
   document.getElementById('tip').textContent = `${game?.got ? `コイン${game.got}枚！ ` : ''}もうすぐコースが出ます`
   if (game) arrive(game)
 }
-export function rest() { cancelAnimationFrame(frame); game = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone)').forEach(c => c.remove()); document.getElementById('track').classList.remove('oops') }
+/** 遊びを片付けて、取ったコインの数を返す */
+export function rest() { const got = game?.got ?? 0; cancelAnimationFrame(frame); game = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone)').forEach(c => c.remove()); document.getElementById('track').classList.remove('oops'); return got }
 export function play(mode) {
   rest()
   const track = document.getElementById('track'), rider = document.getElementById('rider'), purse = document.getElementById('purse'), shown = new Map()

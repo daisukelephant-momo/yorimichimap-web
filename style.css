@@ -1,5 +1,5 @@
 /* 色の役割：緑＝押すと動く（塗り＝一番大事な1つ）、黒＝今選んでいるもの、灰＋黒字＝選べるもの、橙＝注意、薄い赤＝リセット、--c＝見ているコースの色 */
-:root { --ink: #17262b; --slate: #5a6b70; --tile: #f0f3f3; --route: #cc4919; --go: #0d7466; color-scheme: light }
+:root { --ink: #17262b; --slate: #5a6b70; --tile: #f0f3f3; --route: #cc4919; --go: #0d7466; --mint: #e2f1ec; color-scheme: light }
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
 body { font: 16px/1.5 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--ink); background: #fff; -webkit-tap-highlight-color: transparent }
@@ -39,7 +39,7 @@ html { overscroll-behavior: none }
 [data-sheet=high] #body { overflow-y: auto }
 :is([data-screen=course], [data-screen=trip], [data-screen=shared]) #body { gap: 14px }
 #bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: #fff; padding: 10px 20px calc(var(--foot) + var(--slot)); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center }
-/* 一番下の1段（.duo）は、左が戻る・右が進む。どの画面でも同じ高さ。その下（--slot）は「ホームに戻る」「終了する」か短い説明の場所 */
+/* 一番下の1段（.duo）は、左が戻る・右が進む。どの画面でも同じ高さ。その下（--slot）は「終了してスタート画面に戻る」か短い説明の場所 */
 :root { --foot: max(12px, calc(env(safe-area-inset-bottom) - 8px)); --slot: 52px }
 h1 { font-size: 24px; line-height: 1.3; overflow-wrap: anywhere }
 h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
@@ -56,7 +56,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .send { gap: 7px; font-size: clamp(13px, 4.1vw, 17px); white-space: nowrap }
 .main:disabled { background: var(--tile); color: var(--slate); cursor: default }
 .main:active, .quiet:active { opacity: .75 }
-.quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--tile); color: var(--go); font-size: 15px; font-weight: 600; text-decoration: none; align-self: flex-start; white-space: nowrap }
+.quiet { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--mint); color: var(--go); font-size: 15px; font-weight: 600; text-decoration: none; align-self: flex-start; white-space: nowrap }
 .quiet .icon { width: 18px; height: 18px }
 .choice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px }
 .choice button { min-height: 56px; padding: 6px 2px; border-radius: 12px; background: var(--tile); font-size: 15px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px }
@@ -68,7 +68,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .choice.courses { display: flex; gap: 6px }
 .courses button { flex: 1 }
 .courses button, .courses b { font-size: min(15px, 4vw) }
-.courses #other { flex: 0 0 62px; gap: 5px; border: 1.5px solid #b9d3cc; background: #fff; color: var(--go); font-size: 11px }
+.courses #other { flex: 0 0 62px; gap: 5px; background: var(--mint); color: var(--go); font-size: 11px }
 .courses #other .icon { width: 20px; height: 20px }
 .choice button:disabled { opacity: .4; cursor: default }
 .choice [aria-pressed=true] { background: var(--ink); color: #fff }
@@ -211,7 +211,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 [data-sheet=down] #veil { visibility: hidden }
 #sheet:has(#veil:not([hidden])) #body::after { height: calc(var(--room) + 70px) }
 /* 開け閉めは、決定のボタンと見分けが付くように小さなピルにする。押せる範囲は広いまま */
-#more { position: relative; align-self: end; pointer-events: auto; gap: 7px; min-height: 34px; padding: 0 14px; border: 1.5px solid #c4d6d2; border-radius: 17px; background: #fff; font-size: 14px }
+#more { position: relative; align-self: end; pointer-events: auto; gap: 7px; min-height: 34px; padding: 0 14px; border-radius: 17px; font-size: 14px }
 #more::after { content: ""; position: absolute; inset: -6px 0 }
 #more i { position: relative; width: 11px; height: 11px }
 #more i::before, #more i::after { content: ""; position: absolute; left: 0; right: 0; top: 4.5px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .24s }
@@ -341,8 +341,8 @@ body { --under: 8px }
 [data-base=start] #map .maplibregl-ctrl-bottom-right { bottom: auto; top: calc(env(safe-area-inset-top) + var(--under)); z-index: 2 }
 [data-base=start] #map .maplibregl-compact-show { margin-top: 62px }
 [data-base=start] #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { font-size: 10px; line-height: 20px; white-space: nowrap }
-/* 薄い赤＝設定をリセット。「コースを作る」と押し間違えないよう、小さく控えめに */
-#reset { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 8px; padding: 0 14px; border-radius: 16px; background: var(--tile); color: var(--go); font-size: 13px; font-weight: 600 }
+/* 設定をリセット。「コースを作る」と押し間違えないよう、小さく控えめに */
+#reset { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 8px; padding: 0 14px; border-radius: 16px; background: var(--mint); color: var(--go); font-size: 13px; font-weight: 600 }
 #reset::after { content: ""; position: absolute; inset: -9px -12px -3px } /* 見た目より広く押せるように */
 #reset[hidden] { display: inline-flex !important; visibility: hidden } /* 後から出ても、画面の高さが変わらないように場所だけ取っておく */
 #body { transition: opacity .15s }
@@ -352,12 +352,10 @@ body { --under: 8px }
 @media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #body { transition: none } }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }
 :is(#zone, #ready) { width: 100%; text-align: left }
-#ready .line { min-height: 48px; margin: 12px 0 8px }
+#ready > .quiet { display: flex; justify-content: center; width: 100%; min-height: 48px; margin: 12px 0 8px; border-radius: 16px; font-size: 16px }
 #zone .duo { margin-top: 14px }
 [data-base=start][data-sheet=down] #grip { height: 20px }
 /* 地図アプリに送るボタンを2つ並べる時 */
-.main.line:not(:disabled) { border: 2px solid var(--go); background: #fff; color: var(--go) }
-/* 薄い赤は、終わるボタンと消すボタンだけ */
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
 /* 決定ボタンの下に置く、控えめなボタン */
 .under { display: flex; justify-content: center; width: 100%; height: 44px; min-height: 0; margin: 2px 0 calc(var(--slot) * -1); border-radius: 14px; font-size: 15px }
@@ -479,10 +477,22 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 .duo { display: flex; gap: 10px; width: 100%; height: 56px }
 .duo > * { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 0; height: 100%; margin: 0 !important; padding: 0 8px; border-radius: 16px; line-height: 1.3; text-align: center; white-space: normal }
 .duo > :first-child { flex: 0 0 calc(40% - 5px); gap: 5px; font-size: min(15px, 3.8vw) }
-.duo > :nth-child(2) { flex: 1; font-size: min(17px, 4.2vw) }
+.duo > .back { flex-basis: clamp(76px, 23%, 92px) }
+.duo > :nth-child(2) { flex: 1; font-size: min(18px, 4.5vw) }
 .duo > .send { font-size: min(16px, 4vw) }
 :is(.duo, #ask .pair) span { flex: none; width: min-content; word-break: keep-all }
-:is(.pair, #ask) .red { border: 0; background: #fdeeec; color: #b93226 }
+/* 薄い赤は、取り返しがつかないボタンだけ */
+:is(.pair, #ask) .red { background: #fdeeec; color: #b93226 }
 .pair { min-height: 44px }
 .under.link { align-items: center; background: none; color: var(--slate); font-size: 14px; text-decoration: underline; text-underline-offset: 3px }
 #over[data-side=pop] .duo { position: sticky; bottom: -20px; box-sizing: content-box; margin: 0 -20px -20px !important; padding: 10px 20px 20px; background: #fff }
+/* 一番最初の画面には戻るボタンがないので、「これでOK」を横いっぱいに出す */
+#over .any { margin-bottom: -6px; font-size: 13px; text-align: center }
+/* 左も何かをするボタンの時の、やめるための✕ */
+#ask .shut { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--slate) }
+#ask .quiet { white-space: normal }
+#ask .pair > * { font-size: min(16px, 4.2vw) }
+#ask .note { text-wrap: balance }
+#ask .shut .icon { width: 18px; height: 18px }
+#ask:has(.shut:not([hidden])) h2 { padding: 0 32px; text-wrap: balance }
+@media (max-height: 600px) { [data-base=start]:not([data-sheet=down]) #locate { visibility: hidden } } /* 一番小さい画面では、右上のブックマークと重なる */

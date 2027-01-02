@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrive, begin, jump, step } from './jump.js?v=40b0bdc754'
+import { arrive, begin, jump, step, tally } from './jump.js?v=7ff2b48bcc'
 
 // 同じ並びで試せる、決まった順の乱数
 const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647
@@ -34,3 +34,4 @@ test('ゴールの後は、押しても跳ねず、コインも流れてこな�
   arrive(g); for (let i = 0; i < 300; i++) { jump(g); step(g, 1 / 60) }
   assert.deepEqual([g.up, g.things.length], [0, 0])
 })
+test('コインの記録は、最高は多い時だけ変わり、累計は足していく', () => assert.deepEqual([5, 3, 9].reduce(tally, { best: 0, total: 0 }), { best: 9, total: 17 }))

@@ -22,6 +22,12 @@
 .heading { font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; position:absolute; z-index:3; inset:9.5% 0 auto; margin:0; color:var(--ink); text-align:center; animation:title-arrive 1s .12s cubic-bezier(.2,.7,.2,1) both }
 .heading-main { display:block; width:58%; height:auto; margin:0 auto }
 .heading-sub { display:block; margin-top:14px; color:var(--route); font-size:clamp(15px,4.6vw,20px); font-weight:800; line-height:1.6; letter-spacing:.06em }
+/* コイン取りの記録。見た目は小さく、押せる所は広く */
+#coins { position:relative; display:flex; align-items:center; gap:5px; width:fit-content; height:30px; margin:8px auto 0; padding:0 11px 0 6px; border-radius:15px; background:#fffaf0d9; color:var(--ink); font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums }
+#coins::after { content:""; position:absolute; inset:-8px }
+#coins i { width:20px; height:20px; background:url(coin.webp) center/contain no-repeat }
+#coins b { font-weight:700 }
+#coins .icon { width:12px; height:12px; color:var(--go) }
 .snail-position { position:absolute; left:20%; bottom:calc(var(--foot) + var(--slot) + 78px - min(9vw,42px)); /* 足元が「はじめる」のすぐ上に来る */ width:64.1%; aspect-ratio:1; z-index:2; animation:crawl-arrive 2.6s cubic-bezier(.25,.45,.3,1) both }
 .snail-shadow { position:absolute; left:7%; top:81.8%; width:66%; height:4%; border-radius:50%; background:#3c3924; opacity:.19; filter:blur(3px); transform:rotate(-2deg); animation:shadow-breathe 1.3s 2 ease-in-out }
 .snail { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
