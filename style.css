@@ -251,12 +251,13 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 @media (prefers-reduced-motion: reduce) { #over[open] > :first-child, #over[open]::backdrop { animation: none } }
 #over > :first-child:focus { outline: 0 }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
-#ring { position: absolute; z-index: 1; width: var(--ring); height: var(--ring); left: var(--rx, 50%); top: var(--ry, calc(50% + (var(--head, 0px) - var(--pad, 0px)) / 2)); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
-[data-base=start] #ring { display: block; transition: scale .18s cubic-bezier(.3, 1.6, .5, 1), box-shadow .18s }
+#ring { position: absolute; z-index: 1; width: calc(var(--ring) + 4px); height: calc(var(--ring) + 4px); left: var(--rx, 50%); top: var(--ry, calc(50% + (var(--head, 0px) - var(--pad, 0px)) / 2)); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
+[data-base=start] #ring { display: block; transition: box-shadow .18s }
 [data-edge] #ring { box-shadow: 0 0 0 5px #0d746640 } /* ふちに引っ掛かっている間 */
-[data-carry] #ring { scale: 1.05; background: #0d746638; box-shadow: 0 10px 26px #17262b59 } /* 長押しで持ち上げた時 */
+[data-carry] #ring { background: #0d746638; box-shadow: 0 10px 26px #17262b59 } /* 長押しで持ち上げた時 */
 /* この丸が何かを、丸の線の上に書いておく */
 #area { display: flex; align-items: center; gap: 5px; position: absolute; left: 50%; top: clamp(-15px, calc(var(--ring) - 85px), -2px); transform: translate(-50%, -50%); padding: 3px 12px; border-radius: 14px; background: var(--go); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.5; white-space: nowrap }
+[data-flip] #area { top: calc(100% + 2px) }
 #area .icon { width: 18px; height: 18px; margin-left: 3px }
 #area .pic { width: 24px; height: 24px; margin: -4px 0 }
 /* 設定は歯車のボタンから広がって真ん中に浮かび、履歴は右から出る */
@@ -388,8 +389,9 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 @media (max-height: 700px) { .places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px } .places h2 { font-size: 14px } }
 /* 名前を書いた旗 */
 .pin.named { display: flex; align-items: center; gap: 4px; width: max-content; height: 32px; padding: 0 11px 0 8px; border-radius: 99px; font-size: 14px; white-space: nowrap }
-[data-base=start]:not([data-sheet=down]) .pin.named { gap: 3px; height: 26px; padding: 0 7px 0 5px; font-size: 11px } /* 設定の画面は丸が小さく見えるので、旗も小さくして丸の中に収める */
-@media (max-height: 600px) { [data-base=start]:not([data-sheet=down]) .pin.named { padding: 0 5px; font-size: 0 } }
+.maplibregl-marker.named { z-index: 2 } /* 丸の線より手前に、ピンの先を見せる */
+.maplibregl-marker.named::after { content: ""; position: absolute; left: calc(50% - 1.5px); top: calc(100% + 3px); width: 3px; height: 18px; background: var(--ink) }
+.maplibregl-marker.hang::after { top: auto; bottom: calc(100% + 3px) }
 .places h2 { white-space: nowrap }
 .places small { color: var(--slate); font-size: 13px; font-weight: 600 }
 @media (max-height: 700px) { .places small { margin-left: -3px; font-size: 11px; letter-spacing: -.04em } }

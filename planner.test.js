@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split, coffee, opens } from './planner.js?v=24d4463908'
+import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split, coffee, opens } from './planner.js?v=89590a4e00'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
@@ -348,4 +348,18 @@ test('片道の丸は、時間が長いほど・高速を使うほど大きく�
   assert.equal(oneWay(7200, 'car'), 56000)
   assert.ok(oneWay(7200, 'car', true) > oneWay(7200, 'car') && oneWay(3600, 'walk') < 5000)
   assert.ok(oneWay(12 * 3600, 'motorcycle') < 100000 && oneWay(12 * 3600, 'car', true) < 150000 && oneWay(12 * 3600, 'bicycle') < 60000)
+})
+
+test('丸のふちとピンの先がぴったり合う', async () => {
+  const { offset, pull, ringLine, distance } = await import('./planner.js')
+  for (const [c, r] of [[{ lat: 13.7, lon: 100.5 }, 6000], [{ lat: 43, lon: 141 }, 150000]]) {
+    for (const [dy, dx] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1]]) {
+      const p = { lat: c.lat + dy * r / 80000, lon: c.lon + dx * r / 60000 }, to = pull(c, p, r)
+      assert.ok(Math.abs(Math.hypot(...offset(to, p)) / r - 1) < .001)
+      assert.equal(pull(to, p, r), to) // もう一度呼んでも動かない
+    }
+    assert.equal(pull(c, { lat: c.lat + .001, lon: c.lon }, r), c)
+    for (const [lon, lat] of ringLine(c, r)) assert.ok(Math.abs(Math.hypot(...offset(c, { lat, lon })) - r) < 1)
+  }
+  assert.ok(Math.abs(offset({ lat: 35, lon: 139 }, { lat: 35.01, lon: 139 })[1] / distance({ lat: 35, lon: 139 }, { lat: 35.01, lon: 139 }) - 1) < .01)
 })

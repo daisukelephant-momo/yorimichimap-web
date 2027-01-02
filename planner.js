@@ -47,6 +47,28 @@ const FAR = { car: 28, motorcycle: 32, bicycle: 15, walk: 4.7 }, FAST = 55
 const FAR_MOST = { car: 140000, motorcycle: 95000, bicycle: 55000, walk: 40000 } // 道の無料サービスが1度に調べられる長さ（車150km・バイク100km・自転車60km）の手前
 /** 選んだ時間で、片道で行ける一番遠い直線距離（m） */
 export const oneWay = (time, mode, fast = false) => Math.min(FAR_MOST[mode], time / 3.6 * (fast ? FAST : FAR[mode]))
+// 地図の画面と同じ測り方（メルカトル図法）。丸のふちとピンの先が、見た目でぴったり合うように使う
+const EARTH = 40075017 / 2 / Math.PI, world = p => [p.lon * Math.PI / 180, Math.asinh(Math.tan(p.lat * Math.PI / 180))]
+const globe = (x, y) => ({ lat: Math.atan(Math.sinh(y)) * 180 / Math.PI, lon: x * 180 / Math.PI })
+/** 地図の上での、cから見たpの位置（m）。［東へ, 北へ］ */
+export function offset(c, p) {
+  const [a, b] = [world(c), world(p)], m = EARTH * Math.cos(c.lat * Math.PI / 180)
+  return [(b[0] - a[0]) * m, (b[1] - a[1]) * m]
+}
+/** 中心c・半径r（m）の丸からpが出ていたら、pがちょうどふちに来る所まで動かした中心を返す。出ていなければcのまま */
+export function pull(c, p, r) {
+  if (Math.hypot(...offset(c, p)) <= r * 1.0005) return c
+  for (let i = 0; i < 6; i++) { // 北へ行くほど地図が大きくなるので、ぴったりになるまで繰り返す
+    const [a, b] = [world(c), world(p)], k = r / Math.hypot(...offset(c, p))
+    c = globe(b[0] - (b[0] - a[0]) * k, b[1] - (b[1] - a[1]) * k)
+  }
+  return c
+}
+/** 地図の上で真ん丸に見える線 */
+export function ringLine(c, r) {
+  const [x, y] = world(c), k = r / EARTH / Math.cos(c.lat * Math.PI / 180)
+  return Array.from({ length: 129 }, (_, i) => globe(x + k * Math.cos(i * Math.PI / 64), y + k * Math.sin(i * Math.PI / 64))).map(p => [p.lon, p.lat])
+}
 /** 丸が離れている時、行き帰りに余分にかかる時間 */
 export const approach = (from, to, { center, radius }, mode) =>
   Math.max(0, estimate(from, center, mode) + estimate(center, to, mode) - estimate(from, to, mode) - 2 * radius * 1.4 / (SPEED[mode] / 3.6))
