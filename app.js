@@ -1,9 +1,9 @@
-import { goal as finishLine, hop, play, rest } from './jump.js?v=97d89b599c'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=97d89b599c'
-import { courses, steer, SAME } from './courses.js?v=97d89b599c'
-import { pack, unpack } from './share.js?v=97d89b599c'
-import { record, same, put, shape, when } from './log.js?v=97d89b599c'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=97d89b599c'
+import { goal as finishLine, hop, play, rest } from './jump.js?v=cefa6c1414'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=cefa6c1414'
+import { courses, steer, SAME } from './courses.js?v=cefa6c1414'
+import { pack, unpack } from './share.js?v=cefa6c1414'
+import { record, same, put, shape, when } from './log.js?v=cefa6c1414'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=cefa6c1414'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -58,7 +58,7 @@ const minutes = t => {
 }
 /** ボタンの言葉に付けるアイコン。同じ言葉には、どの画面でも同じものが付く。絵（pic）は設定の項目だけに使う */
 const SIGNS = { 'これでOK': 'check', '同じにする': 'check', '到着地は出発地と同じ': 'home', 'ここに到着': 'flag', 'ここから出発': 'flag', '地図にピンを立てる': 'flag', 'このエリアにする': 'ring', '設定を編集する': 'tune',
-  'コースを作る': 'route', '自分でコースを作る': 'route', 'やめる': 'close', 'やっぱりやめる': 'close', '設定をリセット': 'loop', 'リセットする': 'loop', '別のコースを作る': 'shuffle', '作り直す': 'shuffle', '消す': 'trash', '編集する': 'pencil', '終了する': 'exit', '保存して終了する': 'exit', '検索': 'search', 'このコースを友達に送る': 'send', 'このアプリを友達に教える': 'send' }
+  'コースを作る': 'route', '自分でコースを作る': 'route', 'やめる': 'close', 'やっぱりやめる': 'close', '設定をリセット': 'loop', 'リセットする': 'loop', '別のコースを作る': 'shuffle', '作り直す': 'shuffle', '消す': 'trash', '編集する': 'pencil', '終了する': 'exit', '検索': 'search', 'このコースを友達に送る': 'send', 'このアプリを友達に教える': 'send' }
 const signed = label => SIGNS[label] ? [icon(SIGNS[label]), label] : [label]
 const quiet = (label, onclick) => el('button', { type: 'button', className: 'quiet', onclick }, signed(label))
 const main = (label, onclick, disabled = false) => el('button', { type: 'button', className: 'main', onclick, disabled }, signed(label))
@@ -559,10 +559,16 @@ const depart = app => {
   setTrip({ courses: s.courses, i: s.courses.indexOf(s.course), center: s.center, at: Date.now(), app })
   setTimeout(draw, 100) // リンクが開くのを待ってから画面を替える
 }
+/** 地図アプリから戻ったら、送るたびに1回だけ知らせる */
+function welcomeBack() {
+  if (document.hidden || $('hello') || !s.trip || s.trip.told) return
+  setTrip({ ...s.trip, told: true })
+  setTimeout(() => { if (s.trip) { s.sent = '履歴に保存されました'; drawSay() } }, 500) // アプリが切り替わる動きが終わってから下ろす
+}
 /** 最初の画面。開いた時も、終わった時も、リセットした時も、時間と乗りものを選ぶ所から始める */
 const restart = said => { set = placed = false; go('plan'); sheet('down'); s.sent = said; drawSay() }
 /** 同じコースは履歴から開き直せる */
-const finish = () => { setTrip(null); s.course = s.center = s.dest = s.from = null; s.checked = []; restart('終了しました。履歴に保存しました') }
+const finish = () => { setTrip(null); s.course = s.center = s.dest = s.from = null; s.checked = []; restart('終了しました') }
 /** 1か所の滞在する・しないを変えたコース。着く時刻もその分ずらす */
 function toggleStay(c, i) {
   const x = c.stops[i], stay = x.stay ? 0 : x.was ?? 1800
@@ -838,7 +844,7 @@ function tripView() {
       note('寄り道はすべて地図アプリに渡してあります。この画面を触らなくても、案内は続きます。案内が消えてしまった時は、左上の「プレビューに戻る」から送り直せます。')],
     peek: 1,
     bottom: [scheme ? el('a', { className: 'main send', href: scheme }, label) : link(label, 'main send', mapsLink(c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from))),
-      el('button', { id: 'finish', type: 'button', className: 'main line', onclick: finish }, signed('保存して終了する'))],
+      el('button', { id: 'finish', type: 'button', className: 'main line', onclick: finish }, signed('終了する'))],
   }
 }
 
@@ -1013,11 +1019,12 @@ async function renew() {
   try { if (sessionStorage.renewed === now) return; sessionStorage.renewed = now; sessionStorage.removeItem('seen') } catch { return } // 同じ版では1回だけ
   location.reload()
 }
-document.addEventListener('visibilitychange', renew)
+document.addEventListener('visibilitychange', () => { renew(); welcomeBack() })
 /** 開いた時は、まず時間と乗りものを聞く。前に選んだものが入っている */
 function welcome() {
   $('hello').remove()
   if (s.page === 'start' && !s.shared && !s.course && !set) { s.page = 'plan'; draw() }
+  welcomeBack() // ページが閉じられていた時
 }
 $('hello').onclick = welcome // 急いでいる時は触って飛ばす
 $('hello').onanimationend = e => { if (e.animationName === 'bye') welcome() }

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrive, begin, jump, step } from './jump.js?v=97d89b599c'
+import { arrive, begin, jump, step } from './jump.js?v=cefa6c1414'
 
 const run = (mode, tap) => { const g = begin(mode, 300); for (let i = 0; i < 20 * 60; i++) { if (tap) jump(g); step(g, 1 / 60, () => .6) } return g }
 test('跳ねないとコインは取れず、跳ねると取れる', () => {

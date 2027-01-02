@@ -194,7 +194,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .via { font-size: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 .tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 10px }
 /* 開け閉めは、決定のボタンと見分けが付くように小さなピルにする。押せる範囲は広いまま */
-#more { position: relative; justify-self: start; gap: 7px; min-height: 34px; padding: 0 14px; border: 1.5px solid #c4d6d2; border-radius: 17px; background: #fff; font-size: 14px }
+#more { position: relative; justify-self: center; gap: 7px; min-height: 34px; padding: 0 14px; border: 1.5px solid #c4d6d2; border-radius: 17px; background: #fff; font-size: 14px }
 #more::after { content: ""; position: absolute; inset: -6px 0 }
 #more i { position: relative; width: 11px; height: 11px }
 #more i::before, #more i::after { content: ""; position: absolute; left: 0; right: 0; top: 4.5px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .24s }
