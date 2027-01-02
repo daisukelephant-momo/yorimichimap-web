@@ -226,13 +226,9 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 
 @media (prefers-reduced-motion: reduce) { #sheet { transition: none } #busy * { animation: none } }
 
-/* 最初の画面の、選ばなくてもよい設定。その場で選ぶボタン（灰色）と違い、押すと次の画面が開くので、白い枠と矢印にする */
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
 .tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; align-content: start; gap: 0 6px; padding: 7px 8px 5px; border: 1.5px solid #d5dddd; border-radius: 12px; text-align: left }
-.tile:last-child:nth-child(odd) { grid-column: span 2 }
 .tile strong { grid-column: 1 / 3; font-size: 16px; line-height: 1.3; white-space: nowrap }
 .tile b { grid-column: 2 / 4; overflow: hidden; font-size: min(14px, 3.4vw); font-weight: 600; color: var(--go); white-space: nowrap; text-overflow: ellipsis }
-.cup { display: inline-block; width: 20px; height: 20px; margin: -4px 0; vertical-align: middle; background: url(coffee.webp) center / contain no-repeat }
 .tile .icon { width: 14px; height: 14px; transform: rotate(180deg); color: var(--slate) }
 [data-base=start] #body { padding-top: 4px }
 @media (max-height: 700px) { #body > .step { display: none } } /* 小さい画面では地図を残す。何番目かは看板に出ている */
@@ -244,13 +240,6 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 @media (max-height: 700px) {
   [data-base=start] #body .choice .tall { min-height: 52px }
   [data-base=start] #body .choice .pic { width: 30px; height: 30px }
-  .tiles { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); gap: 6px }
-  .tiles .tile { padding: 4px 1px; text-align: center }
-  .tiles .tile:last-child:nth-child(odd) { grid-column: auto }
-  .tiles .tile :is(.pic, .icon) { display: none }
-  .tiles .tile :is(strong, b) { grid-column: 1 / -1; font-size: 11px }
-  .tiles .tile b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: min(11px, 3.2vw); line-height: 1.3; white-space: normal; word-break: keep-all; overflow-wrap: anywhere }
-  .tiles .tile strong { font-size: min(14px, 3.6vw) }
 }
 .option { display: flex; align-items: center; text-align: left; min-height: 66px; border-radius: 14px; background: var(--tile) }
 .option span { min-width: 0 }
@@ -319,7 +308,7 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 /* この丸が何かを、丸の線の上に書いておく */
 #area { display: flex; align-items: center; gap: 5px; position: absolute; left: 50%; top: clamp(-15px, calc(var(--ring) - 85px), -2px); transform: translate(-50%, -50%); padding: 3px 12px; border-radius: 14px; background: var(--go); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.5; white-space: nowrap }
 [data-flip] #area { top: calc(100% + 2px) }
-body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* 設定の画面では、下の画面に半分隠れるので出さない。時間はすぐ下に出ている */
+body:has(#bottom:not([data-zone])) [data-flip] #area { top: calc(100% - 20px) } /* 設定の画面では、下の画面に隠れないよう、丸の内側に出す */
 #area .icon { width: 18px; height: 18px; margin-left: 3px }
 #area .pic { width: 24px; height: 24px; margin: -4px 0 }
 /* 設定は歯車のボタンから広がって真ん中に浮かび、履歴は右から出る */
@@ -345,7 +334,7 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 [data-screen=plan] #map canvas { filter: grayscale(.5) brightness(.95) } /* 色を50%残し、黒を5%重ねた明るさ */
 [data-screen=plan] #area .icon { display: none }
 #over[data-page=plan] h2 { font-size: min(15px, 4.1vw) } /* 見出しは「基本設定」。その下の小さい見出し */
-#history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 17px); width: 46px; height: 50px; padding: 0; display: none; place-items: center; filter: drop-shadow(0 2px 3px #17262b59) } /* 看板と上端・下端をそろえる */
+#history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 75px); width: 46px; height: 50px; padding: 0; display: none; place-items: center; filter: drop-shadow(0 2px 3px #17262b59) } /* 看板のすぐ下 */
 [data-base=start] #history { display: grid }
 /* 履歴とお気に入り */
 .titled, .log { display: flex; align-items: center; justify-content: space-between; gap: 8px }
@@ -392,7 +381,7 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 body:has(#body .gauge):has(#bottom:not([data-zone])) :is(#gear, #locate) { visibility: hidden } /* ゲージが出て地図が狭い時は、右上のブックマークと重なるので隠す */
 @media (prefers-reduced-motion: reduce) { #say, #far { animation: none } }
 @media (max-width: 350px) { #say { padding-inline: 10px } #title, :is(#zone, #ready) h1 { font-size: 18px } .step { gap: 6px } .step .pic { width: 36px; height: 36px } .step ~ .note { font-size: 12px } }
-#zone h1 { font-size: min(4.6vw, 24px) } /* 長いので、どの幅でも1行に収める */
+#zone h1 { font-size: min(4.15vw, 24px) } /* 長いので、どの幅でも1行に収める */
 /* 左上＝1つ前へ戻る、右上＝履歴（最初の画面）。*/
 body { --under: 8px }
 #back { position: absolute; z-index: 6; left: 12px; top: calc(env(safe-area-inset-top) + var(--under)); display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px 0 12px; border: 1.5px solid var(--go); border-radius: 23px; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40; font-size: 16px; font-weight: 600; white-space: nowrap }
@@ -413,9 +402,9 @@ body { --under: 8px }
 /* 丸を動かしている間は下の画面を下げ、指を離すと勢いよく戻す */
 #map .maplibregl-ctrl-bottom-right { left: 0; right: 76px; bottom: calc(var(--pad, 0px) + 24px) } /* 右下は現在地ボタンの場所 */
 #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { float: left; margin: 0 0 10px 10px }
-/* 最初の画面では、左下が「設定」なので、地図の出典（ⓘ）は左上。開いた時は看板の下に出す */
-[data-base=start] #map .maplibregl-ctrl-bottom-right { bottom: auto; top: calc(env(safe-area-inset-top) + var(--under)); z-index: 2 }
-[data-base=start] #map .maplibregl-compact-show { margin-top: 62px }
+/* 最初の画面では、左下が「設定」なので、地図の出典（ⓘ）は左上、看板の下 */
+[data-base=start] #map .maplibregl-ctrl-bottom-right { bottom: auto; top: calc(env(safe-area-inset-top) + 72px); z-index: 2 }
+@media (max-height: 700px) { [data-base=start]:not([data-sheet=down]) #map .maplibregl-ctrl-bottom-right { top: calc(env(safe-area-inset-top) + var(--under)) } }
 [data-base=start] #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { font-size: 10px; line-height: 20px; white-space: nowrap }
 #body { transition: opacity .15s }
 [data-base=start] #sheet { transition-duration: .65s } /* 地図の動きと同じ長さ */
@@ -441,9 +430,13 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 #over[data-page=plan] .under { margin-top: -6px }
 #over[data-side=''] > :first-child:has(> .under) { padding-bottom: calc(var(--foot) + var(--slot)) }
 /* 順番の看板。済んだ所は印、今いる所は白い札と緑の番号 */
-#state.steps { height: 62px; padding: 0 12px }
+#state.steps { height: 46px; padding: 0 6px; pointer-events: auto } /* 画面の幅いっぱいまで使う。ブックマークと出典の印は、この下に置く */
 #state ol { display: flex; margin: 0; padding: 0; list-style: none }
-#state li { position: relative; width: min(58px, calc((100vw - 126px) / 5)); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 0; border-radius: 7px; font-size: min(11px, 2.7vw); line-height: 1.2; text-align: center; white-space: nowrap }
+#state li { position: relative; width: min(57px, calc((100vw - 31px) / 7)); border-radius: 7px; font-size: min(12px, 2.9vw); line-height: 1.2; text-align: center; white-space: nowrap }
+#state li > * { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; min-height: 0; margin: 0; padding: 3px 0; border: 0; border-radius: inherit; background: none; color: inherit; font: inherit }
+#state li > button::before { content: ""; position: absolute; inset: -7px 0 } /* 看板の上下まで押せる */
+#state li > button:active { background: #fff8ea99 }
+#state li span { font-feature-settings: "palt" } /* 「オプション」を1行に */
 #state li + li::before { content: ""; position: absolute; top: 12px; left: calc(-50% + 13px); right: calc(50% + 13px); height: 2px; background: #3c210a; opacity: .35 }
 #state .done + li::before { opacity: 1 }
 #state i { position: relative; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid #3c210a; border-radius: 50%; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1 }
@@ -451,14 +444,13 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 #state .done .icon { width: 12px; height: 12px }
 #state [aria-current] { background: #fff8ea; font-weight: 800 }
 #state [aria-current] i { border-color: var(--go); background: var(--go); color: #fff }
-[data-screen=search] #state.steps { height: 28px } /* 検索の画面は上が狭いので、1行にする */
-[data-screen=search] #state li { flex-direction: row; gap: 4px; width: auto; padding: 1px 7px }
-[data-screen=search] #state li::before, [data-screen=search] #state :is(br, li:not([aria-current]) span) { display: none }
+[data-screen=search] #state.steps { height: 28px; pointer-events: none } /* 検索の画面は上が狭いので、1行にする */
+[data-screen=search] #state li { width: auto }
+[data-screen=search] #state li > * { flex-direction: row; gap: 4px; padding: 1px 7px } /* 小さくて押しまちがえるので、ここでは押せない */
+[data-screen=search] #state li::before, [data-screen=search] #state li:not([aria-current]) span { display: none }
 /* 決まったものの印 */
-#body .choice button, .tile { position: relative }
-[data-base=start] #body .choice [aria-pressed=true]::before, .tile.done::before { content: ""; position: absolute; z-index: 1; left: -8px; top: -6px; width: 19px; height: 19px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 9.5l3 3 6-6.5'/%3E%3C/svg%3E") center / 100% no-repeat }
-.places { display: flex; flex-direction: column; gap: 10px }
-@media (max-height: 700px) { .places { display: grid; grid-template-columns: 1fr 1fr; gap: 6px } .places h2 { font-size: 14px } }
+#body .choice button { position: relative }
+[data-base=start] #body .choice [aria-pressed=true]::before { content: ""; position: absolute; z-index: 1; left: -8px; top: -6px; width: 19px; height: 19px; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: var(--go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 9.5l3 3 6-6.5'/%3E%3C/svg%3E") center / 100% no-repeat }
 /* 名前を書いた旗 */
 .pin.named { display: flex; align-items: center; gap: 4px; width: max-content; height: 32px; padding: 0 11px 0 8px; border-radius: 99px; font-size: 14px; white-space: nowrap }
 [data-carry=from] .pin.named.from, [data-carry=goal] .pin.named.goal { box-shadow: 0 0 0 5px #0d746640, 0 10px 22px #17262b80 } /* 長押しで持ち上げた時 */
@@ -475,28 +467,40 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
   #aim:has(.both)::after { top: 54px }
 }
 .maplibregl-marker.hang::after { top: auto; bottom: calc(100% + 3px) }
-.places h2 { white-space: nowrap }
-.places small { color: var(--slate); font-size: 13px; font-weight: 600 }
-@media (max-height: 700px) { .places small { margin-left: -3px; font-size: 11px; letter-spacing: -.04em } }
-/* 設定一覧。エリアの欄を足しても画面が大きくならないよう、全体を少し詰める */
+/* 5番のオプション設定。寄りたい所は4つずつ、カフェは横長の1本 */
+[data-base=start] #body .choice.many { grid-template-columns: repeat(4, 1fr) }
+[data-base=start] #body .choice.many button { min-height: 46px; font-size: min(14px, 3.4vw) }
+[data-base=start] #body .choice.many .pic { width: 27px; height: 27px }
+[data-base=start] #body h2 small { color: var(--slate); font-size: 13px; font-weight: 600 }
+[data-base=start] #body .check { min-height: 32px; font-size: 14px }
+[data-base=start] #body [data-key=coffee-cafe] { flex-direction: row; gap: 8px; min-height: 40px }
+@media (max-height: 700px) { [data-base=start] #body .choice.many { gap: 6px } [data-base=start] #body .choice.many button { min-height: 38px } [data-base=start] #body .many .pic { display: none } }
+@media (max-height: 870px) { [data-base=start] #body .choice .tall { min-height: 44px } [data-base=start] #body .choice .pic, [data-base=start] #body .choice.many .pic { width: 25px; height: 25px } [data-base=start] #body .choice.many button { min-height: 44px } [data-base=start] #body [data-key=coffee-cafe] { min-height: 38px } }
+@media (max-height: 830px) { [data-base=start] #body .choice.many .pic { display: none } [data-base=start] #body .choice.many button { min-height: 38px } }
+/* 6番の確認。決めたものの一覧と「変更」 */
+.summary { margin: 0; padding: 0; list-style: none }
+.summary li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 10px; min-height: 52px; padding: 4px 0 }
+.summary li + li { border-top: 1px solid #e1e8e7 }
+.summary .pic { width: 30px; height: 30px }
+.summary small { display: block; color: var(--slate); font-size: 12px; font-weight: 600; line-height: 1.3 }
+.summary b { display: block; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere }
+.summary .quiet { position: relative; align-self: center; min-height: 36px; padding: 0 16px; border-radius: 18px; font-size: 14px }
+.summary .quiet::before { content: ""; position: absolute; inset: -5px } /* 見た目は小さく、押せる所は46px */
+body:has(#state li:nth-child(5)[aria-current]):not([data-sheet=down]) #locate { display: none } /* オプション設定は地図が狭く、ブックマークと重なる */
+@media (max-height: 700px) { .summary li { min-height: 46px; padding: 1px 0 } .summary b { font-size: 14px } }
+/* 全体を少し詰める */
 [data-base=start] #body { gap: 7px }
 [data-base=start] #body h2 { margin-bottom: 4px; font-size: 15px; line-height: 1.3 }
 [data-base=start] #body .choice button:not(.tall) { min-height: 40px }
 [data-base=start] #body .choice .tall { min-height: 50px; padding: 3px 2px }
 [data-base=start] #body .choice .pic { width: 30px; height: 30px }
 [data-base=start] #body .choice button, [data-base=start] #body .choice b { font-size: 14px }
-.places { gap: 7px }
-[data-base=start] #body .tile { padding: 4px 8px 3px 13px }
-[data-base=start] #body .tile strong { font-size: 14px }
-[data-base=start] #body .tile .pic { width: 26px; height: 26px }
 @media (max-height: 700px) {
   [data-base=start] #body { gap: 6px }
   [data-base=start] #body h2 { margin-bottom: 4px; font-size: 13px; line-height: 1.2 }
   [data-base=start] #body .choice button:not(.tall) { min-height: 36px }
   [data-base=start] #body .choice .tall { min-height: 44px; gap: 0 }
   [data-base=start] #body .choice .pic { width: 24px; height: 24px }
-  [data-base=start] #body .tile { padding: 4px 1px 3px }
-  [data-base=start] #body .tile strong { font-size: min(13px, 3.5vw) }
 }
 /* ボタンのアイコン */
 .main { gap: 9px }
