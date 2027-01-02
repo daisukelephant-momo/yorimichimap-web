@@ -1,4 +1,4 @@
-/* 色の役割：緑＝押すと動く（塗り＝一番大事な1つ）、黒＝今選んでいるもの、灰＋黒字＝選べるもの、橙＝注意とお気に入り、薄い赤＝リセット、--c＝見ているコースの色 */
+/* 色の役割：緑＝押すと動く（塗り＝一番大事な1つ）、黒＝今選んでいるもの、灰＋黒字＝選べるもの、橙＝注意、薄い赤＝リセット、--c＝見ているコースの色 */
 :root { --ink: #17262b; --slate: #5a6b70; --tile: #f0f3f3; --route: #cc4919; --go: #0d7466; color-scheme: light }
 * { box-sizing: border-box; margin: 0 }
 [hidden] { display: none !important }
@@ -39,7 +39,7 @@ html { overscroll-behavior: none }
 #body { flex: 1; min-height: 0; overflow: hidden; overscroll-behavior: contain; padding: 0 20px; display: flex; flex-direction: column; gap: 22px }
 #body > * { flex: none }
 /* 下のボタンに隠れない余白。paddingだと、中身が短い時にSafariがスクロールさせてくれない */
-#body::after { content: ''; flex: none; height: 168px }
+#body::after { content: ''; flex: none; height: var(--room, 168px) } /* 一番下まで動かした時に、最後のものがボタンに隠れないように */
 [data-sheet=high] #body { overflow-y: auto }
 :is([data-screen=course], [data-screen=trip], [data-screen=shared]) #body { gap: 14px }
 #bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: #fff; padding: 10px 20px calc(var(--foot) + var(--slot)); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center }
@@ -268,8 +268,10 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .thumb .way { stroke: var(--route); stroke-width: 7 }
 .thumb circle { fill: var(--ink); stroke: #fff; stroke-width: 4 }
 .log b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
-.heart { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--route) }
+.heart { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--go) }
+.tools .heart { display: inline-flex; width: auto; height: auto }
 .heart .icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 18; stroke-linejoin: round }
+.tools .heart .icon { width: 18px; height: 18px; stroke-width: 24 }
 .heart[aria-pressed=true] .icon { fill: currentColor }
 /* 3つ作れなかった時の知らせ。開かなくても見える所に出す */
 #few { padding: 10px 14px; border-radius: 12px; background: #fdf0e6; font-size: 13px; line-height: 1.5 }
@@ -404,3 +406,56 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 ::view-transition-new(root) { animation-name: slide-under }
 @keyframes slide-away { to { transform: translateX(104%) } }
 @keyframes slide-under { from { transform: translateX(-26%) } }
+
+/* チュートリアル。絵は「動き終わった形」が元の形で、動きを減らす設定の時はそのまま見せる */
+.slides { display: flex; margin: 0 -20px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none }
+.slides::-webkit-scrollbar { display: none }
+.slides section { flex: none; width: 100%; padding: 0 20px; scroll-snap-align: start; scroll-snap-stop: always; text-align: center }
+.slides h2 { margin: 16px 0 4px; font-size: 20px }
+.slides .note { min-height: 3em; margin: 0 -8px }
+.demo { position: relative; height: clamp(150px, 27dvh, 230px); overflow: hidden; border-radius: 18px; background: var(--tile); font-size: 13px; font-weight: 700 }
+.demo > svg:not(.icon), .drift svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.picks { display: grid; grid-template: 1fr 1.5fr / repeat(4, 1fr); gap: 8px; padding: 18px 12px; background: #e3ebea }
+.picks span { display: grid; place-content: center; justify-items: center; gap: 2px; border-radius: 12px; background: #fff }
+.picks .pic { width: 34px; height: 34px }
+.demo .hit { background: var(--ink); color: #fff }
+.touch { position: absolute; z-index: 2; width: 34px; height: 34px; margin: -17px; border: 3px solid #fff; border-radius: 50%; background: #17262b66; box-shadow: 0 2px 8px #17262b66; opacity: 0 }
+.drift { position: absolute; inset: -40% -50% }
+.drift b { position: absolute; left: 50%; top: 50%; padding: 3px 11px; border-radius: 13px; background: var(--route); color: #fff; transform: translate(-50%, -50%) }
+.hoop { position: absolute; left: 50%; top: 50%; height: 76%; aspect-ratio: 1; border: 4px solid var(--go); border-radius: 50%; background: #0d746624; transform: translate(-50%, -50%) }
+.demo.three > svg + svg { inset: 4% 0 auto; height: 68% }
+.three path { stroke-dasharray: 1; stroke-dashoffset: 0 }
+.three p { position: absolute; inset: auto 12px 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.three span { display: grid; justify-items: center; gap: 3px; padding: 7px 0; border-radius: 10px; background: #fff }
+.three span i { width: 24px; height: 4px; border-radius: 2px }
+.leave b { position: absolute; left: 50%; top: 14%; display: flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 13px; background: var(--go); color: #fff; font-size: 14px; white-space: nowrap; transform: translateX(-50%) }
+.leave b .icon { width: 17px; height: 17px }
+.road { position: absolute; inset: auto 0 9%; height: 6px; background: var(--route) }
+.leave img { position: absolute; right: 24%; bottom: 9%; width: auto; height: 50% }
+.leave .goal { position: absolute; right: 9%; bottom: 11%; width: 46px; height: 46px; color: var(--route) }
+.dots { align-items: center !important; gap: 8px; padding: 0 !important }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: #c4d6d2; transition: width .2s, background .2s; border-radius: 4px }
+.dots .on { width: 22px; background: var(--go) }
+@media (prefers-reduced-motion: no-preference) {
+  .picks .hit { animation: hit-a 4.4s infinite }
+  .picks .hit ~ .hit { animation-name: hit-b }
+  .picks .touch { animation: touch-picks 4.4s ease-in-out infinite }
+  .drift { animation: drift 4.4s cubic-bezier(.5, 0, .3, 1) infinite }
+  .aims .touch { animation: touch-aims 4.4s cubic-bezier(.5, 0, .3, 1) infinite }
+  .three path { animation: lay 5s ease-in-out infinite }
+  .three path:nth-child(2) { animation-delay: -.5s }
+  .three path:nth-child(3) { animation-delay: -1s }
+  .leave .touch { animation: touch-leave 4.4s infinite }
+  .leave b { animation: press 4.4s infinite }
+  .leave img { animation: ride-off 4.4s ease-in-out infinite }
+}
+@keyframes hit-a { 0%, 22% { background: #fff; color: var(--ink) } 25%, 94% { background: var(--ink); color: #fff } 98%, to { background: #fff; color: var(--ink) } }
+@keyframes hit-b { 0%, 52% { background: #fff; color: var(--ink) } 55%, 94% { background: var(--ink); color: #fff } 98%, to { background: #fff; color: var(--ink) } }
+@keyframes touch-picks { 0% { left: 20%; top: 95%; opacity: 0 } 16% { left: 37.5%; top: 30%; opacity: 1; scale: 1 } 22% { scale: .75 } 28% { left: 37.5%; top: 30%; scale: 1 } 46% { left: 62.5%; top: 70%; scale: 1 } 52% { scale: .75 } 58% { left: 62.5%; top: 70%; opacity: 1; scale: 1 } 70%, to { left: 75%; top: 95%; opacity: 0 } }
+@keyframes drift { 0%, 18% { transform: translate(19%, -15%) } 62%, to { transform: none } }
+@keyframes touch-aims { 0% { left: 78%; top: 30%; opacity: 0; scale: 1.3 } 12%, 18% { left: 78%; top: 30%; opacity: 1; scale: 1 } 62% { left: 38%; top: 62%; opacity: 1; scale: 1 } 72%, to { left: 38%; top: 62%; opacity: 0; scale: 1.3 } }
+@keyframes lay { 0%, 20% { stroke-dashoffset: 1; opacity: 0 } 21% { opacity: 1 } 55%, 96% { stroke-dashoffset: 0; opacity: 1 } to { stroke-dashoffset: 0; opacity: 0 } }
+@keyframes touch-leave { 0% { left: 70%; top: 70%; opacity: 0 } 12% { left: 62%; top: 26%; opacity: 1; scale: 1 } 17% { scale: .75 } 22% { left: 62%; top: 26%; opacity: 1; scale: 1 } 30%, to { left: 62%; top: 26%; opacity: 0 } }
+@keyframes press { 0%, 15% { scale: 1 } 18% { scale: .95 } 22%, to { scale: 1 } }
+@keyframes ride-off { 0%, 24% { transform: translateX(-62%) } 30% { transform: translateX(-62%) rotate(-4deg) } 74%, to { transform: none } }
+@media (max-height: 700px) { .slides h2 { margin-top: 12px; font-size: 18px } }
