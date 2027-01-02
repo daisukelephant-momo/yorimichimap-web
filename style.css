@@ -174,7 +174,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 @keyframes bump { from { transform: none } to { transform: translateY(-3px) rotate(-.8deg) } }
 @keyframes crawl { from { transform: scaleX(.93) } to { transform: scaleX(1.05) } }
 
-@media (prefers-reduced-motion: reduce) { #sheet { transition: none } #busy * { animation: none } #here { display: none } }
+@media (prefers-reduced-motion: reduce) { #sheet { transition: none } #busy * { animation: none } }
 
 /* 最初の画面の、選ばなくてもよい設定。その場で選ぶボタン（灰色）と違い、押すと次の画面が開くので、白い枠と矢印にする */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }

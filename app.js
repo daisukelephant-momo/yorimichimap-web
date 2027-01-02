@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=352a15af90'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide } from './planner.js?v=352a15af90'
-import { courses, steer, SAME } from './courses.js?v=352a15af90'
-import { pack, unpack } from './share.js?v=352a15af90'
-import { record, same, put, shape, when } from './log.js?v=352a15af90'
-import { areaName, search, suggest, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=352a15af90'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=4536e00c07'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide } from './planner.js?v=4536e00c07'
+import { courses, steer, SAME } from './courses.js?v=4536e00c07'
+import { pack, unpack } from './share.js?v=4536e00c07'
+import { record, same, put, shape, when } from './log.js?v=4536e00c07'
+import { areaName, search, suggest, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=4536e00c07'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }

@@ -38,7 +38,7 @@ export function step(g, dt, random = Math.random) {
   g.gap = g.run ? 30 : 90 + g.pace * (.3 + random() * .35) // 跳んで下りて、また跳べるだけの間は必ず空ける
 }
 
-let game, frame
+let game, frame, wait // wait＝動きを減らす設定の人の遊び。枠を押すまでは始めない
 /** 乗りものと強さに合わせた絵。金とリアルのカタツムリが当たった時は、そのまま */
 export function dress(mode) {
   const snail = document.querySelector('#rider img'), level = game?.level ?? 0, src = `ride-${mode}${level ? `-${level}` : ''}.webp`
@@ -46,49 +46,52 @@ export function dress(mode) {
   snail.src = src; snail.classList.toggle('up', level > 0)
 }
 export const drop = () => { if (game) release(game) }
-export const hop = () => { if (game) { jump(game); document.getElementById('track').classList.add('on') } }
+export const hop = () => { wait?.(); wait = null; if (game) { jump(game); document.getElementById('track').classList.add('on') } }
 /** 次の画面のボタンまで押してしまわないよう、コースが出る少し前に遊びを終わらせる */
 export function goal() {
+  wait = null
   document.getElementById('track').classList.add('goal')
   document.getElementById('tip').textContent = `${game?.got ? `コイン${game.got}枚！ ` : ''}もうすぐコースが出ます`
   if (game) arrive(game)
 }
 /** 遊びを片付けて、取ったコインの数を返す */
-export function rest() { const got = game?.got ?? 0; cancelAnimationFrame(frame); game = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone)').forEach(c => c.remove()); document.getElementById('track').classList.remove('oops'); return got }
+export function rest() { const got = game?.got ?? 0; cancelAnimationFrame(frame); game = wait = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone)').forEach(c => c.remove()); document.getElementById('track').classList.remove('oops'); return got }
 export function play(mode) {
   rest()
   const track = document.getElementById('track'), rider = document.getElementById('rider'), purse = document.getElementById('purse'), up = document.getElementById('up'), shown = new Map()
   purse.textContent = 0; rider.style.transform = ''; track.classList.remove('goal', 'on'); document.getElementById('tip').textContent = ''
   track.style.setProperty('--at', `${AT * 100}%`)
   track.style.setProperty('--lap', `${40 / PACE[mode]}s`) // 地面もコインと同じ速さで流す
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   document.getElementById('tip').textContent = 'できるまで、コインを集めて遊んでね！'
-  const g = game = begin(mode, track.clientWidth), plain = document.body.matches('.gold, .rare')
-  const ready = n => { if (n <= UPS.length && !plain) new Image().src = `ride-${mode}-${n}.webp` } // 次の絵だけ先に読み込む
-  ready(1); let level = 0
-  let last = performance.now()
-  const tick = now => {
-    step(g, Math.min(.05, Math.max(0, now - last) / 1000)); last = now
-    rider.style.transform = `translateY(${-g.up}px)`
-    track.classList.toggle('oops', g.hurt > 0)
-    if (g.level > level && !plain) {
-      level = g.level; dress(mode); ready(level + 1)
-      rider.animate([{ scale: .75, filter: 'brightness(3)' }, { scale: 1.06, filter: 'brightness(1.6)', offset: .45 }, {}], { duration: 450, easing: 'ease-out' })
-      up.textContent = 'パワーアップ！'; up.getAnimations().forEach(a => a.cancel()); up.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .2 }, { opacity: 1, transform: 'none', offset: .8 }, { opacity: 0 }], 1100)
-    }
-    for (const c of g.things) {
-      const coin = c.kind === 'coin'
-      if (!shown.has(c)) { const e = document.createElement('i'); e.className = c.kind; if (coin) e.style.bottom = `calc(var(--soil) + ${c.y}px)`; if (c.kind === 'hole') e.style.width = `${Math.max(46, g.pace * .2)}px`; track.append(e); shown.set(c, e) }
-      const e = shown.get(c)
-      if (c.hit && !e.classList.contains('got')) {
-        e.classList.add('got'); purse.textContent = g.got
-        purse.animate(coin ? [{ transform: 'scale(1.35)' }, {}] : [{ color: '#b93226', transform: 'translateX(-5px)' }, { color: '#b93226', transform: 'translateX(5px)' }, { color: '#b93226' }, {}], coin ? 200 : 500)
-        if (!coin) rider.animate(c.kind === 'hole' ? [{}, { translate: '8px 34px', rotate: '24deg', offset: .25 }, { translate: '8px 30px', rotate: '20deg', offset: .6 }, { translate: '0 -14px', rotate: '-6deg', offset: .85 }, {}] : [{}, { translate: '-8px -12px', rotate: '12deg', offset: .25 }, { translate: '-4px 0', rotate: '-7deg', offset: .6 }, {}], { duration: 500, easing: 'ease-out' })
+  const start = () => {
+    const g = game = begin(mode, track.clientWidth), plain = document.body.matches('.gold, .rare')
+    const ready = n => { if (n <= UPS.length && !plain) new Image().src = `ride-${mode}-${n}.webp` } // 次の絵だけ先に読み込む
+    ready(1); let level = 0
+    let last = performance.now()
+    const tick = now => {
+      step(g, Math.min(.05, Math.max(0, now - last) / 1000)); last = now
+      rider.style.transform = `translateY(${-g.up}px)`
+      track.classList.toggle('oops', g.hurt > 0)
+      if (g.level > level && !plain) {
+        level = g.level; dress(mode); ready(level + 1)
+        rider.animate([{ scale: .75, filter: 'brightness(3)' }, { scale: 1.06, filter: 'brightness(1.6)', offset: .45 }, {}], { duration: 450, easing: 'ease-out' })
+        up.textContent = 'パワーアップ！'; up.getAnimations().forEach(a => a.cancel()); up.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .2 }, { opacity: 1, transform: 'none', offset: .8 }, { opacity: 0 }], 1100)
       }
-      if (!coin || !c.hit) e.style.left = `${c.x}px`
+      for (const c of g.things) {
+        const coin = c.kind === 'coin'
+        if (!shown.has(c)) { const e = document.createElement('i'); e.className = c.kind; if (coin) e.style.bottom = `calc(var(--soil) + ${c.y}px)`; if (c.kind === 'hole') e.style.width = `${Math.max(46, g.pace * .2)}px`; track.append(e); shown.set(c, e) }
+        const e = shown.get(c)
+        if (c.hit && !e.classList.contains('got')) {
+          e.classList.add('got'); purse.textContent = g.got
+          purse.animate(coin ? [{ transform: 'scale(1.35)' }, {}] : [{ color: '#b93226', transform: 'translateX(-5px)' }, { color: '#b93226', transform: 'translateX(5px)' }, { color: '#b93226' }, {}], coin ? 200 : 500)
+          if (!coin) rider.animate(c.kind === 'hole' ? [{}, { translate: '8px 34px', rotate: '24deg', offset: .25 }, { translate: '8px 30px', rotate: '20deg', offset: .6 }, { translate: '0 -14px', rotate: '-6deg', offset: .85 }, {}] : [{}, { translate: '-8px -12px', rotate: '12deg', offset: .25 }, { translate: '-4px 0', rotate: '-7deg', offset: .6 }, {}], { duration: 500, easing: 'ease-out' })
+        }
+        if (!coin || !c.hit) e.style.left = `${c.x}px`
+      }
+      for (const [c, e] of shown) if (!g.things.includes(c)) { e.remove(); shown.delete(c) }
+      frame = requestAnimationFrame(tick)
     }
-    for (const [c, e] of shown) if (!g.things.includes(c)) { e.remove(); shown.delete(c) }
     frame = requestAnimationFrame(tick)
   }
-  frame = requestAnimationFrame(tick)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) wait = start; else start()
 }
