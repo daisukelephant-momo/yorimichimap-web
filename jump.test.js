@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrive, begin, jump, luck, release, step, tally } from './jump.js?v=1ff4e51e3e'
+import { arrive, begin, jump, luck, release, step, tally } from './jump.js?v=46145b6ca4'
 
 // 同じ並びで試せる、決まった順の乱数
 const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647
@@ -85,4 +85,11 @@ test('ミサイルは2段目から、空中でもう一度押すと飛び、石�
 test('大きくなったら、石ころを踏んでも止まらない', () => {
   const g = begin('car', 300, 238); g.got = g.most = 60; g.size = 1.4; g.things = [{ kind: 'stone', x: g.x }]; step(g, 1 / 60)
   assert.deepEqual([g.hurt, g.got, g.things[0].boom], [0, 60, true])
+})
+
+test('タイヤは、道を進んだ分だけ回る。止まっている間とゴールの後は回らない', () => {
+  const g = begin('bicycle', 300)
+  step(g, .05, () => .9); assert.equal(g.turn, 11)
+  g.hurt = .5; step(g, .05, () => .9); assert.equal(g.turn, 11)
+  g.hurt = 0; arrive(g); step(g, .05, () => .9); assert.equal(g.turn, 11)
 })

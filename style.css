@@ -152,10 +152,18 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 #busy:not([data-think]) #here, :is(.on, .goal) > #here { display: none }
 [data-think] #rider { position: absolute; left: var(--at, 50%); bottom: calc(11px + var(--soil)); margin-left: -58px }
 [data-think] #track svg { position: absolute; left: 0; bottom: var(--soil) }
-#rider { display: block }
+#rider { display: block; position: relative; isolation: isolate; width: 116px; height: 116px; margin: 0 auto }
 /* 強くなった絵は、マントや羽の分だけ大きい。体の大きさと場所は、元の絵とぴったり重なる */
-[data-think] #rider { width: 116px; height: 116px }
 #rider .up { position: absolute; left: -45px; bottom: -10.2px; width: 174.7px; height: 174.7px; max-width: none }
+/* ゲームの車輪。乗りものの絵の後ろで回る（車だけは、ホイールを絵の前に重ねる）。位置は、116pxの絵の中での車輪の真ん中。強くなった絵でも同じ所に来る */
+.wheel { display: none; position: absolute; z-index: -1; left: calc(var(--x) - var(--r)); top: calc(var(--y) - var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); background: var(--spokes) }
+[data-on] .wheel { display: block }
+[data-on=bicycle] .wheel { --x: 23px; --y: 92.2px; --r: 18.5px; --spokes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath stroke='%2355555a' stroke-width='2' d='M7.7 2.2L48.8 -4.8M7.7 -2.2L48.8 4.8M3.9 7.0L37.9 31.1M7.0 3.9L31.1 37.9M-2.2 7.7L4.8 48.8M2.2 7.7L-4.8 48.8M-7.0 3.9L-31.1 37.9M-3.9 7.0L-37.9 31.1M-7.7 -2.2L-48.8 4.8M-7.7 2.2L-48.8 -4.8M-3.9 -7.0L-37.9 -31.1M-7.0 -3.9L-31.1 -37.9M2.2 -7.7L-4.8 -48.8M-2.2 -7.7L4.8 -48.8M7.0 -3.9L31.1 -37.9M3.9 -7.0L37.9 -31.1'/%3E%3Crect x='-9' y='-36' width='18' height='8' rx='3' transform='rotate(22)' fill='%23ff8420' stroke='%237a3205' stroke-width='1.5'/%3E%3C/svg%3E") }
+[data-on=bicycle] .wheel + .wheel { --x: 91.5px }
+[data-on=motorcycle] .wheel { --x: 22.1px; --y: 95.7px; --r: 14px; --spokes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath stroke='%236b4a33' stroke-width='3' d='M12.8 5.7L48.5 -7.2M12.8 -5.7L48.5 7.2M1.5 13.9L30.4 38.4M11.3 8.2L18.0 45.6M-11.3 8.2L-18.0 45.6M-1.5 13.9L-30.4 38.4M-12.8 -5.7L-48.5 7.2M-12.8 5.7L-48.5 -7.2M-1.5 -13.9L-30.4 -38.4M-11.3 -8.2L-18.0 -45.6M11.3 -8.2L18.0 -45.6M1.5 -13.9L30.4 -38.4'/%3E%3C/svg%3E") }
+[data-on=motorcycle] .wheel + .wheel { --x: 97.7px }
+[data-on=car] .wheel { z-index: 1; --x: 22.7px; --y: 102.9px; --r: 6.3px; --spokes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='48' fill='%23ecd3a8' stroke='%235b3a24' stroke-width='4'/%3E%3Cpath fill='%235b3a24' d='M16.1 5.5L36.7 9.9A38 38 0 0 1 9.9 36.7L5.5 16.1A17 17 0 0 0 16.1 5.5ZM-5.5 16.1L-9.9 36.7A38 38 0 0 1 -36.7 9.9L-16.1 5.5A17 17 0 0 0 -5.5 16.1ZM-16.1 -5.5L-36.7 -9.9A38 38 0 0 1 -9.9 -36.7L-5.5 -16.1A17 17 0 0 0 -16.1 -5.5ZM5.5 -16.1L9.9 -36.7A38 38 0 0 1 36.7 -9.9L16.1 -5.5A17 17 0 0 0 5.5 -16.1Z'/%3E%3Ccircle r='9' fill='%23f6e3bf' stroke='%235b3a24' stroke-width='3'/%3E%3C/svg%3E") }
+[data-on=car] .wheel + .wheel { --x: 90.8px }
 #up { position: absolute; z-index: 2; right: 8px; bottom: 104px; color: var(--route); font-size: 18px; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; opacity: 0; pointer-events: none } /* カタツムリの右、コインの下の空いた所 */
 /* 跳ねて取るコインと、取った数 */
 .coin, #purse::before { width: 30px; height: 30px; background: url(coin.webp) center / contain no-repeat }
@@ -175,7 +183,7 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 #purse::before { content: ""; width: 24px; height: 24px }
 /* コースが出る少し前のゴール */
 #track:not(.goal) :is(#cheer, #pole), #busy:not([data-think]) :is(#cheer, #pole) { display: none }
-.goal path, .goal img { animation-play-state: paused !important }
+.goal path, .goal img, .goal #rider { animation-play-state: paused !important }
 #cheer { position: absolute; left: 0; right: 0; top: 8px; color: var(--route); font-size: 30px; animation: cheer .45s cubic-bezier(.3, 1.6, .5, 1) both }
 #pole { position: absolute; left: calc(var(--at, 50%) + 62px); bottom: calc(10px + var(--soil, 0px)); width: 5px; height: 128px; border-radius: 3px; background: #8a5a2b; animation: pole .4s ease-out both }
 #pole::after { content: ""; position: absolute; left: 5px; top: 3px; width: 48px; height: 32px; border: 2px solid var(--ink, #17262b); border-radius: 0 4px 4px 0; background: repeating-conic-gradient(#17262b 0 25%, #fff 0 50%) 0 0 / 16px 16px }
@@ -203,8 +211,9 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 @keyframes rain { to { background-position: -19px 72px } }
 @keyframes puff { from { transform: scale(.9) } to { transform: scale(1.12) } }
 @keyframes slide { to { transform: translateX(-40px) } }
-#busy img[src^=ride]:not([src*=walk]) { animation: bump .32s ease-in-out infinite alternate } /* 乗りものは、伸び縮みせず小さく揺れる */
-@keyframes bump { from { transform: none } to { transform: translateY(-3px) rotate(-.8deg) } }
+#rider[data-on] { animation: bump .32s ease-in-out infinite alternate } /* 乗りものは、伸び縮みせず小さく揺れる。車輪も一緒に */
+#busy [data-on] img { animation: none }
+@keyframes bump { to { translate: 0 -3px; rotate: -.8deg } }
 @keyframes crawl { from { transform: scaleX(.93) } to { transform: scaleX(1.05) } }
 
 @media (prefers-reduced-motion: reduce) { #sheet { transition: none } #busy * { animation: none } }
@@ -467,11 +476,6 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 [data-base=start] #body .tile { padding: 4px 8px 3px 13px }
 [data-base=start] #body .tile strong { font-size: 14px }
 [data-base=start] #body .tile .pic { width: 26px; height: 26px }
-[data-base=start] #body .tile.area { display: flex; grid-column: 1 / -1; gap: 8px; min-height: 38px; padding: 0 8px 0 12px; text-align: left }
-.area i { flex: none; width: 20px; height: 20px; border: 3px solid var(--go); border-radius: 50%; background: #0d746626 } /* 地図の輪と同じ形 */
-[data-base=start] #body .area b { flex: 1; min-width: 0; display: block; font-size: 14px; white-space: nowrap }
-.area span { color: var(--slate); font-size: 12px; font-weight: 600 }
-[data-base=start] #body .area .icon { display: block }
 @media (max-height: 700px) {
   [data-base=start] #body { gap: 6px }
   [data-base=start] #body h2 { margin-bottom: 4px; font-size: 13px; line-height: 1.2 }
@@ -480,8 +484,6 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
   [data-base=start] #body .choice .pic { width: 24px; height: 24px }
   [data-base=start] #body .tile { padding: 4px 1px 3px }
   [data-base=start] #body .tile strong { font-size: min(13px, 3.5vw) }
-  [data-base=start] #body .tile.area { min-height: 34px }
-  [data-base=start] #body .area b { font-size: 13px }
 }
 /* ボタンのアイコン */
 .main { gap: 9px }
