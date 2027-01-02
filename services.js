@@ -1,5 +1,5 @@
 // 無料の公開サービスとのやり取り。どれも登録・鍵なしで、好意で動いているので回数を抑える。
-import { distance, interleave } from './planner.js?v=4536e00c07'
+import { distance, interleave } from './planner.js?v=24d4463908'
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 const VALHALLA = 'https://valhalla1.openstreetmap.de/'
@@ -20,21 +20,29 @@ export const plain = s => s.normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g
 export const nameOf = (t, japan = false) => (t['name:ja'] || ((japan || /[ぁ-ヿ]/.test(t.name ?? '')) && t.name) || t['name:en'] || t.name || '').split(';')[0].trim()
 
 /** 到着地を名前で探す。日本語名に強い方、だめなら広く拾う方 */
+/** 日本の住所。番地まで分かる、国土地理院の検索で探す。住所らしくない言葉なら空 */
+export async function address(text) {
+  if (!/[都道府県市区町村郡].*([0-9０-９]|丁目|番)/.test(text)) return []
+  const a = await getJSON(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(text)}`, {}, 10).catch(() => [])
+  return (a ?? []).slice(0, 5).map(x => ({ name: x.properties.title, address: '住所', lat: x.geometry.coordinates[1], lon: x.geometry.coordinates[0] }))
+}
 export async function search(text, near) {
+  const homes = await address(text)
+  if (homes.length) return homes
   // タイのお寺は「ワット・○○」で登録されていて、続けて書くと見つからない
   if (near?.lon < 110) text = text.replace(/^ワット(?=[ァ-ヶ])/, 'ワット ')
   const box = near ? `&viewbox=${near.lon - 1},${near.lat + 1},${near.lon + 1},${near.lat - 1}` : ''
   const a = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ja,en&q=${encodeURIComponent(text)}${box}`)
-  if (a?.length) return a.map(x => ({ name: x.name || x.display_name.split(',')[0], address: x.display_name, lat: +x.lat, lon: +x.lon }))
+  if (a?.length) return a.map(x => ({ name: x.name || x.display_name.split(',')[0], address: x.display_name, lat: +x.lat, lon: +x.lon, box: x.boundingbox && [2, 0, 3, 1].map(i => +x.boundingbox[i]) }))
   return suggest(text, near)
 }
 
-/** 途中まで打った文字でも探せる方。日本の外では、読めるように英語の名前で受け取る */
+/** 途中まで打った文字でも探せる方。boxは場所の広さ［西・南・東・北］、wideは市や県など。日本の外では、読めるように英語の名前で受け取る */
 export async function suggest(text, near) {
   const b = await getJSON(`https://photon.komoot.io/api/?limit=6&q=${encodeURIComponent(text)}${near ? `&lat=${near.lat}&lon=${near.lon}` : ''}${near?.lon < 122 ? '&lang=en' : ''}`)
   return (b?.features ?? []).map(({ properties: p, geometry: g }) => ({
     name: p.name || p.street || text, address: [p.district, p.city, p.state, p.country].filter(Boolean).join('、'),
-    lat: g.coordinates[1], lon: g.coordinates[0],
+    lat: g.coordinates[1], lon: g.coordinates[0], box: p.extent && [0, 3, 2, 1].map(i => p.extent[i]), wide: ['city', 'county', 'state', 'country'].includes(p.type),
   }))
 }
 
