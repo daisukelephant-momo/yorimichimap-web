@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=156ebfa3e0'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, pull, ringLine } from './planner.js?v=156ebfa3e0'
-import { courses, steer, SAME } from './courses.js?v=156ebfa3e0'
-import { pack, unpack } from './share.js?v=156ebfa3e0'
-import { record, same, put, shape, when } from './log.js?v=156ebfa3e0'
-import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=156ebfa3e0'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=0947566271'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, pull, ringLine } from './planner.js?v=0947566271'
+import { courses, steer, SAME } from './courses.js?v=0947566271'
+import { pack, unpack } from './share.js?v=0947566271'
+import { record, same, put, shape, when } from './log.js?v=0947566271'
+import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=0947566271'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -163,11 +163,12 @@ function choosePoint({ lat, lng }) {
 
 // ---- 走る辺りの丸 ----
 // 丸の中心はs.center、大きさは時間と乗りもので決まる。合わせている間は、いつも地図の真ん中に出す
-// 別のところに行く時は、片道で行ける一番遠い所までの大きな丸にする。到着地を決めた後も、そのまま
+// 出発と到着が別のところの時は、丸の端から端まででも、選んだ時間で着く大きさにする。到着地を決めた後も、そのまま
 const afar = () => s.apart || s.page === 'pick' && s.end === 'where'
 const byWay = hours => oneWay(hours * 3600, s.mode, (s.mode === 'car' || s.mode === 'motorcycle') && !mustAvoid(s.mode, s.avoid, nearby()))
 const ROOM = 1.15 // 丸は、時間から出した大きさより少し広くして、余裕を持たせる
-const reach = () => ROOM * (afar() ? byWay(s.hours) : circle(s.hours * 3600, s.mode, s.ride))
+const ACROSS = .6 // 直径は、片道で行ける一番遠い直線距離の6割。町の中や水路の多い所は、直線の1.5倍以上かかるので、8つの町で実際の道を測って、端から端でも着く大きさにした
+const reach = () => afar() ? byWay(s.hours) * ACROSS / 2 : ROOM * circle(s.hours * 3600, s.mode, s.ride)
 /** 輪の真ん中 */
 const hub = () => s.center ?? leaving()
 /** 到着地を決める。空なら、出発した所に戻る */
@@ -186,7 +187,8 @@ async function straightTime(o = leaving()) {
   return time
 }
 const SLACK = 1200 // 選んだ時間から前後20分は誤差なので、止めも知らせもしない
-const tooFar = time => time > s.hours * 3600 + SLACK
+const beyond = p => Math.hypot(...offset(hub(), p)) > reach() * 1.1 // ふちに置いた後に、現在地が少しずれるのは構わない
+const tooFar = time => time === Infinity || time > s.hours * 3600 + SLACK && beyond(s.dest) // 丸の中なら、少し長くなっても止めない
 const noTime = time => `まっすぐ行くだけで、約${minutes(Math.ceil(time / 600) * 600)}かかります。選んだ時間は、${hoursText(s.hours, s.timed)}です。`
 /** 選んだ時間で到着地に着けるか確かめる。無理なら伝えて、時間か到着地を変えてもらう */
 async function fits(redo) {
@@ -211,7 +213,7 @@ async function arrive(p) {
 }
 /** 今の出発地。選んでいなければ今いる場所 */
 const leaving = () => s.from ?? me ?? s.start
-const outside = (p = leaving()) => !!(s.center && p) && Math.hypot(...offset(s.center, p)) > reach() * 1.1 // ふちに置いた後に、現在地が少しずれるのは構わない
+const outside = (p = leaving()) => !!(s.center && p) && beyond(p)
 /** 出発地のピンの先が、丸の外に出ない場所を返す。外なら、先がちょうどふちに重なる所 */
 const keepIn = c => leaving() ? pull(c, leaving(), reach()) : c
 /** 指で動かしている間、ピンの先がふちに来たら、そこで止める */
@@ -541,7 +543,7 @@ const find = (more = false) => run('コースを最大3つ作っています', a
   const all = area ? await within(kinds).then(async a => s.feelings.length || a.filter(p => !cafe(p)).length >= 6 ? a // 名所が少ない辺りの「おまかせ」は、近所の公園やお寺、カフェなども入れる
     : [...a, ...(await within(['near']).catch(e => { if (a.length) return []; throw e })).filter(p => !a.some(q => q.local === p.local))]) : await spots(kinds, center, radius(want, mode, ride))
   const places = all.filter(p => !cafe(p)), cafes = all.filter(cafe)
-  let detour = wide ? Math.max(want - straight, Math.min(want + SLACK - straight, 600)) : want + extra // 時間を使い切る遠さでも、誤差の中で少しは寄り道する
+  let detour = wide ? Math.max(want - straight, Math.min(want + SLACK - straight, 600), 300) : want + extra // 時間を使い切る遠さでも、誤差の中で少しは寄り道する
   const pace = wide ? Math.max(.4, Math.min(1, straight / estimate(o, dest, mode))) : 1
   step(20, 30)
   if (area && !places.length) throw new Trouble(wide ? '到着地までの間に、寄れる場所が見つかりませんでした。輪を動かすか、時間を長くするか、「寄りたい所」を変えてみてください。' : 'この輪の中に、寄れる場所が見つかりませんでした。輪を別の辺りに動かすか、「寄りたい所」を変えてみてください。')
