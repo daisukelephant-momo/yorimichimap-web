@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split, coffee, opens } from './planner.js?v=53dcbf61ab'
+import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, across, spread, tidy, long, split, coffee, opens } from './planner.js?v=232df8a0d3'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
@@ -362,4 +362,22 @@ test('丸のふちとピンの先がぴったり合う', async () => {
     for (const [lon, lat] of ringLine(c, r)) assert.ok(Math.abs(Math.hypot(...offset(c, { lat, lon })) - r) < 1)
   }
   assert.ok(Math.abs(offset({ lat: 35, lon: 139 }, { lat: 35.01, lon: 139 })[1] / distance({ lat: 35, lon: 139 }, { lat: 35.01, lon: 139 }) - 1) < .01)
+})
+test('別のところへ行く時は、丸の中でふくらむ。大きくするほど広がり、丸からは出ない', () => {
+  const area = { center: { lat: 0, lon: 0 }, radius: 10000 }, k = 111320, far = (x, y) => ({ lat: y * 10000 / k, lon: x * 10000 / k })
+  const o = far(.5, -.8), dest = far(.9, -.2), places = [far(-.2, 0), far(.3, .1), far(0, -.6)]
+  const wide = size => { // 出発地から到着地までの線と、点を結んだ線が囲む広さ
+    const seq = [o, ...across(o, dest, area, [far(-.5, .5), far(-.2, 0)], 0, size).map(p => p.place ?? p), dest].map(p => [p.lon * k / 10000, p.lat * k / 10000])
+    assert.ok(seq.every(p => Math.hypot(...p) < 1)); return Math.abs(seq.reduce((t, a, i) => { const b = seq[(i + 1) % seq.length]; return t + a[0] * b[1] - b[0] * a[1] }, 0)) / 2
+  }
+  assert.ok(wide(.3) < wide(.6) && wide(.6) < wide(1) && wide(1) > .8, `${[.3, .6, 1].map(wide)}`)
+  assert.deepEqual(across(o, dest, area, places, 180, .5), []) // すぐ外へ出てしまう向きには、ふくらまない
+  for (const [a, b] of [[far(-.9, 0), far(.9, 0)], [far(0, 0), far(.9, 0)], [far(.9, 0), far(0, 0)], [far(.1, 0), far(-.1, 0)]]) for (const lean of [0, 50, 180]) {
+    const seq = across(a, b, area, places, lean, .5)
+    assert.ok(seq.some(p => p.place) && seq.length >= 4 && seq.length <= 7)
+  }
+})
+test('囲む広さは、輪なら大きく、行って戻るだけなら0', () => {
+  assert.equal(Math.round(spread([[100, 10], [102, 10], [102, 12], [100, 12]]) * 100), 400)
+  assert.equal(spread([[100, 10], [102, 10], [104, 10], [102, 10], [101, 10]]), 0)
 })

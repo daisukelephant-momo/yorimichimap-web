@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrive, begin, jump, luck, release, step, tally } from './jump.js?v=53dcbf61ab'
+import { arrive, begin, jump, luck, release, step, tally } from './jump.js?v=232df8a0d3'
 
 // 同じ並びで試せる、決まった順の乱数
 const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647
@@ -8,7 +8,7 @@ const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647
 function run(mode, press, seed, tap, kind) {
   const g = begin(mode, 270, 238, kind), random = dice(seed), fell = []
   g.on = press !== never
-  for (let i = 0; i < 20 * 60; i++) { if (press(g)) jump(g); if (tap) release(g); const was = g.hurt; step(g, 1 / 60, random); if (!was && g.hurt) fell.push(i) }
+  for (let i = 0; i < 20 * 60; i++) { if (press(g)) jump(g); if (tap || g.speed < 0) release(g); const was = g.hurt; step(g, 1 / 60, random); if (!was && g.hurt) fell.push(i) }
   return { got: g.got, fell: fell.length }
 }
 // 頂上（0.29秒後）が、次に来るものの真ん中になるように跳ぶ人。短く押す時は、もっと近づいてから跳ぶ
@@ -72,4 +72,17 @@ test('コインだらけは、走るだけで集まり、50・100・200枚で大
     for (let i = 0; i < 25 * 60; i++) { step(g, 1 / 60); for (const n of [49, 99, 199, 299]) if (g.most <= n) sizes[n] = g.size; if (g.most >= 300) when ??= i / 60 }
     assert.ok(when > 6 && when < 18 && sizes[49] === 1 && sizes[99] > 1.3 && sizes[199] > 1.8 && sizes[299] > 2.5 && g.size > g.full * .99 && g.size * 116 > 770, JSON.stringify([mode, when, sizes, g.size]))
   }
+})
+test('強くなるほど速くなり、羽がはえると長く飛べる', () => {
+  const air = level => { const g = begin('car', 300); g.level = level; jump(g); let n = 0; do { step(g, 1 / 60, () => .9); n++ } while (g.up); return [n / 60, g.pace] }
+  const [a, b, c, d] = [0, 1, 2, 3].map(air)
+  assert.ok(a[1] < b[1] && b[1] < c[1] && c[1] < d[1] && d[0] > a[0] * 1.5 && d[0] < 1.3 && c[0] === a[0], JSON.stringify([a, b, c, d]))
+})
+test('ミサイルは2段目から、空中でもう一度押すと飛び、石ころを壊してコインになる', () => {
+  const fire = level => { const g = begin('car', 300); g.level = level; g.things = [{ kind: 'stone', x: 280 }]; jump(g); step(g, 1 / 60); jump(g); const shots = g.shots.length; for (let i = 0; i < 30; i++) step(g, 1 / 60, () => .9); return [shots, g.got, g.hurt] }
+  assert.deepEqual([fire(1), fire(2)], [[0, 0, 0], [1, 2, 0]])
+})
+test('大きくなったら、石ころを踏んでも止まらない', () => {
+  const g = begin('car', 300, 238); g.got = g.most = 60; g.size = 1.4; g.things = [{ kind: 'stone', x: g.x }]; step(g, 1 / 60)
+  assert.deepEqual([g.hurt, g.got, g.things[0].boom], [0, 60, true])
 })

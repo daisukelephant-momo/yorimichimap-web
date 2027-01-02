@@ -198,6 +198,9 @@ export function plans(places, times, options) {
   return found
 }
 
+/** 道の線と、始めと終わりを結んだ線が囲む広さ。細長いコースほど小さい */
+export const spread = path => Math.abs(path.reduce((t, a, i) => { const b = path[(i + 1) % path.length]; return t + (a[0] - path[0][0]) * (b[1] - path[0][1]) - (b[0] - path[0][0]) * (a[1] - path[0][1]) }, 0)) / 2
+
 /** 道の線 [[lon, lat], ...] のうち、前に通った道をもう一度通る割合。行って戻るだけなら約0.5。交差するだけの所は数えない */
 export function retrace(path) {
   const STEP = 25, NEAR = 35, kx = 111320 * Math.cos((path[0]?.[1] ?? 0) * Math.PI / 180), dots = []
@@ -311,6 +314,36 @@ export function around(o, { center: c, radius }, places, tilt, size, taken = [])
   const fill = [.7, 1.7, 2.7, 3.6, 4.6, 5.6].filter(t => stops.every(s => Math.abs(s.t - t) > .5))
     .map(t => ({ t, lat: c.lat + wide(t) * Math.sin(t + start) / ky, lon: c.lon + wide(t) * Math.cos(t + start) / kx }))
   return [...stops, ...fill].sort((a, b) => a.t - b.t).map(({ place, lat, lon }) => place ? { place } : { lat, lon })
+}
+
+/** 出発地から到着地まで、丸の中でふくらんで進む線の上に、順に点を並べる。sizeは0でまっすぐ、1で丸のふちまでふくらむ。
+ * lean＝ふくらむ向き（度）。0は丸の真ん中の側、180はその反対側。返すものはaroundと同じ。その向きに広さがない時は空 */
+export function across(o, dest, { center: c, radius }, places, lean, size, taken = []) {
+  const ky = 111320 / radius, kx = ky * Math.cos(c.lat * Math.PI / 180), EDGE = .95
+  const xy = p => [(p.lon - c.lon) * kx, (p.lat - c.lat) * ky], a = xy(o), b = xy(dest), dot = (p, q) => p[0] * q[0] + p[1] * q[1]
+  const go = [b[0] - a[0], b[1] - a[1]], mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+  // 進む向きの真横のうち、真ん中に近い側。出発地と到着地がほぼ同じ所なら、真ん中の向き
+  const side = Math.hypot(...go) > .15 ? [-go[1], go[0]] : Math.hypot(...mid) > .05 ? mid : [0, 1]
+  const turn = Math.atan2(side[1], side[0]) + (dot(side, mid) > 0 ? Math.PI : 0) + lean * Math.PI / 180
+  const up = [Math.cos(turn), Math.sin(turn)], room = Math.sqrt(Math.max(0, EDGE ** 2 - dot(mid, mid) + dot(mid, up) ** 2)) - dot(mid, up)
+  if (room < .4) return []
+  // 2か所が近いほど、行きと帰りの間が空くように、輪の形へ近づける
+  const high = size * room, along = dot(go, [-up[1], up[0]]), wide = Math.max(0, .4 * high - Math.abs(along) / 2) * (along < 0 ? -1 : 1), flat = Math.min(1, Math.abs(along) / (.8 * high))
+  const on = f => {
+    const s = Math.sin(Math.PI * f), h = high * (flat * s + (1 - flat) * s * s), w = -wide * Math.sin(2 * Math.PI * f)
+    const p = [a[0] + go[0] * f + up[0] * h - up[1] * w, a[1] + go[1] * f + up[1] * h + up[0] * w], r = Math.hypot(...p)
+    return r > EDGE ? p.map(v => v * EDGE / r) : p
+  }
+  const line = Array.from({ length: 41 }, (_, i) => on(i / 40))
+  const near = places.map(place => {
+    const [x, y] = xy(place), gaps = line.map(p => Math.hypot(p[0] - x, p[1] - y)), off = Math.min(...gaps)
+    return { place, f: gaps.indexOf(off) / 40, off }
+  }).filter(p => p.f > .1 && p.f < .9).sort((p, q) => taken.includes(p.place) - taken.includes(q.place) || p.off - q.off)
+  const stops = near.slice(0, 1)
+  for (const p of near.slice(1)) if (stops.length < 2 && p.off < .15 && !taken.includes(p.place) && Math.abs(p.f - stops[0].f) > .25) stops.push(p)
+  if (!stops.length) return []
+  const fill = [.17, .34, .5, .66, .83].filter(f => stops.every(p => Math.abs(p.f - f) > .1)).map(f => { const [x, y] = on(f); return { f, lat: c.lat + y / ky, lon: c.lon + x / kx } })
+  return [...stops, ...fill].sort((p, q) => p.f - q.f).map(({ place, lat, lon }) => place ? { place } : { lat, lon })
 }
 
 /** 脇道に入って同じ所へ戻るだけの部分を、線から取り除く。寄る場所の600m以内へ行くための往復は残す */
