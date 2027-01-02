@@ -36,10 +36,10 @@ try {
 <link rel="preload" as="image" href="title.webp">
 <link rel="preload" as="image" href="begin.webp">
 <link rel="preload" as="image" href="pics.webp">
-<link rel="stylesheet" href="style.css?v=89590a4e00">
-<link rel="stylesheet" href="opening.css?v=89590a4e00">
+<link rel="stylesheet" href="style.css?v=156ebfa3e0">
+<link rel="stylesheet" href="opening.css?v=156ebfa3e0">
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
-<script type="module" src="app.js?v=89590a4e00"></script>
+<script type="module" src="app.js?v=156ebfa3e0"></script>
 </head>
 <body data-screen="start" data-base="start">
 <!-- 絵: Phosphor Icons (MIT) -->
@@ -122,7 +122,7 @@ try {
 <!-- 初めて開いた時のチュートリアル。本物の画面と同じ色と形の、小さな動く絵で見せる -->
 <template id="guide">
 <section><div class="demo picks" aria-hidden="true"><span>1時間</span><span class="hit">2時間</span><span>3時間</span><span>半日</span><span><i class="pic" style="background-position:0% 0%"></i>車</span><span><i class="pic" style="background-position:20% 0%"></i>バイク</span><span class="hit"><i class="pic" style="background-position:40% 0%"></i>自転車</span><span><i class="pic" style="background-position:60% 0%"></i>徒歩</span><i class="touch"></i></div><h2>時間と乗りものを選ぶ</h2><p class="note">選んだ時間に合わせて、<br>わざと遠回りするコースを作ります</p></section>
-<section><div class="demo paper aims" aria-hidden="true"><div class="drift"><svg><use href="#i-land"/></svg><b>行きたい辺り</b></div><i class="hoop"></i><i class="touch"></i></div><h2>行きたい辺りに、輪を合わせる</h2><p class="note">出発地を決めた後、地図を指で動かします。<br>別のところに行く時は、到着地も決めます</p></section>
+<section><div class="demo paper aims" aria-hidden="true"><div class="drift"><svg><use href="#i-land"/></svg><b>行きたい辺り</b></div><i class="hoop"></i><i class="touch"></i></div><h2>行きたい辺りに、輪を合わせる</h2><p class="note">出発地を決めた後、地図を指で動かします。<br>出発と到着が別のところなら、到着地も決めます</p></section>
 <section><div class="demo paper three" aria-hidden="true"><svg><use href="#i-land"/></svg><svg viewBox="0 0 320 130" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path pathLength="1" stroke="#8b3fc4" d="M160 98h96V40h-58V20h-38Z"/><path pathLength="1" stroke="#2563c9" d="M160 98v20H72V74H40V44h120Z"/><path pathLength="1" stroke="#cc4919" d="M160 98H98V58H76V24h66v34h66v40Z"/></svg><p><span class="hit"><i style="background:#cc4919"></i>コース1</span><span><i style="background:#2563c9"></i>コース2</span><span><i style="background:#8b3fc4"></i>コース3</span></p></div><h2>コースを1つ選ぶ</h2><p class="note">20〜30秒で、最大3つできます。<br>待っている間は、コイン取りで遊べます</p></section>
 <section><div class="demo paper leave" aria-hidden="true"><svg><use href="#i-land"/></svg><b><svg class="icon"><use href="#i-google"/></svg>Googleマップに送る</b><i class="road"></i><img src="ride-bicycle.webp" alt=""><svg class="icon goal"><use href="#i-flag"/></svg><i class="touch"></i></div><h2>地図アプリに送って、出発</h2><p class="note">道案内は地図アプリがします。<br>この説明は「使い方」でまた見られます</p></section>
 </template>

@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=89590a4e00'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, pull, ringLine } from './planner.js?v=89590a4e00'
-import { courses, steer, SAME } from './courses.js?v=89590a4e00'
-import { pack, unpack } from './share.js?v=89590a4e00'
-import { record, same, put, shape, when } from './log.js?v=89590a4e00'
-import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=89590a4e00'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=156ebfa3e0'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, pull, ringLine } from './planner.js?v=156ebfa3e0'
+import { courses, steer, SAME } from './courses.js?v=156ebfa3e0'
+import { pack, unpack } from './share.js?v=156ebfa3e0'
+import { record, same, put, shape, when } from './log.js?v=156ebfa3e0'
+import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=156ebfa3e0'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -572,6 +572,7 @@ const lookup = () => {
   const text = $('q').value.trim()
   if (!text) return
   s.text = text
+  $('q').blur() // キーボードを閉じて、見つかった場所を広く見せる
   return run('検索しています', async mine => {
     const c = map?.getCenter()
     const found = await search(text, c && { lat: c.lat, lon: c.lng })
@@ -627,7 +628,7 @@ function openSearch() {
   sought = s.page
   s.text = ''; s.results = []
   go('search')
-  $('q').focus()
+  $('q').focus({ preventScroll: true }) // せり上がる途中の位置に合わせて、画面ごと上へずらされないように
   loadPopular()
   showHints()
 }
@@ -891,7 +892,7 @@ const under = text => el('p', { className: 'under' }, text), ANYTIME = 'この�
 const homeLink = (action = finish) => el('button', { type: 'button', className: 'under link', onclick: () => { if (Date.now() - opened > 400) action() } }, '終了してスタート画面に戻る')
 function planView() {
   const ok = main('これでOK', () => { if (Date.now() - opened > 400) { opened = Date.now(); const begun = first(); if (begun) { if (!s.apart) s.dest = null; return decide() } go('start'); if (s.dest) fits(unpick).then(ok => ok && draw()) } })
-  return { body: [...planChoices(), first() && choice('出発地と到着地は別の場所ですか？', [[false, '同じところに戻る', 'round'], [true, '別のところに行く', 'flag']], 'apart')], bottom: first() ? [note(ANYTIME, 'note any'), ok, homeLink()] : [duo(stepBack(), ok), under(ANYTIME)] }
+  return { body: [...planChoices(), first() && choice('出発地と到着地は別の場所ですか？', [[false, el('span', {}, '出発と到着が', el('wbr'), '同じところ'), 'round'], [true, el('span', {}, '出発と到着が', el('wbr'), '別のところ'), 'flag']], 'apart')], bottom: first() ? [note(ANYTIME, 'note any'), ok, homeLink()] : [duo(stepBack(), ok), under(ANYTIME)] }
 }
 const agree = page => main('これでOK', () => { s.checked = [...s.checked, page]; opened = Date.now(); go('start') })
 function funView() {
@@ -919,7 +920,7 @@ function feelView() {
 
 const searchView = () => ({
   body: [el('form', { className: 'search', onsubmit: e => { e.preventDefault(); lookup() } }, icon('search'),
-    el('input', { id: 'q', type: 'search', placeholder: '住所・地名・お店の名前', value: s.text ?? '', enterKeyHint: 'search', autocomplete: 'off', oninput: typing, attrs: { 'aria-label': s.end === 'from' ? '出発地' : '到着地', 'data-key': 'q' } }),
+    el('input', { id: 'q', name: 'search', type: 'search', placeholder: '住所・地名・お店の名前', value: s.text ?? '', enterKeyHint: 'search', autocomplete: 'off', oninput: typing, attrs: { 'aria-label': s.end === 'from' ? '出発地' : '到着地', 'data-key': 'q' } }),
     el('button', { className: 'quiet' }, signed('検索'))),
   s.error && note(s.error, 'note bad'), s.error && main('地図にピンを立てる', () => go('pick')), el('div', { id: 'hints' })],
   bottom: [duo(stepBack()), homeLink()],
@@ -935,7 +936,7 @@ function pickView() {
   fitted = fitKey(list) // 出発地は丸の中にあって、もう見えているので、地図は動かさない
   const from = s.end === 'from', pin = $('aim')?.firstChild
   if (pin) { pin.className = `pin named ${from ? 'from' : 'goal'}`; pin.replaceChildren(...named(from)) }
-  const ask = still && !from && !(deciding && s.apart), known = !!leaving() // 「別のところに行く」と答えた人には、同じかどうかは聞かない
+  const ask = still && !from && !(deciding && s.apart), known = !!leaving() // 「別のところ」と答えた人には、同じかどうかは聞かない
   const label = from ? still && known && !s.from ? '今いる場所から出発' : 'ここから出発' : ask ? '到着地は出発地と同じ' : 'ここに到着'
   return { body: [title(`${from ? '出発地' : '到着地'}を決めてください`, ask ? '別の場所なら、地図を動かしてピンを合わせます' : from ? still && known ? '違う時は、地図を動かしてピンを合わせます' : still && !lost ? '今いる場所を調べています' : '地図を動かしてピンを合わせます' : `緑の丸（片道${hoursText(s.hours, s.timed)}の目安）の中に、ピンを合わせます`)],
     bottom: [el('button', { type: 'button', className: 'quiet wide', onclick: openSearch }, signed('住所からエリアを探す')),
@@ -981,7 +982,7 @@ function guideView() {
 const helpView = () => ({
   body: [title('使い方'),
     quiet('絵で見る', () => go('guide')),
-    el('ol', { className: 'help' }, ['時間と乗りもの、同じところに戻るかどうかを選びます。次に、出発地を決めます（今いる場所なら、そのまま進めます）。続けて、地図を動かして輪を行きたい辺りに合わせ、「このエリアにする」を押します。別のところに行く時は、最後に到着地を決めます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースをGoogleマップに送ると、道を案内してくれます。車のコースは、「設定」でAppleマップに変えられます。', '保存したコースと地図アプリに送ったコースは、最初の画面の右上にある、ブックマークのボタンから見られます。ブックマークを押したコースは、お気に入りとして上に並びます。'].map(x => el('li', {}, x))),
+    el('ol', { className: 'help' }, ['時間と乗りもの、出発と到着が同じところか、別のところかを選びます。次に、出発地を決めます（今いる場所なら、そのまま進めます）。続けて、地図を動かして輪を行きたい辺りに合わせ、「このエリアにする」を押します。出発と到着が別のところなら、最後に到着地を決めます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースをGoogleマップに送ると、道を案内してくれます。車のコースは、「設定」でAppleマップに変えられます。', '保存したコースと地図アプリに送ったコースは、最初の画面の右上にある、ブックマークのボタンから見られます。ブックマークを押したコースは、お気に入りとして上に並びます。'].map(x => el('li', {}, x))),
     el('div', {}, el('h2', {}, '間違えた時は'), note('左下の「戻る」で、1つずつ戻れます。コースができた後は、「もう一度条件を選ぶ」を押すと、時間や場所を選び直せます。初めからやり直す時は、一番下の「終了してスタート画面に戻る」を押します。')),
     el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapや国土地理院など）に送られます。')),
     quiet('このアプリを友達に教える', () => send('遠回りナビ：時間と場所を選ぶと遠回りコースができて、Googleマップに送れます', PAGE))],
@@ -1158,6 +1159,13 @@ function layout(first = false, peek = peeking) {
 // 画面下の余白は、開いた直後は0で後から決まることがある。中身の大きさが変わるたびに測り直さないと、下の項目がボタンに隠れる
 const sizes = new ResizeObserver(() => requestAnimationFrame(() => { const old = JSON.stringify(heights); measure(peeking); if (JSON.stringify(heights) !== old) layout() }))
 addEventListener('resize', () => layout())
+/** キーボードが出ている間は、画面をキーボードより上の見えている所に収める。iPhoneは画面の高さを変えず、上へずらすだけなので */
+function fitKeys() {
+  const v = visualViewport
+  document.body.toggleAttribute('data-keys', document.documentElement.clientHeight - v.height * v.scale > 120)
+  $('page').style.setProperty('--pan', `${v.offsetTop}px`); $('page').style.setProperty('--seen', `${v.height}px`)
+}
+for (const e of ['resize', 'scroll']) visualViewport.addEventListener(e, fitKeys)
 function startSheet() {
   const box = $('sheet')
   box.append(el('button', { id: 'gear', type: 'button', onclick: () => go('settings'), attrs: { 'aria-label': '設定' } }, icon('gear')), el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')))
