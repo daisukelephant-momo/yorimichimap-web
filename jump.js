@@ -5,10 +5,23 @@ const SMALL = 40, CUT = 100 // 指を離すと上がる勢いをCUTまで落と�
 const AT = .32 // カタツムリの場所。左に寄せて、先が見えるようにする
 const LOW = { hole: 6, stone: 20 }, LOSE = 2 // これより低いと、穴に落ちる・石に当たる。その時に落とすコインの数
 const UPS = [5, 10, 20], BIG = [[50, 1.4], [100, 1.9], [200, 2.7]], GIANT = 300 // UPSの枚数で見た目が1段ずつ強くなり、BIGの枚数で体が大きくなる（倍）。GIANTで画面いっぱい
-// 見た目の段ごとの力。1＝速い、2＝空中でもう一度押すとミサイル、3＝羽（押し続けると、ゆっくり下りる）。前の段の力は残る
-const FAST = [1, 1.15, 1.25, 1.35], GLIDE = .18, RELOAD = .8, SHOT = 620
-const POWERS = [, ['スピードアップ！', '速くなったよ！'], ['ミサイル！', '空中でもう一度タップすると、ミサイルが飛ぶよ！'], ['羽がはえた！', '押し続けると、羽で長く飛べるよ！']]
-const power = g => Math.min(3, g.level)
+const FASTER = .06, GLIDE = .18, RELOAD = .8, SHOT = 620, PULL = 150 // PULL＝磁石が届く長さ
+// 変身。1段上がるたびに、まだなっていない中から1つ。前の力は残る。［名前、能力、出やすさ］。出やすさが3以下はレア、1以下は激レア
+export const FORMS = {
+  speed: ['スピード', '速くなったよ！', 6], rocket: ['ロケット', '空中でもう1回タップで、ミサイル！', 6],
+  magnet: ['じしゃく', 'コインを引き寄せるよ！', 6], frog: ['カエル', '穴に落ちても、跳ね返るよ！', 6], ninja: ['忍者', '空中でもう1回タップで、2段ジャンプ！', 6],
+  knight: ['騎士', '石ころをこわすと、コインになるよ！', 3], wizard: ['魔法使い', '石ころが、コインに変わるよ！', 3], pirate: ['海賊', '取ったコインが2倍！', 3],
+  king: ['王さま', '押し続けると、羽で長く飛べるよ！', 1.5], dragon: ['ドラゴン', '火の玉が、自動で飛んでいくよ！', 1],
+}
+const has = (g, form) => g.forms.includes(form)
+/** 次の変身を、出やすさに合わせて選ぶ */
+export function draw(had, dice = Math.random) {
+  const left = Object.entries(FORMS).filter(([k]) => !had.includes(k))
+  let n = dice() * left.reduce((t, [, f]) => t + f[2], 0)
+  return left.find(([, f]) => (n -= f[2]) < 0)?.[0] ?? left[0][0]
+}
+/** 今の速さ。強くなるほど少しずつ、スピードに変身するとぐっと速く */
+const speedOf = g => g.base * (1 + FASTER * g.forms.length) * (has(g, 'speed') ? 1.2 : 1)
 const WHEEL = { bicycle: 23.7, motorcycle: 20.3, car: 13.2 } // タイヤの半径。道を進んだ分だけ回す
 const SPACE = 44 // コインだらけの時の、コインの間
 /** その回の遊び方。40回に1回はコインだらけ（rich）、20回に1回は雨の日（rain） */
@@ -18,7 +31,7 @@ export const luck = (n = Math.random()) => n < 1 / 40 ? 'rich' : n < 1 / 40 + 1 
 export function begin(mode, width, height = 0, kind = '') {
   const rich = kind === 'rich', at = width * AT, big = BIG.map(([n]) => n)
   const pace = rich ? 280 : PACE[mode] * (kind === 'rain' ? 1.4 : 1)
-  const g = { pace, base: pace, shots: [], cool: 0, width, height, at, x: at, up: 0, speed: 0, gap: 0, held: false, things: [], run: 0, turn: 0, got: 0, most: 0, level: 0, hurt: 0, on: false, kind, slide: 0, push: 0, size: 1, full: Math.max(1, height / TALL), ups: [...rich ? [] : UPS, ...big, GIANT] }
+  const g = { pace, base: pace, shots: [], cool: 0, width, height, at, x: at, up: 0, speed: 0, gap: 0, held: false, things: [], run: 0, turn: 0, got: 0, most: 0, level: 0, hurt: 0, forms: [], next: draw([]), on: false, kind, slide: 0, push: 0, size: 1, full: Math.max(1, height / TALL), ups: [...rich ? [] : UPS, ...big, GIANT] }
   if (rich) { let x = at + 90; for (; x < width + 30; x += SPACE) column(g, x); g.gap = x - width - 30 }
   return g
 }
@@ -27,13 +40,23 @@ function column(g, x) { g.odd = !g.odd; for (let y = g.odd ? 28 : 28 + SPACE / 2
 export function jump(g) {
   if (g.done || g.hurt) return
   if (!g.up) g.speed = JUMP
-  else if (power(g) >= 2 && !g.cool) { g.cool = RELOAD; g.shots.push({ x: g.x + 50 * g.size, y: g.up + 50 * g.size }) }
+  else {
+    if (has(g, 'ninja') && !g.twice) { g.twice = true; g.speed = JUMP * .8 }
+    if (has(g, 'rocket') && !g.cool) shoot(g)
+  }
   g.on = g.held = true
 }
-function gain(g, n) { g.got += n; g.most = Math.max(g.most, g.got); if (g.got >= g.ups[g.level]) g.level++ }
+const shoot = (g, fire = false) => { g.cool = fire ? RELOAD * 2 : RELOAD; g.shots.push({ x: g.x + 50 * g.size, y: g.up + 50 * g.size, fire }) }
+function gain(g, n) {
+  g.got += has(g, 'pirate') ? n * 2 : n; g.most = Math.max(g.most, g.got)
+  if (!(g.got >= g.ups[g.level])) return
+  g.level++
+  if (g.forms.length < UPS.length) { g.forms.push(g.next); g.next = draw(g.forms) }
+}
 /** ミサイル。先の穴か石ころへ向かい、当たるとコイン2枚。途中のコインも取る */
 function fly(g, dt) {
   g.cool = Math.max(0, g.cool - dt)
+  if (has(g, 'dragon') && !g.cool && g.things.some(c => c.kind !== 'coin' && !c.hit && c.x > g.x + 60 && c.x < g.width)) shoot(g, true)
   for (const s of g.shots) {
     const go = SHOT * dt, aim = g.things.find(c => c.kind !== 'coin' && !c.hit && c.x > s.x - 20)
     if (aim) s.y += (14 - s.y) * Math.min(1, go / Math.max(go, aim.x - s.x))
@@ -57,8 +80,9 @@ export const beaten = (g, best) => best > 0 && g.most > best
 export function step(g, dt, random = Math.random) {
   if (!g.held && g.up > SMALL) g.speed = Math.min(g.speed, CUT)
   const air = g.up
-  g.up = Math.max(0, g.up + g.speed * dt); g.speed = g.up ? g.speed - FALL * (power(g) >= 3 && g.held && g.speed < 0 ? GLIDE : 1) * dt : 0
-  g.pace = g.base * FAST[power(g)]
+  g.up = Math.min(Math.max(110, g.height - 70), Math.max(0, g.up + g.speed * dt)); g.speed = g.up ? g.speed - FALL * (has(g, 'king') && g.held && g.speed < 0 ? GLIDE : 1) * dt : 0
+  if (!g.up) g.twice = false
+  g.pace = speedOf(g)
   const go = g.hurt ? 0 : g.pace * dt
   if (!g.done) g.turn += go / g.size
   g.hurt = Math.max(0, g.hurt - dt)
@@ -73,16 +97,21 @@ export function step(g, dt, random = Math.random) {
     c.x -= go
     const off = Math.abs(c.x - g.x)
     if (c.hit) continue
+    if (c.kind === 'coin' && has(g, 'magnet') && !g.hurt && off < PULL * g.size) { const k = Math.min(1, dt * 7); c.y += (g.up + 55 * g.size - c.y) * k; c.x += (g.x - c.x) * k * .5 }
     if (c.kind === 'coin') { if (off < 34 * g.size && TALL * g.size + g.up > c.y - 11 && !(g.kind === 'rich' && g.up > c.y + 11)) { c.hit = true; gain(g, 1) } }
     else if (g.size > 1.2) { if (off < 40 * g.size && g.up < LOW[c.kind]) { c.hit = c.boom = true } } // 大きくなったら、踏みつぶす
-    else if (!g.hurt && off < g.pace * .1 && g.up < LOW[c.kind]) { c.hit = true; g.hurt = .5; g.got = Math.max(0, g.got - LOSE) }
+    else if (!g.hurt && off < g.pace * .1 && g.up < LOW[c.kind]) {
+      if (c.kind === 'stone' && has(g, 'knight')) { c.hit = c.boom = true; gain(g, 1); continue }
+      if (c.kind === 'hole' && has(g, 'frog')) { g.up = LOW.hole; g.speed = JUMP; continue }
+      c.hit = true; g.hurt = .5; g.got = Math.max(0, g.got - LOSE)
+    }
   }
   g.things = g.things.filter(c => c.x > -40)
   fly(g, dt)
   if ((g.gap -= go) > 0) return
   const x = g.width + 30
   if (g.kind === 'rich') { column(g, x + g.gap); g.gap += SPACE; return }
-  if (!g.run && g.on && random() < .5) g.things.push({ x, kind: random() < .5 ? 'hole' : 'stone' })
+  if (!g.run && g.on && random() < .5) { const kind = random() < .5 ? 'hole' : 'stone'; g.things.push(kind === 'stone' && has(g, 'wizard') ? { x, kind: 'coin', y: 40 } : { x, kind }) }
   else {
     if (!g.run) { g.run = 1 + Math.floor(random() * 3); g.y = random() < .4 ? 186 + random() * 12 : 146 + random() * 18 }
     g.run--; g.things.push({ x, kind: 'coin', y: g.y })
@@ -111,13 +140,14 @@ function painter(track, g, soil) {
 
 let game, frame, wait, go // wait＝動きを減らす設定の人の遊び。枠を押すまでは始めない。go＝「よーい」から「スタート！」までの待ち
 /** roll-＝車輪の中を抜いた絵。後ろで車輪が回る */
-const picture = (mode, level) => `${mode === 'bicycle' || mode === 'motorcycle' ? 'roll' : 'ride'}-${mode}${level ? `-${level}` : ''}.webp`
-/** 乗りものと強さに合わせた絵。金とリアルのカタツムリが当たった時は、そのまま */
+const ART = { speed: 1, rocket: 2, king: 3 } // 段ごとに決まっていた頃の絵の名前
+const picture = (mode, form) => `${mode === 'bicycle' || mode === 'motorcycle' ? 'roll' : 'ride'}-${mode}${form ? `-${ART[form] ?? form}` : ''}.webp`
+/** 乗りものと変身に合わせた絵。金とリアルのカタツムリが当たった時は、そのまま */
 export function dress(mode) {
-  const snail = document.querySelector('#rider img'), level = Math.min(UPS.length, game?.level ?? 0), src = picture(mode, level)
+  const snail = document.querySelector('#rider img'), form = game?.forms.at(-1), src = picture(mode, form)
   if (document.body.matches('.gold, .rare') || snail.getAttribute('src') === src) return
   if (WHEEL[mode]) snail.parentNode.dataset.on = mode; else delete snail.parentNode.dataset.on
-  snail.src = src; snail.classList.toggle('up', level > 0)
+  snail.src = src; snail.classList.toggle('up', !!form)
 }
 export const drop = () => { if (game) release(game) }
 export const hop = () => { wait?.(); wait = null; if (game) { jump(game); document.getElementById('track').classList.add('on') } }
@@ -146,14 +176,14 @@ export function play(mode, kind = luck(), { best = 0, plain = 0 } = {}) {
   track.style.setProperty('--lap', `${40 / g.pace}s`) // 地面もコインと同じ速さで流す
   document.getElementById('tip').textContent = rich ? 'コインだらけ！ 集めるほど大きくなるよ！' : kind === 'rain' ? '雨の日！ よくすべるけど、いつもより速いよ！' : 'できるまで、コインを集めて遊んでね！'
   const paint = rich && painter(track, g, soil)
-  const shout = (text, big = false) => { up.textContent = text; up.classList.toggle('big', big); up.getAnimations().forEach(a => a.cancel()); up.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .2 }, { opacity: 1, transform: 'none', offset: .8 }, { opacity: 0 }], 1100) }
+  const shout = (text, size = '') => { up.textContent = text; up.className = size; up.getAnimations().forEach(a => a.cancel()); up.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .2 }, { opacity: 1, transform: 'none', offset: .8 }, { opacity: 0 }], 1100) }
   track.classList.add('ready') // 始まるまでは、地面もカタツムリも止めておく
-  const start = () => { shout('よーい…', true); go = setTimeout(run, 1000) }
+  const start = () => { shout('よーい…', 'big'); go = setTimeout(run, 1000) }
   const run = () => {
-    game = g; track.classList.remove('ready'); shout('スタート！', true)
+    game = g; track.classList.remove('ready'); shout('スタート！', 'big')
     const plain = document.body.matches('.gold, .rare')
-    const ready = n => { if (n <= UPS.length && !plain) new Image().src = picture(mode, n) } // 次の絵だけ先に読み込む
-    ready(1); let level = 0
+    const ready = () => { if (g.forms.length < UPS.length && !plain) new Image().src = picture(mode, g.next) } // 次の絵だけ先に読み込む
+    ready(); let level = 0, forms = 0
     let last = performance.now(), counted = 0, calm = 0, told = false // calm＝強くなった知らせが消える時、told＝ベストレコードを知らせた
     const tick = now => {
       const air = g.up
@@ -163,18 +193,20 @@ export function play(mode, kind = luck(), { best = 0, plain = 0 } = {}) {
       if (WHEEL[mode]) for (const w of rider.querySelectorAll('.wheel')) w.style.transform = `rotate(${g.turn / WHEEL[mode]}rad)`
       track.classList.toggle('oops', g.hurt > 0)
       if (g.level > level) {
-        level = g.level; dress(mode); ready(level + 1)
-        track.style.setProperty('--lap', `${40 / (g.base * FAST[power(g)])}s`)
+        level = g.level; dress(mode); ready()
+        track.style.setProperty('--lap', `${40 / speedOf(g)}s`)
         rider.animate([{ scale: .75, filter: 'brightness(3)' }, { scale: 1.06, filter: 'brightness(1.6)', offset: .45 }, {}], { duration: 450, easing: 'ease-out' })
-        const [name, how] = POWERS[level] ?? [g.most >= GIANT ? '巨大化！！' : 'でっかくなった！', '大きいと、穴も石もへっちゃら！']
-        shout(name); document.getElementById('tip').textContent = how
+        const turned = g.forms.length > forms && FORMS[g.forms.at(-1)], rare = turned?.[2] <= 1 ? '激レア！ ' : turned?.[2] <= 3 ? 'レア！ ' : ''
+        forms = g.forms.length
+        const [name, how] = turned ? [`${turned[0]}！`, rare + turned[1]] : [g.most >= GIANT ? '巨大化！！' : 'でっかくなった！', '大きいと、穴も石もへっちゃら！']
+        shout(name, turned ? 'turn' : ''); document.getElementById('tip').textContent = how
         calm = now + 1100
       }
       if (!told && now > calm && beaten(g, record)) { told = true; shout('ベストレコード！') }
       if (rich) { paint(now); if (g.got !== counted) purse.textContent = counted = g.got }
       else for (const c of g.things) {
         const coin = c.kind === 'coin'
-        if (!shown.has(c)) { const e = document.createElement('i'); e.className = c.kind; if (coin) e.style.bottom = `calc(var(--soil) + ${c.y}px)`; if (c.kind === 'hole') e.style.width = `${Math.max(46, g.pace * .2)}px`; track.append(e); shown.set(c, e) }
+        if (!shown.has(c)) { const e = document.createElement('i'); e.className = c.kind; if (c.kind === 'hole') e.style.width = `${Math.max(46, g.pace * .2)}px`; track.append(e); shown.set(c, e) }
         const e = shown.get(c)
         if (c.hit && !e.classList.contains('got')) {
           e.classList.add('got'); purse.textContent = g.got
@@ -183,9 +215,10 @@ export function play(mode, kind = luck(), { best = 0, plain = 0 } = {}) {
           if (!coin && !c.boom) rider.animate(c.kind === 'hole' ? [{}, { translate: '8px 34px', rotate: '24deg', offset: .25 }, { translate: '8px 30px', rotate: '20deg', offset: .6 }, { translate: '0 -14px', rotate: '-6deg', offset: .85 }, {}] : [{}, { translate: '-8px -12px', rotate: '12deg', offset: .25 }, { translate: '-4px 0', rotate: '-7deg', offset: .6 }, {}], { duration: 500, easing: 'ease-out' })
         }
         if (!coin || !c.hit) e.style.left = `${c.x}px`
+        if (coin && !c.hit) e.style.bottom = `calc(var(--soil) + ${c.y}px)` // 磁石で動く
       }
       for (const s of g.shots) {
-        if (!shown.has(s)) { const e = document.createElement('i'); e.className = 'missile'; track.append(e); shown.set(s, e) }
+        if (!shown.has(s)) { const e = document.createElement('i'); e.className = s.fire ? 'missile fire' : 'missile'; track.append(e); shown.set(s, e) }
         shown.get(s).style.transform = `translate(${s.x}px, ${-s.y}px)`
       }
       for (const [c, e] of shown) if (!g.things.includes(c) && !g.shots.includes(c)) { e.remove(); shown.delete(c) }

@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrive, beaten, begin, jump, luck, release, step, tally } from './jump.js?v=a2cd981716'
+import { arrive, beaten, begin, draw, FORMS, jump, luck, release, step, tally } from './jump.js?v=8a5a396f63'
 
 // 同じ並びで試せる、決まった順の乱数
 const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647
-/** 20秒遊ぶ。press＝今押すかどうか */
-function run(mode, press, seed, tap, kind) {
+/** 20秒遊ぶ。press＝今押すかどうか、order＝変身する順番 */
+function run(mode, press, seed, tap, kind, order = ['speed', 'rocket', 'king']) {
   const g = begin(mode, 270, 238, kind), random = dice(seed), fell = []
   g.on = press !== never
-  for (let i = 0; i < 20 * 60; i++) { if (press(g)) jump(g); if (tap || g.speed < 0) release(g); const was = g.hurt; step(g, 1 / 60, random); if (!was && g.hurt) fell.push(i) }
+  for (let i = 0; i < 20 * 60; i++) { g.next = order[g.forms.length] ?? 'speed'; if (press(g)) jump(g); if (tap || g.speed < 0) release(g); const was = g.hurt; step(g, 1 / 60, random); if (!was && g.hurt) fell.push(i) }
   return { got: g.got, fell: fell.length }
 }
 // 頂上（0.29秒後）が、次に来るものの真ん中になるように跳ぶ人。短く押す時は、もっと近づいてから跳ぶ
@@ -19,6 +19,12 @@ test('跳ねないと、コインは取れず、穴も石ころも出てこな�
 for (const mode of ['motorcycle', 'car', 'bicycle', 'walk']) test(`うまく跳べば必ずよけられ、連打だと落ちる（${mode}）`, () => {
   const a = sum(mode, good), b = sum(mode, () => true)
   assert.ok(a.fell === 0 && a.got > b.got && b.fell >= 5, JSON.stringify([a, b]))
+})
+test('どの変身でも、うまく跳べばよけられる', () => {
+  for (const mode of ['motorcycle', 'car', 'bicycle', 'walk']) for (const form of Object.keys(FORMS)) for (const seed of [7, 11, 23]) {
+    const a = run(mode, good, seed, false, '', [form, ...['speed', 'rocket', 'king'].filter(f => f !== form)])
+    assert.ok(a.fell === 0 && a.got > 10, `${mode} ${form} ${JSON.stringify(a)}`)
+  }
 })
 test('バイクと車は、自転車や徒歩より多く取れる', () => {
   const [m, c, b, w] = ['motorcycle', 'car', 'bicycle', 'walk'].map(x => sum(x, good).got)
@@ -41,11 +47,11 @@ test('短く押しても穴と石ころはよけられるが、高い所のコ�
   }
 })
 test('コイン5・10・20枚で1段ずつ強くなり、落としても下がらない', () => {
-  const g = begin('car', 300), levels = []
-  for (let i = 0; i < 25; i++) { g.things = [{ kind: 'coin', x: g.at, y: 100 }]; step(g, 0); levels.push(g.level) }
+  const g = begin('car', 300), levels = []; g.next = 'speed'
+  for (let i = 0; i < 25; i++) { g.things = [{ kind: 'coin', x: g.at, y: 100 }]; step(g, 0); levels.push(g.level); if (g.next === 'pirate' || g.next === 'knight') g.next = 'king' }
   assert.deepEqual([4, 5, 9, 10, 19, 20, 25].map(n => levels[n - 1]), [0, 1, 1, 2, 2, 3, 3])
   g.things = [{ kind: 'stone', x: g.at }]; for (let i = 0; i < 9; i++) { g.hurt = 0; g.things = [{ kind: 'stone', x: g.at }]; step(g, 0) }
-  assert.deepEqual([g.got, g.level], [7, 3])
+  assert.deepEqual([g.got, g.level, new Set(g.forms).size], [7, 3, 3])
 })
 test('ゴールの後は、押しても跳ねず、コインも流れてこない', () => {
   const g = begin('car', 300); for (let i = 0; i < 120; i++) step(g, 1 / 60)
@@ -69,18 +75,42 @@ test('雨の日は、着地すると前へすべって、元の所へ戻る', ()
 test('コインだらけは、走るだけで集まり、50・100・200枚で大きくなって、300枚で画面いっぱいになる', () => {
   for (const mode of ['motorcycle', 'walk']) {
     const g = begin(mode, 430, 780, 'rich'), sizes = {}; let when
-    for (let i = 0; i < 25 * 60; i++) { step(g, 1 / 60); for (const n of [49, 99, 199, 299]) if (g.most <= n) sizes[n] = g.size; if (g.most >= 300) when ??= i / 60 }
+    for (let i = 0; i < 25 * 60; i++) { if (g.next === 'pirate' || g.next === 'magnet') g.next = 'king'; step(g, 1 / 60); for (const n of [49, 99, 199, 299]) if (g.most <= n) sizes[n] = g.size; if (g.most >= 300) when ??= i / 60 }
     assert.ok(when > 6 && when < 18 && sizes[49] === 1 && sizes[99] > 1.3 && sizes[199] > 1.8 && sizes[299] > 2.5 && g.size > g.full * .99 && g.size * 116 > 770, JSON.stringify([mode, when, sizes, g.size]))
   }
 })
-test('強くなるほど速くなり、羽がはえると長く飛べる', () => {
-  const air = level => { const g = begin('car', 300); g.level = level; jump(g); let n = 0; do { step(g, 1 / 60, () => .9); n++ } while (g.up); return [n / 60, g.pace] }
-  const [a, b, c, d] = [0, 1, 2, 3].map(air)
-  assert.ok(a[1] < b[1] && b[1] < c[1] && c[1] < d[1] && d[0] > a[0] * 1.5 && d[0] < 1.3 && c[0] === a[0], JSON.stringify([a, b, c, d]))
+/** 変身した状態から始める */
+const as = (...forms) => Object.assign(begin('car', 300), { forms, level: forms.length, on: true })
+const ahead = (g, kind, seconds = .5) => { g.things = [{ kind, x: 280 }]; for (let i = 0; i < seconds * 60; i++) step(g, 1 / 60, () => .9); return [g.got, g.hurt > 0] }
+test('変身するほど速くなり、スピードはぐっと速く、王さまは長く飛べる', () => {
+  const air = (...forms) => { const g = as(...forms); jump(g); let n = 0; do { step(g, 1 / 60, () => .9); n++ } while (g.up); return [n / 60, g.pace] }
+  const none = air(), frog = air('frog'), speed = air('speed'), king = air('king')
+  assert.ok(none[1] < frog[1] && frog[1] < speed[1] && king[0] > none[0] * 1.5 && king[0] < 1.3 && frog[0] === none[0], JSON.stringify([none, frog, speed, king]))
 })
-test('ミサイルは2段目から、空中でもう一度押すと飛び、石ころを壊してコインになる', () => {
-  const fire = level => { const g = begin('car', 300); g.level = level; g.things = [{ kind: 'stone', x: 280 }]; jump(g); step(g, 1 / 60); jump(g); const shots = g.shots.length; for (let i = 0; i < 30; i++) step(g, 1 / 60, () => .9); return [shots, g.got, g.hurt] }
-  assert.deepEqual([fire(1), fire(2)], [[0, 0, 0], [1, 2, 0]])
+test('ロケットは、空中でもう一度押すとミサイルが飛び、石ころを壊してコインになる', () => {
+  const fire = (...forms) => { const g = as(...forms); jump(g); step(g, 1 / 60); jump(g); const shots = g.shots.length; return [shots, ...ahead(g, 'stone')] }
+  assert.deepEqual([fire('speed'), fire('rocket')], [[0, 0, false], [1, 2, false]])
+})
+test('ドラゴンは、押さなくても火の玉が飛んで、穴も石ころも消す', () => assert.deepEqual([ahead(as('dragon'), 'stone', 1), ahead(as('dragon'), 'hole', 1)], [[2, false], [2, false]]))
+test('忍者は、空中で1回だけ跳び直せる。下りたら、また使える', () => {
+  const g = as('ninja'), air = () => { jump(g); let n = 0; do { if (n === 20 || n === 30) { const was = g.speed; jump(g); if (n === 30) assert.equal(g.speed, was) } step(g, 1 / 60, () => .9); n++ } while (g.up); return n }
+  const plain = as('speed'); jump(plain); let one = 0; do { step(plain, 1 / 60, () => .9); one++ } while (plain.up)
+  assert.ok(air() > one * 1.3 && air() > one * 1.3)
+})
+test('騎士は石ころをこわしてコインをもらい、穴には落ちる。カエルは穴で跳ね返り、石ころには当たる', () => {
+  const hit = (form, kind) => { const g = as(form); g.got = 5; g.most = 5; g.things = [{ kind, x: g.x }]; step(g, 1 / 60, () => .9); return [g.got, g.hurt > 0, g.up > 0] }
+  assert.deepEqual([hit('knight', 'stone'), hit('knight', 'hole'), hit('frog', 'hole'), hit('frog', 'stone')], [[6, false, false], [3, true, false], [5, false, true], [3, true, false]])
+})
+test('じしゃくは高い所のコインも引き寄せ、海賊は2倍、魔法使いは石ころがコインになる', () => {
+  const take = form => { const g = as(form); g.gap = Infinity; g.things = [{ kind: 'coin', x: 240, y: 190 }]; for (let i = 0; i < 60; i++) step(g, 1 / 60, () => .9); return g.got }
+  const low = form => { const g = as(form); g.things = [{ kind: 'coin', x: g.x, y: 50 }]; step(g, 0); return g.got }
+  const comes = form => { const g = as(form); step(g, 0, () => .4); const a = g.things[0].kind; g.things = []; g.gap = g.run = 0; let n = 0; step(g, 0, () => n++ ? .9 : .1); return [a, g.things[0].kind] }
+  assert.deepEqual([take('speed'), take('magnet'), low('speed'), low('pirate'), comes('speed'), comes('wizard')], [0, 1, 1, 2, ['hole', 'stone'], ['hole', 'coin']])
+})
+test('変身は10種類。同じものは2度出ず、ドラゴンと王さまはめったに出ない', () => {
+  const first = Array.from({ length: 4000 }, (x, i) => draw([], () => (i + .5) / 4000)), share = k => first.filter(x => x === k).length / 4000
+  assert.ok(Object.keys(FORMS).length === 10 && share('speed') > .13 && share('knight') < .08 && share('dragon') < .03 && share('dragon') > .02, `${share('dragon')}`)
+  assert.equal(draw(Object.keys(FORMS).filter(k => k !== 'frog')), 'frog')
 })
 test('大きくなったら、石ころを踏んでも止まらない', () => {
   const g = begin('car', 300, 238); g.got = g.most = 60; g.size = 1.4; g.things = [{ kind: 'stone', x: g.x }]; step(g, 1 / 60)
