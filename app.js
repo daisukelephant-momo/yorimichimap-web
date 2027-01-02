@@ -1,9 +1,9 @@
-import { goal as finishLine, hop, play, rest } from './jump.js?v=94501bb0e0'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=94501bb0e0'
-import { courses, steer, SAME } from './courses.js?v=94501bb0e0'
-import { pack, unpack } from './share.js?v=94501bb0e0'
-import { record, same, put, shape, when } from './log.js?v=94501bb0e0'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=94501bb0e0'
+import { goal as finishLine, hop, play, rest } from './jump.js?v=7c62be8500'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=7c62be8500'
+import { courses, steer, SAME } from './courses.js?v=7c62be8500'
+import { pack, unpack } from './share.js?v=7c62be8500'
+import { record, same, put, shape, when } from './log.js?v=7c62be8500'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=7c62be8500'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -58,7 +58,7 @@ const minutes = t => {
 }
 /** ボタンの言葉に付けるアイコン。同じ言葉には、どの画面でも同じものが付く。絵（pic）は設定の項目だけに使う */
 const SIGNS = { 'これでOK': 'check', '同じにする': 'check', '到着地は出発地と同じ': 'home', 'ここに到着': 'flag', 'ここから出発': 'flag', '地図にピンを立てる': 'flag', 'このエリアにする': 'ring', '設定を編集する': 'tune',
-  'コースを作る': 'route', '自分でコースを作る': 'route', 'やめる': 'close', '作らずに戻る': 'back', 'やっぱりやめる': 'close', '設定をリセット': 'loop', 'リセットする': 'loop', '別のコースを作る': 'shuffle', '作り直す': 'shuffle', '消す': 'trash', '編集する': 'pencil', '終了する': 'exit', '検索': 'search', 'はじめる': 'check', '友達に送る': 'send', 'このアプリを友達に教える': 'send' }
+  'コースを作る': 'route', '自分でコースを作る': 'route', 'やめる': 'close', '作らずに戻る': 'back', 'やっぱりやめる': 'close', '設定をリセット': 'loop', 'リセットする': 'loop', '別のコースを作る': 'shuffle', '作り直す': 'shuffle', '消す': 'trash', '編集する': 'pencil', '終了する': 'exit', '送らずに終了する': 'exit', '検索': 'search', 'はじめる': 'check', '友達に送る': 'send', 'このアプリを友達に教える': 'send' }
 const signed = label => SIGNS[label] ? [icon(SIGNS[label]), label] : [label]
 const quiet = (label, onclick) => el('button', { type: 'button', className: 'quiet', onclick }, signed(label))
 const main = (label, onclick, disabled = false) => el('button', { type: 'button', className: 'main', onclick, disabled }, signed(label))
@@ -896,7 +896,9 @@ function courseView() {
       el('div', { className: 'tools last' }, heart(courseRecord(c), '', true), quiet('友達に送る', () => sendCourse(c)))],
     peek: 1,
     bottom: [opensAs(c.mode, c.dest), sendTo(app => `${minutes(spent(c))}のコースを${app}に送る`, [c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from)], depart),
-      el('button', { id: 'other', type: 'button', className: 'quiet under', onclick: () => sure('今のコースはリセットされます。\nいいですか？', '時間や乗りものの設定は残ります', '作り直す', () => find(true)) }, signed('別のコースを作る'))],
+      el('div', { className: 'under pair' },
+        el('button', { id: 'other', type: 'button', className: 'quiet', onclick: () => sure('今のコースはリセットされます。\nいいですか？', '時間や乗りものの設定は残ります', '作り直す', () => find(true)) }, signed('別のコースを作る')),
+        el('button', { id: 'leave', type: 'button', className: 'quiet', onclick: finish }, signed('送らずに終了する')))], // 見たコースは、もう履歴に残っている
   }
 }
 
