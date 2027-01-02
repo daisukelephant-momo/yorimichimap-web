@@ -1,20 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrive, begin, jump, release, step, tally } from './jump.js?v=b336697932'
+import { arrive, begin, jump, luck, release, step, tally } from './jump.js?v=53dcbf61ab'
 
 // 同じ並びで試せる、決まった順の乱数
 const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647
 /** 20秒遊ぶ。press＝今押すかどうか */
-function run(mode, press, seed, tap) {
-  const g = begin(mode, 270), random = dice(seed), fell = []
+function run(mode, press, seed, tap, kind) {
+  const g = begin(mode, 270, 238, kind), random = dice(seed), fell = []
   g.on = press !== never
   for (let i = 0; i < 20 * 60; i++) { if (press(g)) jump(g); if (tap) release(g); const was = g.hurt; step(g, 1 / 60, random); if (!was && g.hurt) fell.push(i) }
   return { got: g.got, fell: fell.length }
 }
 // 頂上（0.29秒後）が、次に来るものの真ん中になるように跳ぶ人。短く押す時は、もっと近づいてから跳ぶ
-const near = s => g => { const t = g.things.find(c => !c.hit && c.x > g.at); return t && (t.x - g.at) / g.pace < s }, good = near(.3), quick = near(.15)
+const near = s => g => { const t = g.things.find(c => !c.hit && c.x > g.x); return t && (t.x - g.x) / g.pace < s }, good = near(.3), quick = near(.15)
 const never = () => false
-const sum = (mode, press, tap) => [7, 11, 23, 42, 99].map(n => run(mode, press, n, tap)).reduce((a, b) => ({ got: a.got + b.got, fell: a.fell + b.fell }))
+const sum = (mode, press, tap, kind) => [7, 11, 23, 42, 99].map(n => run(mode, press, n, tap, kind)).reduce((a, b) => ({ got: a.got + b.got, fell: a.fell + b.fell }))
 test('跳ねないと、コインは取れず、穴も石ころも出てこない', () => assert.deepEqual(run('car', never), { got: 0, fell: 0 }))
 for (const mode of ['motorcycle', 'car', 'bicycle', 'walk']) test(`うまく跳べば必ずよけられ、連打だと落ちる（${mode}）`, () => {
   const a = sum(mode, good), b = sum(mode, () => true)
@@ -53,3 +53,23 @@ test('ゴールの後は、押しても跳ねず、コインも流れてこな�
   assert.deepEqual([g.up, g.things.length], [0, 0])
 })
 test('コインの記録は、最高は多い時だけ変わり、累計は足していく', () => assert.deepEqual([5, 3, 9].reduce(tally, { best: 0, total: 0 }), { best: 9, total: 17 }))
+test('40回に1回はコインだらけ、20回に1回は雨の日', () => {
+  const all = Array.from({ length: 4000 }, (x, i) => luck((i + .5) / 4000)), count = k => all.filter(x => x === k).length
+  assert.deepEqual([count('rich'), count('rain')], [100, 200])
+})
+for (const mode of ['motorcycle', 'car', 'bicycle', 'walk']) test(`雨の日は速いが、うまく跳べばよけられる（${mode}）`, () => {
+  const a = sum(mode, good, false, 'rain'), b = sum(mode, good)
+  assert.ok(begin(mode, 270, 238, 'rain').pace > begin(mode, 270).pace && a.fell <= 1 && a.got > 0, JSON.stringify([a, b]))
+})
+test('雨の日は、着地すると前へすべって、元の所へ戻る', () => {
+  const g = begin('car', 270, 238, 'rain'), x = []
+  jump(g); for (let i = 0; i < 240; i++) { step(g, 1 / 60, () => .9); x.push(g.x - g.at) }
+  assert.ok(Math.max(...x) > 30 && Math.max(...x) < 90 && Math.abs(x.at(-1)) < 3, `${Math.max(...x)} ${x.at(-1)}`)
+})
+test('コインだらけは、走るだけで集まり、50・100・200枚で大きくなって、300枚で画面いっぱいになる', () => {
+  for (const mode of ['motorcycle', 'walk']) {
+    const g = begin(mode, 430, 780, 'rich'), sizes = {}; let when
+    for (let i = 0; i < 25 * 60; i++) { step(g, 1 / 60); for (const n of [49, 99, 199, 299]) if (g.most <= n) sizes[n] = g.size; if (g.most >= 300) when ??= i / 60 }
+    assert.ok(when > 6 && when < 18 && sizes[49] === 1 && sizes[99] > 1.3 && sizes[199] > 1.8 && sizes[299] > 2.5 && g.size > g.full * .99 && g.size * 116 > 770, JSON.stringify([mode, when, sizes, g.size]))
+  }
+})
