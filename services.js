@@ -1,5 +1,5 @@
 // 無料の公開サービスとのやり取り。どれも登録・鍵なしで、好意で動いているので回数を抑える。
-import { distance, interleave } from './planner.js?v=32d2fbd1b7'
+import { distance, interleave } from './planner.js?v=a0cf73e80e'
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 const VALHALLA = 'https://valhalla1.openstreetmap.de/'
@@ -88,8 +88,8 @@ const KINDS = {
 const groupOf = t => t.amenity === 'place_of_worship' ? 'worship' : t.amenity === 'marketplace' ? 'market' : t.shop === 'mall' ? 'mall'
   : /^(cafe|library)$/.test(t.amenity) ? t.amenity : /^(bakery|books)$/.test(t.shop) ? t.shop
   : t.amenity === 'ferry_terminal' ? 'pier' : t.natural || t.waterway || (t.tourism === 'viewpoint' ? 'viewpoint' : t.leisure) || (t.amenity === 'public_bath' && 'bath') || (t.shop === 'massage' && 'massage') || 'sight'
-// 歓楽街と治療院、コンビニの中のコーヒー売り場
-const SKIP = /整骨|接骨|整体|鍼灸|patpong|พัฒน์พงษ์|nana plaza|soi cowboy|歌舞伎町|\ball caf[eé]/i
+// 歓楽街と治療院、コンビニの中のコーヒー売り場、不動産屋
+const SKIP = /整骨|接骨|整体|鍼灸|patpong|พัฒน์พงษ์|nana plaza|soi cowboy|歌舞伎町|\ball caf[eé]|estate_agent/i
 const NIGHT = /night|กลางคืน|ナイト|夜市/i
 
 /** 毎日同じ営業時間なら ['8:00', '18:00']。曜日で変わるような書き方は、間違えて伝えないよう使わない */

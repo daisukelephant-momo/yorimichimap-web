@@ -72,8 +72,8 @@ function fly(g, dt) {
 export const release = g => { g.held = false }
 /** ゴール。もう跳ねず、何も流れてこない */
 export const arrive = g => { g.done = true; g.things = []; g.shots = []; g.gap = Infinity }
-/** 1回遊んだ後の記録。best＝1回でいちばん多く持った数（後で落としても残る）、total＝今までの合計、plain＝コインだらけの回を除いた最高（一緒にすると、ふつうの回では二度と超えられない） */
-export const tally = ({ best, total, plain = 0 }, { got, most, kind }) => ({ best: Math.max(best, most), total: total + got, plain: kind === 'rich' ? plain : Math.max(plain, most) })
+/** 1回遊んだ後の記録。best＝1回でいちばん多く持った数（後で落としても残る）、total＝今までの合計 */
+export const tally = ({ best, total }, { got, most }) => ({ best: Math.max(best, most), total: total + got })
 /** 前の最高を超えたか。初めて遊んだ時は、比べるものがないので出さない */
 export const beaten = (g, best) => best > 0 && g.most > best
 /** dt秒だけ進める。コインは1〜3枚続き、高い所のものは長く押さないと届かない。穴と石ころは、1度跳ねてから出てくる（遊ばない人の邪魔をしない） */
@@ -164,10 +164,10 @@ export function goal() {
 let record = 0 // この回を始める前の、最高の枚数
 /** 遊びを片付けて、取ったコインの数を返す */
 export function rest() { const { got = 0, most = 0, kind } = game ?? {}; cancelAnimationFrame(frame); clearTimeout(go); game = wait = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone, .missile, canvas)').forEach(c => c.remove()); delete document.getElementById('busy').dataset.kind; document.getElementById('track').classList.remove('oops'); return { got, most, kind } }
-export function play(mode, kind = luck(), { best = 0, plain = 0 } = {}) {
+export function play(mode, kind = luck(), { best = 0 } = {}) {
   rest()
   const rich = kind === 'rich'
-  record = rich ? best : plain
+  record = best // 画面に出している「最高取得」と同じ数。これを超えた時だけ知らせる
   document.getElementById('busy').dataset.kind = kind
   const track = document.getElementById('track'), rider = document.getElementById('rider'), purse = document.getElementById('purse'), up = document.getElementById('up'), shown = new Map()
   purse.textContent = 0; rider.style.transform = ''; track.classList.remove('goal', 'on'); document.getElementById('tip').textContent = ''

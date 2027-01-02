@@ -19,7 +19,8 @@
 .cloud--two { opacity:.3; animation-name:cloud-drift-two }
 .route { animation:near-arrive 2.6s cubic-bezier(.18,.7,.25,1) both }
 .route-dot { fill:var(--route); opacity:.68; transform-box:fill-box; transform-origin:center; animation:dot-arrive .32s var(--delay) ease-out both }
-.heading { font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; position:absolute; z-index:3; inset:9.5% 0 auto; margin:0; color:var(--ink); text-align:center; animation:title-arrive 1s .12s cubic-bezier(.2,.7,.2,1) both }
+.heading { font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif; position:absolute; z-index:3; inset:7.6% 0 auto; margin:0; color:var(--ink); text-align:center; animation:title-arrive 1s .12s cubic-bezier(.2,.7,.2,1) both }
+.heading-top { display:block; width:fit-content; margin:0 auto 14px; padding:5px 18px 6px; border-radius:99px; background:var(--go); color:#fff6e3; font-size:clamp(14px,4.1vw,18px); font-weight:800; line-height:1.4; letter-spacing:.1em; rotate:-2deg }
 .heading-main { display:block; width:58%; height:auto; margin:0 auto }
 .heading-sub { display:block; margin-top:14px; color:var(--route); font-size:clamp(15px,4.6vw,20px); font-weight:800; line-height:1.6; letter-spacing:.06em }
 /* コイン取りの記録。見た目は小さく、押せる所は広く */
@@ -72,4 +73,5 @@ body:not(.gold) .sparkles { display:none }
 @keyframes shadow-breathe { 0%,100% { transform:rotate(-2deg) scaleX(1); opacity:.19 } 40% { transform:rotate(-2deg) scaleX(1.035); opacity:.16 } }
 @media (prefers-reduced-motion:reduce) { .opening *, .opening *::before,.opening *::after { animation:none!important; transition:none!important } }
 @media (min-width:600px) { .opening { width:min(100%,462px); margin-inline:auto } }
-@media (max-height:650px) { .heading { top:6% } .heading-main { width:48% } .snail-position { width:56%; left:24% } }
+@media (max-height:700px) { .heading { top:4.5% } .heading-top { margin-bottom:8px } .heading-main { width:48% } .heading-sub { margin-top:8px } }
+@media (max-height:650px) { .heading { top:4% } .heading-top { margin-bottom:8px } .heading-main { width:48% } .snail-position { width:56%; left:24% } }

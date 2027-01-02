@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrive, beaten, begin, draw, FORMS, jump, luck, release, step, tally } from './jump.js?v=32d2fbd1b7'
+import { arrive, beaten, begin, draw, FORMS, jump, luck, release, step, tally } from './jump.js?v=a0cf73e80e'
 
 // 同じ並びで試せる、決まった順の乱数
 const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647
@@ -58,7 +58,7 @@ test('ゴールの後は、押しても跳ねず、コインも流れてこな�
   arrive(g); for (let i = 0; i < 300; i++) { jump(g); step(g, 1 / 60) }
   assert.deepEqual([g.up, g.things.length], [0, 0])
 })
-test('コインの記録は、最高は多い時だけ変わり、累計は足していく', () => assert.deepEqual([5, 3, 9].map(n => ({ got: n, most: n })).reduce((a, b) => tally(a, b), { best: 0, total: 0 }), { best: 9, total: 17, plain: 9 }))
+test('コインの記録は、最高は多い時だけ変わり、累計は足していく', () => assert.deepEqual([5, 3, 9].map(n => ({ got: n, most: n })).reduce((a, b) => tally(a, b), { best: 0, total: 0 }), { best: 9, total: 17 }))
 test('40回に1回はコインだらけ、20回に1回は雨の日', () => {
   const all = Array.from({ length: 4000 }, (x, i) => luck((i + .5) / 4000)), count = k => all.filter(x => x === k).length
   assert.deepEqual([count('rich'), count('rain')], [100, 200])
@@ -125,6 +125,6 @@ test('タイヤは、道を進んだ分だけ回る。止まっている間と�
 })
 test('ベストレコード：前の最高を超えた時だけ。落としても、超えたことは残る。初めての時は出さない', () => {
   assert.deepEqual([beaten({ most: 12 }, 12), beaten({ most: 13 }, 12), beaten({ most: 13 }, 0)], [false, true, false])
-  assert.deepEqual(tally({ best: 12, total: 30 }, { got: 11, most: 13 }), { best: 13, total: 41, plain: 13 })
-  assert.deepEqual(tally({ best: 13, total: 41, plain: 13 }, { got: 300, most: 300, kind: 'rich' }), { best: 300, total: 341, plain: 13 })
+  assert.deepEqual(tally({ best: 12, total: 30 }, { got: 11, most: 13 }), { best: 13, total: 41 })
+  assert.deepEqual(tally({ best: 13, total: 41 }, { got: 300, most: 300, kind: 'rich' }), { best: 300, total: 341 })
 })
