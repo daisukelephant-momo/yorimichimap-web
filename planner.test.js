@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split } from './planner.js?v=8aa8faf585'
+import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split } from './planner.js?v=2e7f022802'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
@@ -49,9 +49,16 @@ test('出発地と同じ場所や、近すぎる場所は選ばない', () => {
 })
 test('範囲、滞在、交互の並び', () => {
   assert.ok(radius(3600, 'car', true) > radius(3600, 'car', false))
-  assert.equal(radius(1e6, 'walk', false), 3000)
+  assert.equal(radius(1e6, 'walk', false), 4000)
   assert.equal(stayFor([at(0, 0)], [600, 600], day(10), 5 * 3600), 3600)
   assert.deepEqual(interleave([[1, 2], [], [3]]), [1, 3, 2])
+})
+test('長いお出かけは、滞在が2時間まで延び、閉まる時間には間に合わせる', () => {
+  const H = 3600, one = [at(0, 0)], legs = [600, 600]
+  assert.equal(stayFor(one, legs, day(10), 24 * H), 2 * H)
+  const stay = stayFor([{ ...at(0, 0), daytime: true }], legs, day(15), 24 * H)
+  assert.ok(stay >= 1.5 * H && stay <= 110 * 60, `${stay / 60}分`)
+  assert.equal(stopsFor(3 * H), 4); assert.equal(stopsFor(24 * H), 5)
 })
 test('候補は8か所まで。観光は遠すぎる所を外し、走るだけは遠い所を入れる', () => {
   const near = Array.from({ length: 20 }, (_, i) => at(.005 + i * .0001, 0)), far = at(.12, 0)

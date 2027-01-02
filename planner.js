@@ -1,9 +1,11 @@
 // コースの計算だけ。通信も画面も持たない。時間はすべて秒。
 export const MIN_STAY = 20 * 60, MAX_STAY = 60 * 60, MAX_STOPS = 4
+/** 長いお出かけでは、寄る数（5か所まで。多いと、道を合わせる点が足りずGoogleマップと同じ道にできない）と、1か所の滞在（2時間まで）を増やす */
+export const stopsFor = budget => budget > 8 * 3600 ? 5 : MAX_STOPS, longest = budget => Math.min(2 * MAX_STAY, Math.max(MAX_STAY, budget / 8))
 // 走るだけは3か所を目安に、時間が余る時だけ足す。Googleマップで道を合わせる点（steer）と合わせて8つまで
 export const RIDE_POINTS = 3, MAX_RIDE_POINTS = 8
 const SPEED = { car: 30, motorcycle: 30, bicycle: 14, walk: 4.2 } // km/h
-const MAX_RADIUS = { car: 40000, motorcycle: 40000, bicycle: 10000, walk: 3000 }
+const MAX_RADIUS = { car: 40000, motorcycle: 40000, bicycle: 22000, walk: 4000 } // 12時間の丸が入る大きさ。道の無料サービスは、バイク100km・自転車60kmより離れた2か所を断る
 
 export const buffer = direct => Math.max(direct * 0.1, 600)
 
@@ -90,7 +92,11 @@ export function stayFor(places, legs, now, budget, passing = []) {
   if (!staying) return spare >= 0 ? 0 : null
   const share = spare / staying
   if (!(share >= MIN_STAY)) return null
-  return [Math.min(share, MAX_STAY), MIN_STAY].find(s => !closed(places, legs, places.map(p => passing.includes(p) ? 0 : s), now)) ?? null
+  // 閉まる時間にかかるなら、10分ずつ短くして、間に合う一番長い滞在にする
+  for (let s = Math.min(share, longest(budget)); ; s = Math.max(MIN_STAY, s - 600)) {
+    if (!closed(places, legs, places.map(p => passing.includes(p) ? 0 : s), now)) return s
+    if (s === MIN_STAY) return null
+  }
 }
 
 /**
@@ -123,7 +129,7 @@ export function plan(places, times, { ride, now, budget, gap, skip = [] }) {
   } else {
     // 1周目は新しい種類、2周目は何でも、3周目は1か所しかない時だけ、道が重なっても足す
     for (const [n, round] of [1, 2, 3].flatMap(r => nodes.map(n => [n, r]))) {
-      if (order.length === MAX_STOPS) break
+      if (order.length === stopsFor(budget)) break
       if (order.includes(n) || (round === 1 && !fresh(n)) || (round === 3 && order.length > 1) || !far(order, n)) continue
       const best = insertions(order, n).sort((x, y) => cost(x) - cost(y)).find(o => stayFor(o.map(i => places[i - 2]), legsOf(o, times), now, budget) != null)
       if (best && (!order.length || round === 3 || back(best) <= .3)) order = best
