@@ -230,7 +230,8 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #over > :first-child:focus { outline: 0 }
 /* 走る辺りの丸。地図の真ん中に出し、触っても地図が動くように素通しにする */
 #ring { position: absolute; z-index: 1; width: var(--ring); height: var(--ring); left: var(--rx, 50%); top: var(--ry, calc(50% + (var(--head, 0px) - var(--pad, 0px)) / 2)); transform: translate(-50%, -50%); border: 4px solid var(--go); border-radius: 50%; background: #0d746624; pointer-events: none; display: none }
-[data-base=start] #ring { display: block }
+[data-base=start] #ring { display: block; transition: scale .18s cubic-bezier(.3, 1.6, .5, 1), box-shadow .18s }
+[data-carry] #ring { scale: 1.05; background: #0d746638; box-shadow: 0 10px 26px #17262b59 } /* 長押しで持ち上げた時 */
 /* この丸が何かを、丸の線の上に書いておく */
 #area { display: flex; align-items: center; gap: 5px; position: absolute; left: 50%; top: clamp(-15px, calc(var(--ring) - 85px), -2px); transform: translate(-50%, -50%); padding: 3px 12px; border-radius: 14px; background: var(--go); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.5; white-space: nowrap }
 #area .icon { width: 18px; height: 18px; margin-left: 3px }

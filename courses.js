@@ -1,6 +1,6 @@
 // 候補の場所から、同じ道をなるべく戻らないコースを選ぶ。
-import { plans, shortlist, retrace, along, misses, around, tidy, long, split, distance } from './planner.js?v=70126d33eb'
-import { timeTable, travel, line, drive, mustAvoid, noHighway, Trouble } from './services.js?v=70126d33eb'
+import { plans, shortlist, retrace, along, misses, around, tidy, long, split, distance } from './planner.js?v=aef98fb0f8'
+import { timeTable, travel, line, drive, mustAvoid, noHighway, Trouble } from './services.js?v=aef98fb0f8'
 
 const FEW = 0.2, MANY = 0.35 // 同じ道を通る割合。FEWまでなら気にせず、MANYを超えたら他にない時だけ出す
 
