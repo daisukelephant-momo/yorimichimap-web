@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, across, spread, tidy, long, split, coffee, opens } from './planner.js?v=3c6db46865'
+import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, across, spread, tidy, long, split, coffee, opens } from './planner.js?v=9ec9d1217a'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
@@ -380,4 +380,21 @@ test('別のところへ行く時は、丸の中でふくらむ。大きくす�
 test('囲む広さは、輪なら大きく、行って戻るだけなら0', () => {
   assert.equal(Math.round(spread([[100, 10], [102, 10], [102, 12], [100, 12]]) * 100), 400)
   assert.equal(spread([[100, 10], [102, 10], [104, 10], [102, 10], [101, 10]]), 0)
+})
+test('出発地と到着地の2つとも、いつも丸の中に入る', async () => {
+  const { hold, offset } = await import('./planner.js'), r = 9000, a = { lat: 35, lon: 135.7 }
+  const off = (c, p) => Math.hypot(...offset(c, p))
+  for (const b of [{ lat: 35.1, lon: 135.8 }, { lat: 34.99, lon: 135.53 }, { lat: 35.003, lon: 135.7 }]) for (let i = 0; i < 60; i++) {
+    const c = { lat: 35 + Math.sin(i) * i / 120, lon: 135.7 + Math.cos(i) * i / 100 }, q = hold(c, [a, b], r)
+    assert.ok(off(q, a) <= r * 1.002 && off(q, b) <= r * 1.002, `${i} ${off(q, a)} ${off(q, b)}`)
+    assert.equal(hold(q, [a, b], r), q) // もう一度呼んでも動かない
+    // まわりを細かく調べても、もっと近い置き場所はない
+    const best = off(c, q)
+    for (let x = -1; x <= 1; x += .05) for (let y = -1; y <= 1; y += .05) {
+      const p = { lat: (a.lat + b.lat) / 2 + y * .09, lon: (a.lon + b.lon) / 2 + x * .11 }
+      if (off(p, a) <= r && off(p, b) <= r) assert.ok(off(c, p) >= best * .995 - 20, `${i} ${off(c, p)} ${best}`)
+    }
+  }
+  const in_ = { lat: 35.01, lon: 135.71 }
+  assert.equal(hold(in_, [a], r), in_); assert.equal(hold(in_, [], r), in_)
 })

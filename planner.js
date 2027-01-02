@@ -64,6 +64,23 @@ export function pull(c, p, r) {
   }
   return c
 }
+/** 半径r（m）の丸に、ps（2つまで）の点が全部入るように、中心cを一番近い所まで動かす。もう入っていればcのまま */
+export function hold(c, ps, r) {
+  const holds = q => ps.every(p => Math.hypot(...offset(q, p)) <= r * 1.001), far = q => Math.hypot(...offset(c, q))
+  if (holds(c)) return c
+  const edge = ps.map(p => pull(c, p, r)).filter(holds)
+  if (edge.length || ps.length < 2) return edge.sort((a, b) => far(a) - far(b))[0] ?? c
+  // 片方をふちに合わせると、もう片方が出る時は、2つともふちに重なる所。2つあるうちの近い方
+  const [a, b] = ps.map(world), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], h = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2
+  return [1, -1].map(side => {
+    let q = globe(...mid)
+    for (let i = 0; i < 6; i++) {
+      const R = r / EARTH / Math.cos(q.lat * Math.PI / 180), t = side * Math.sqrt(Math.max(0, R * R - h * h)) / (2 * h)
+      q = globe(mid[0] - (b[1] - a[1]) * t, mid[1] + (b[0] - a[0]) * t)
+    }
+    return q
+  }).sort((a, b) => far(a) - far(b))[0]
+}
 /** 地図の上で真ん丸に見える線 */
 export function ringLine(c, r) {
   const [x, y] = world(c), k = r / EARTH / Math.cos(c.lat * Math.PI / 180)
