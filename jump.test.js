@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { arrive, begin, jump, luck, release, step, tally } from './jump.js?v=9a989aef31'
+import { arrive, begin, jump, luck, release, step, tally } from './jump.js?v=5d7f6dbabb'
 
 // 同じ並びで試せる、決まった順の乱数
 const dice = (n = 7) => () => (n = n * 16807 % 2147483647) / 2147483647
