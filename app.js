@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=0827e80ad4'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=0827e80ad4'
-import { courses, steer, SAME } from './courses.js?v=0827e80ad4'
-import { pack, unpack } from './share.js?v=0827e80ad4'
-import { record, same, put, shape, when } from './log.js?v=0827e80ad4'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=0827e80ad4'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=c0b5057c18'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=c0b5057c18'
+import { courses, steer, SAME } from './courses.js?v=c0b5057c18'
+import { pack, unpack } from './share.js?v=c0b5057c18'
+import { record, same, put, shape, when } from './log.js?v=c0b5057c18'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=c0b5057c18'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -780,7 +780,7 @@ function whereView() { return placeView('where', 'どこへ行きますか？', 
 const hoursText = (h, timed) => (!timed && HOURS.find(([x]) => x === h)?.[1]) || minutes(h * 3600)
 /** 時間の4択と、「時間指定」で下に出る12時間までのゲージ。動かしている間は描き直さない（指が離れてしまう） */
 function hoursChoice() {
-  const box = choice('どのくらい出かけますか？', HOURS, 'hours', 0, () => { s.timed = false; saveSettings(); draw() }), row = box.lastChild
+  const box = choice('どれぐらい時間をかけて遠回りしたいですか？', HOURS, 'hours', 0, () => { s.timed = false; saveSettings(); draw() }), row = box.lastChild
   if (s.timed) for (const b of row.children) b.ariaPressed = 'false'
   row.append(el('button', { type: 'button', attrs: { 'aria-pressed': !!s.timed, 'data-key': 'timed' }, onclick: () => { s.timed = true; s.error = ''; saveSettings(); draw() } }, el('span', {}, '時間', el('wbr'), '指定')))
   if (!s.timed) return box

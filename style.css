@@ -279,6 +279,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 [data-screen=plan] #over > :first-child { gap: 14px }
 [data-screen=plan] #over:has(#back.close) > :first-child > :first-child { padding: 6px 0 0 } /* 見出しは短く、ボタンは✕の下に来る */
 [data-screen=plan] #over > :first-child > :first-child h2 { margin-bottom: 16px }
+[data-screen=plan] #over h2 { font-size: min(17px, 4.4vw) } /* 長い見出しも、どの幅でも1行に収める */
 #history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 17px); width: 46px; height: 50px; padding: 0; display: none; place-items: center; filter: drop-shadow(0 2px 3px #17262b59) } /* 看板と上端・下端をそろえる */
 :is([data-base=start], [data-base=trip]) #history { display: grid }
 /* 履歴とお気に入り */
@@ -360,7 +361,7 @@ body { --under: 8px }
 @media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #body { transition: none } }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }
 :is(#zone, #ready) { width: 100%; text-align: left }
-#ready > .quiet { display: flex; justify-content: center; width: 100%; min-height: 48px; margin: 12px 0 8px; border-radius: 16px; font-size: 16px }
+#ready > .quiet { display: flex; justify-content: center; width: 100%; min-height: 48px; margin: 12px 0 8px; border: 1.5px solid var(--go); border-radius: 16px; background: #fff; font-size: 16px } /* #moreと同じ、その場で開くボタンの緑の線 */
 #zone .duo { margin-top: 14px }
 [data-base=start][data-sheet=down] #grip { height: 20px }
 /* 地図アプリに送るボタンを2つ並べる時 */
