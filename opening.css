@@ -1,7 +1,7 @@
 /* トップ画面（絵はCodexの画像生成で作成）。「はじめる」を押すまで出したままにする */
-#hello { position: fixed; inset: 0; z-index: 10; background: #fff1d7 }
-/* 「はじめる」は絵の看板（Codexの画像生成）。下の端は、ほかの画面のメインのボタンと同じ高さ */
-#begin { position: absolute; z-index: 5; left: 16px; bottom: calc(var(--foot) + var(--slot) - 2px); width: calc(100% - 32px); max-width: none; height: auto; aspect-ratio: 1080 / 208; padding: 0 0 6px 16px; border-radius: 34px; background: url(begin.webp) center / 100% 100% no-repeat; color: #fff6df; font: 900 min(26px, 7vw)/1 "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif; letter-spacing: .1em; text-shadow: 0 2px 0 #0a4f45; filter: drop-shadow(0 5px 7px #17262b59); animation: title-arrive .6s .5s cubic-bezier(.2,.7,.2,1) both; transition: scale .12s, translate .12s }
+#hello { position: fixed; inset: 0; z-index: 10; background: #fff1d7; --up: 5dvh } /* --up＝「はじめる」とカタツムリを、一緒に上げる分 */
+/* 「はじめる」は絵の看板（Codexの画像生成）。高さは、ほかの画面のメインのボタンより少し上 */
+#begin { position: absolute; z-index: 5; left: 16px; bottom: calc(var(--foot) + var(--slot) - 2px + var(--up)); width: calc(100% - 32px); max-width: none; height: auto; aspect-ratio: 1080 / 208; padding: 0 0 6px 16px; border-radius: 34px; background: url(begin.webp) center / 100% 100% no-repeat; color: #fff6df; font: 900 min(26px, 7vw)/1 "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif; letter-spacing: .1em; text-shadow: 0 2px 0 #0a4f45; filter: drop-shadow(0 5px 7px #17262b59); animation: title-arrive .6s .5s cubic-bezier(.2,.7,.2,1) both; transition: scale .12s, translate .12s }
 #begin:active { opacity: 1; scale: .97; translate: 0 3px }
 #begin[data-early] { opacity: .7 !important }
 .seen #hello { display: none }
@@ -28,7 +28,7 @@
 #coins i { width:20px; height:20px; background:url(coin.webp) center/contain no-repeat }
 #coins b { font-weight:700 }
 #coins .icon { width:12px; height:12px; color:var(--go) }
-.snail-position { position:absolute; left:20%; bottom:calc(var(--foot) + var(--slot) + 78px - min(9vw,42px)); /* 足元が「はじめる」のすぐ上に来る */ width:64.1%; aspect-ratio:1; z-index:2; animation:crawl-arrive 2.6s cubic-bezier(.25,.45,.3,1) both }
+.snail-position { position:absolute; left:20%; bottom:calc(var(--foot) + var(--slot) + 78px - min(9vw,42px) + var(--up)); /* 足元が「はじめる」のすぐ上に来る */ width:64.1%; aspect-ratio:1; z-index:2; animation:crawl-arrive 2.6s cubic-bezier(.25,.45,.3,1) both }
 .snail-shadow { position:absolute; left:7%; top:81.8%; width:66%; height:4%; border-radius:50%; background:#3c3924; opacity:.19; filter:blur(3px); transform:rotate(-2deg); animation:shadow-breathe 1.3s 2 ease-in-out }
 .snail { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
 .anatomy { transform-origin:520px 1065px; animation:body-crawl 1.3s ease-in-out 2 }
