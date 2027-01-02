@@ -7,7 +7,22 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="遠回りナビ">
+<link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-sunset.png">
+<script>
+// スマホのブラウザで開いた人には、まず「ホーム画面に追加」（add.html）を出す。友達からのコースは見られて、閉じた時に出す。案内中の人も止めない
+window.toAdd = () => { try {
+  if (!/iPhone|iPod|Android.*Mobile/.test(navigator.userAgent) || navigator.standalone || matchMedia('(display-mode: standalone)').matches || sessionStorage.stay) return false
+  location.replace('add.html'); return true
+} catch { return false } }
+try {
+  const going = /^#c=/.test(location.hash) || (localStorage.trip ?? 'null') !== 'null' // 届いたコースと案内中は、トップ画面も出さずにすぐ見せる
+  if (going || !toAdd()) {
+    if (sessionStorage.seen || going) document.documentElement.className = sessionStorage.seen ? 'seen' : 'seen uncredited'
+    sessionStorage.seen = 1
+  }
+} catch {}
+</script>
 <meta name="robots" content="noindex">
 <title>遠回りナビ｜遠回りコースをGoogleマップに送る</title>
 <meta property="og:title" content="遠回りナビ｜遠回りコースをGoogleマップに送る">
@@ -21,11 +36,10 @@
 <link rel="preload" as="image" href="title.webp">
 <link rel="preload" as="image" href="begin.webp">
 <link rel="preload" as="image" href="pics.webp">
-<link rel="stylesheet" href="style.css?v=f9b0a3a58f">
-<link rel="stylesheet" href="opening.css?v=f9b0a3a58f">
-<script>try { if (sessionStorage.seen || (localStorage.trip ?? 'null') !== 'null') document.documentElement.className = sessionStorage.seen ? 'seen' : 'seen uncredited'; sessionStorage.seen = 1 } catch {}</script>
+<link rel="stylesheet" href="style.css?v=8aa8faf585">
+<link rel="stylesheet" href="opening.css?v=8aa8faf585">
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
-<script type="module" src="app.js?v=f9b0a3a58f"></script>
+<script type="module" src="app.js?v=8aa8faf585"></script>
 </head>
 <body data-screen="start" data-base="start">
 <!-- 絵: Phosphor Icons (MIT) -->
@@ -43,10 +57,8 @@
 <symbol id="i-exit" viewBox="0 0 256 256"><path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M104 40H44v176h60M112 128h108M176 84l44 44-44 44"/></symbol>
 <symbol id="i-home" viewBox="0 0 256 256"><path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M36 124L128 40l92 84M60 104v108h136V104M108 212v-56h40v56"/></symbol>
 <symbol id="i-search" viewBox="0 0 256 256"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></symbol>
-<symbol id="i-tune" viewBox="0 0 256 256"><path d="M40,92H70.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24H137.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24Zm64-24A12,12,0,1,1,92,80,12,12,0,0,1,104,68Zm112,96H201.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24h94.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24Zm-48,24a12,12,0,1,1,12-12A12,12,0,0,1,168,188Z"/></symbol><symbol id="i-gear" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M128 48a80 80 0 1 1 0 160a80 80 0 0 1 0-160ZM128 92a36 36 0 1 0 0 72a36 36 0 0 0 0-72Z"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(0 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(45 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(90 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(135 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(180 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(225 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(270 128 128)"/><rect x="110" y="18" width="36" height="52" rx="9" transform="rotate(315 128 128)"/></symbol>
-<symbol id="i-heart" viewBox="0 0 256 256"><path d="M128 222 30 124a54 54 0 0 1 76-76l22 22 22-22a54 54 0 0 1 76 76Z"/></symbol>
+<symbol id="i-tune" viewBox="0 0 256 256"><path d="M40,92H70.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24H137.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24Zm64-24A12,12,0,1,1,92,80,12,12,0,0,1,104,68Zm112,96H201.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24h94.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24Zm-48,24a12,12,0,1,1,12-12A12,12,0,0,1,168,188Z"/></symbol><symbol id="i-bookmark" viewBox="0 0 256 256"><path d="M188 36H68a10 10 0 0 0-10 10v176l70-46 70 46V46a10 10 0 0 0-10-10Z"/></symbol>
 <symbol id="i-close" viewBox="0 0 256 256"><path d="M128 111 62.500 45.500a12 12 0 0 0-17 17L111 128l-65.500 65.500a12 12 0 0 0 17 17L128 145l65.500 65.500a12 12 0 0 0 17-17L145 128l65.500-65.500a12 12 0 0 0-17-17Z"/></symbol>
-<symbol id="i-history" viewBox="0 0 256 256"><path fill-rule="evenodd" d="M128 20a108 108 0 1 1 0 216a108 108 0 0 1 0-216ZM128 44a84 84 0 1 0 0 168a84 84 0 0 0 0-168Z"/><path d="M116 76a12 12 0 0 1 24 0v47l32 32a12 12 0 0 1-17 17l-35.500-35.500a12 12 0 0 1-3.500-8.500Z"/></symbol>
 <symbol id="i-back" viewBox="0 0 256 256"><path d="M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z"/></symbol>
 <symbol id="i-flag" viewBox="0 0 256 256"><path d="M40.14,46.88A12,12,0,0,0,36,56V224a12,12,0,0,0,24,0V181.72c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2,14.72,0,30.28-4.94,46.38-18.88A12,12,0,0,0,236,176V56a12,12,0,0,0-19.86-9.07c-24.71,21.41-44.53,13.31-74.82-1.68C113.19,31.27,78.17,13.94,40.14,46.88ZM212,170.26c-22.84,17.13-42.1,9.11-70.68-5C118.16,153.76,90.33,140,60,153.87V61.69c22.84-17.12,42.1-9.12,70.68,5,16.23,8,34.74,17.2,54.8,17.2A63,63,0,0,0,212,78.08Z"/></symbol>
 <symbol id="i-land" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice"><path fill="#f3eee2" d="M0 0h480v300H0Z"/><path fill="#d3e8cf" d="M300 0h180v84q-50 34-104 20T300 0ZM0 196q70-26 116 22t74 82H0Z"/><path fill="none" stroke="#a9cdec" stroke-width="26" d="M-10 92q84-34 138 18t112 18 92 62 160 20"/><g fill="none" stroke="#fff" stroke-width="9"><path d="M60-10v320M176-10v320M292-10v320M404-10v320M-10 52h500M-10 150h500M-10 250h500"/></g><path fill="none" stroke="#f6d68a" stroke-width="12" d="M-10 276 210 128 250-10M210 128l280 76"/></symbol>
@@ -100,7 +112,7 @@
 <div id="map" role="region" aria-label="地図"></div>
 <button id="back" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>戻る</button>
 <div id="state" hidden></div>
-<button id="history" type="button" aria-label="履歴"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></button>
+<button id="history" type="button" aria-label="お気に入りと履歴"><img src="mark.webp" alt="" width="34" height="34"></button>
 <main id="sheet"><button id="grip" type="button" aria-label="シートを上げる" aria-expanded="false"></button><div id="body"></div><div id="veil" hidden><button id="more" class="quiet" type="button"><span></span><i aria-hidden="true"></i></button></div></main>
 <div id="bottom"></div>
 <div id="say" role="status"></div>

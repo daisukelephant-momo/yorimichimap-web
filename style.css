@@ -268,7 +268,6 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 [data-screen=plan] #over:has(#back.close) > :first-child > :first-child { padding: 6px 0 0 } /* 見出しは短く、ボタンは✕の下に来る */
 [data-screen=plan] #over > :first-child > :first-child h2 { margin-bottom: 16px }
 #history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + var(--under)); width: 46px; height: 46px; display: none; place-items: center; border-radius: 50%; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40 }
-#history .icon { width: 24px; height: 24px }
 :is([data-base=start], [data-base=trip]) #history { display: grid }
 /* 履歴とお気に入り */
 .titled, .log { display: flex; align-items: center; justify-content: space-between; gap: 8px }
@@ -281,15 +280,15 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .thumb .way { stroke: var(--route); stroke-width: 7 }
 .thumb circle { fill: var(--ink); stroke: #fff; stroke-width: 4 }
 .log b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
-.heart { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--go) }
-/* コースの名前の右にハート */
+.bookmark { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--go) }
+/* コースの名前の右にブックマーク */
 .named { display: flex; align-items: center; justify-content: space-between; gap: 8px }
-.named .heart { margin-right: -8px; transition: scale .2s cubic-bezier(.3, 1.6, .5, 1) }
-.named .heart:active { scale: .82 }
-.tools .heart { display: inline-flex; width: auto; height: auto }
-.heart .icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 18; stroke-linejoin: round }
-.tools .heart .icon { width: 18px; height: 18px; stroke-width: 24 }
-.heart[aria-pressed=true] .icon { fill: currentColor }
+.named .bookmark { margin-right: -8px; transition: scale .2s cubic-bezier(.3, 1.6, .5, 1) }
+.named .bookmark:active { scale: .82 }
+.tools .bookmark { display: inline-flex; width: auto; height: auto }
+.bookmark .icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 18; stroke-linejoin: round }
+.tools .bookmark .icon { width: 18px; height: 18px; stroke-width: 24 }
+.bookmark[aria-pressed=true] .icon { fill: currentColor }
 /* 3つ作れなかった時の知らせ。開かなくても見える所に出す */
 /* 選んだ乗りものと違う案内で開く時の知らせ */
 #as { width: 100%; font-size: 13px; line-height: 1.5; text-wrap: balance }
@@ -305,7 +304,6 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 [data-say] #say { display: flex }
 [data-sheet=high] :is(#locate, #gear), [data-screen=pick] #locate { visibility: hidden } /* 旗を輪の中に立てる間は、現在地へは飛べない */
 #gear { position: absolute; left: 12px; bottom: calc(100% + 12px); width: 46px; height: 46px; display: none; place-items: center; border-radius: 50%; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40 }
-#gear .icon { width: 24px; height: 24px }
 [data-base=start] #gear { display: grid }
 @media (prefers-reduced-motion: reduce) { #say { animation: none } }
 @media (max-width: 350px) { #say { padding-inline: 10px } #title, :is(#zone, #ready) h1 { font-size: 18px } [data-base=start] #state b { font-size: 15px !important } }

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<!-- ホーム画面に追加してもらうページ。スマホのブラウザで開いた人は、まずここへ来る（決まりは index.html の toAdd。本人の「いつもの」＝観葉図鑑・タイニュースと同じ流れ）。
+     ここで追加しても、開くのは manifest.json の start_url（トップ画面）。右の絵 add-app.webp は、アプリの本物の画面。絵を替えたら、名前も替える -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>遠回りナビ</title>
+<meta property="og:title" content="遠回りナビ｜遠回りコースをGoogleマップに送る">
+<meta property="og:description" content="時間と場所を選ぶと、遠回りコースを作ります。気に入ったらGoogleマップに送って出発">
+<meta property="og:image" content="https://daisukelephant-momo.github.io/yorimichimap-web/icon-sunset.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-sunset.png">
+<link rel="icon" href="icon-sunset.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="遠回りナビ">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&text=%E3%81%BE%E3%81%9A%E3%80%81%E3%83%9B%E3%83%BC%E3%83%A0%E7%94%BB%E9%9D%A2%E3%81%AB%E8%BF%BD%E5%8A%A0%E3%83%96%E3%83%A9%E3%82%A6%E3%82%B6%E3%81%A7%E9%96%8B%E3%81%8F%E9%81%A0%E5%9B%9E%E3%82%8A%E3%83%8A%E3%83%93&display=swap">
+<style>
+/* 色は style.css と同じ */
+:root { --ink: #17262b; --sub: #5d6b6f; --green: #0d7466; --route: #cf4a1a; --line: #dfe5e3 }
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+img { pointer-events: none; -webkit-touch-callout: none }
+html { background: #fff1d7 }
+body { background: #fff; color: var(--ink); font: 16px/1.6 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; -webkit-text-size-adjust: 100% }
+/* はじめの1画面。絵は、残った高さに合わせて伸び縮みする。いちばん下の案内が、ブラウザの本物のボタンのすぐ上に来る */
+.first { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh }
+.hero { flex: 1 1 auto; display: flex; flex-direction: column; overflow: hidden; padding: calc(env(safe-area-inset-top) + 14px) 24px 0; border-radius: 0 0 28px 28px; background: linear-gradient(#fff1d7 calc(env(safe-area-inset-top) + 150px), #fff1d700 calc(env(safe-area-inset-top) + 230px)), #fff1d7 url(landscape.webp) center bottom / cover } /* 文字の後ろは、空の色だけにして読みやすく */
+.hero > * { width: 100%; max-width: 440px; margin-inline: auto }
+.top { display: flex; align-items: center; gap: 16px }
+.top img { flex: none; width: 104px; height: auto }
+h1 { font: 900 clamp(20px, 6.6vw, 28px)/1.3 "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif; word-break: keep-all; overflow-wrap: anywhere }
+#lead { padding: 8px 0 14px; font-size: 14px; line-height: 1.55; font-weight: 600 }
+/* アイコンから道がのびて、アプリの画面につながる */
+.pic { position: relative; flex: 1 1 0; min-height: 0 }
+.pic > * { position: absolute }
+.pic .icon { left: 6px; top: 8px; width: 78px; height: 78px; border-radius: 18px; box-shadow: 0 0 0 3px #fff, 0 6px 16px #17262b40 }
+.pic .name { left: 0; top: 92px; width: 90px; padding: 1px 0; border-radius: 9px; background: #fffaf0d9; text-align: center; font-size: 12px; font-weight: 600 }
+.pic svg { left: 90px; top: 12px; width: calc(100% - 90px - min(52%, 220px)); height: 74px; fill: none; stroke-linecap: round }
+.pic .app { right: 0; top: 4px; width: min(52%, 220px); height: auto; border-radius: 22px 22px 0 0; box-shadow: 0 0 0 5px var(--ink) }
+.how { flex: none; display: flex; flex-direction: column; width: 100%; max-width: 488px; margin: 0 auto; padding: 12px 24px 14px }
+/* 押す順番は、コースの立ち寄り順と同じ形。最後は旗 */
+ol { padding: 0; list-style: none; counter-reset: n }
+li { position: relative; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 4px 0; counter-increment: n }
+li::before { content: counter(n); z-index: 1; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 13px; line-height: 28px; text-align: center }
+li:last-child::before { background: var(--route) }
+li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 50%; width: 4px; height: 100%; background: var(--route) }
+li p { flex: 1; line-height: 1.35; text-wrap: balance; word-break: auto-phrase }
+li small { display: block; color: var(--sub); font-size: 12px }
+li i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); color: var(--green) }
+li i svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+li i img { width: 36px; height: 36px; border-radius: 9px }
+#here { position: relative; align-self: flex-end; margin-top: 8px; padding: 7px 14px; border-radius: 12px; background: var(--green); color: #fff; font-weight: 700; font-size: 14px }
+#here::after { content: ""; position: absolute; top: 100%; right: 14px; border: 9px solid transparent; border-bottom: 0; border-top-color: var(--green) }
+#here.left { align-self: flex-start } #here.left::after { right: auto; left: 40px }
+#here.mid { align-self: center } #here.mid::after { right: calc(50% - 9px) }
+#one { width: 100%; min-height: 56px; margin: 8px 0; border: 0; border-radius: 18px; background: var(--green); color: #fff; font: 700 17px/1.4 inherit; font-family: inherit }
+.more { max-width: 488px; margin: 0 auto; padding: 20px 24px calc(env(safe-area-inset-bottom) + 36px); font-size: 14px }
+dt { font-weight: 700 } dd { margin: 2px 0 16px; color: var(--sub) }
+.stay { padding-top: 10px; border-top: 1px solid var(--line); color: var(--sub) }
+.stay a { display: inline-block; padding: 10px 0; color: var(--green); font-weight: 700; text-decoration: none }
+.credit { margin-top: 8px; color: var(--sub); font-size: 11px }
+.credit a { color: inherit }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--route); outline-offset: 3px }
+</style>
+</head>
+<body>
+<main>
+  <div class="first">
+    <div class="hero">
+      <div class="top"><img src="title.webp" width="1100" height="848" alt="遠回りナビ"><h1 id="title">まず、<br>ホーム画面に<wbr>追加</h1></div>
+      <p id="lead">アイコンから開くと、アプリになります。<br>無料で、App Storeもいりません。</p>
+      <div class="pic" aria-hidden="true">
+        <svg viewBox="0 0 100 70" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" stroke="#fff6df" stroke-width="13" d="M0 35C28 35 28 10 50 10S68 58 104 48"/><path vector-effect="non-scaling-stroke" stroke="#cf4a1a" stroke-width="3" stroke-dasharray="7 9" d="M0 35C28 35 28 10 50 10S68 58 104 48"/></svg>
+        <img class="icon" src="icon-sunset.png" alt=""><span class="name">遠回りナビ</span>
+        <img class="app" src="add-app.webp" width="520" height="1127" alt="">
+      </div>
+    </div>
+    <div class="how">
+      <button id="one" type="button" hidden>ホーム画面に追加する</button>
+      <ol id="way"></ol>
+      <p id="here" hidden></p>
+    </div>
+  </div>
+  <div class="more">
+    <dl id="faq" hidden>
+      <dt>書いてある印が見つからないとき</dt><dd>アドレスを長押しするか、画面の下のまん中や右上にある、四角から矢印が出ている印を押すと、「共有」の画面が出ます。</dd>
+      <dt>「ホーム画面に追加」が見つからないとき</dt><dd>「共有」の画面を、下のほうまで送ってください。なければ、いちばん下の「アクションを編集」から足せます。</dd>
+      <dt>アイコンから開いても、このページが出るとき</dt><dd>アイコンを消して、「Webアプリとして開く」を入れたまま、もう一度追加してください。</dd>
+      <dt>ブラウザで作ったコースの履歴は？</dt><dd>アイコンから開いたほうには移りません。コースを作る前に、追加するのがおすすめです。</dd>
+    </dl>
+    <p class="stay"><span>追加できないとき　</span><a href="./">このままブラウザで見る ›</a></p>
+    <p class="credit">絵の中の地図：OpenFreeMap © OpenMapTiles Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></p>
+  </div>
+</main>
+<script>
+(function () {
+  if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) { location.replace('./'); return; } // もう追加した人
+  var ua = navigator.userAgent, $ = function (id) { return document.getElementById(id); };
+  // LINE の中なら、ふつうのブラウザで開き直す（LINE の決まり）
+  if (/ Line\//.test(ua) && location.search.indexOf('openExternalBrowser') < 0) { location.replace('add.html?openExternalBrowser=1'); return; }
+  // 「このままブラウザで見る」は、そのタブを閉じるまで
+  document.querySelector('.stay a').onclick = function () { try { sessionStorage.setItem('stay', '1'); } catch (_) {} };
+
+  // 印の絵と、端末ごとの押す順番（2026-12 に確かめた iPhone の画面。Safari は iOS 26 と 27 で、押す場所が変わった）
+  var ART = {
+    page: '<rect x="1" y="6.5" width="22" height="11" rx="5.5" stroke-width="1.5"/><rect x="5" y="10" width="4" height="4" rx="1" fill="currentColor"/><path d="M12.5 12H18" opacity=".45"/>',
+    share: '<path d="M12 15V3.5M8 7l4-4 4 4M7.5 10H6a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 18 10h-1.5"/>',
+    dots: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>', dots3: '<path d="M12 6v.01M12 12v.01M12 18v.01" stroke-width="3"/>',
+    down: '<path d="M5.5 9l6.5 6.5L18.5 9"/>', plus: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>',
+  };
+  var SHARE = ['「共有」', 'を押す', '', 'share'], MORE = ['「表示を増やす」', 'を押す', '「その他」と出ることもあります', 'down'], ADD = ['「ホーム画面に追加」', 'を押す', '見えないときは、下のほうへ', 'plus'];
+  var OK = ['右上の「追加」', 'を押す', '「Webアプリとして開く」は、入れたまま', ''], END = ['このアイコン', 'から開く', '', 'icon'];
+  var WAYS = {
+    ios27: { list: [['アドレスの左はしの印', 'を押す', '画面の下にあります', 'page'], SHARE, MORE, ADD, OK, END], here: 'まず、この下の、アドレスの左はしを押す', at: 'left' },
+    ios26: { list: [['右下の「…」', 'を押す', '', 'dots'], SHARE, MORE, ADD, OK, END], here: 'まず、この下の「…」を押す', at: '' },
+    ios: { list: [['下のまん中の、この印', 'を押す', '', 'share'], ADD, ['右上の「追加」', 'を押す', '', ''], END], here: 'まず、この下の印を押す', at: 'mid' },
+    chrome: { list: [['左上の、この印', 'を押す', 'アドレスの横にあります', 'share'], MORE, ADD, OK, END] },
+    other: { list: [['この印か「共有」', 'を押す', '「…」や「≡」の中のこともあります', 'share'], MORE, ADD, OK, END] },
+    ipad: { list: [['右上の、この印', 'を押す', '', 'share'], MORE, ADD, OK, END] },
+    android: { list: [['右上の「⋮」', 'を押す', '', 'dots3'], ['「ホーム画面に追加」', 'を押す', '「アプリをインストール」と出ることもあります', 'plus'], ['「インストール」か「追加」', 'を押す', '', ''], END] },
+    inside: { list: [['右上か右下の「…」など', 'を押す', '', 'dots'], ['「ブラウザで開く」', 'を押す', '「Safariで開く」などと出ることもあります', '']], title: 'まず、ブラウザで開く', lead: 'いまの画面からは追加できません。先に、いつものブラウザで開き直してください。' },
+    pc: { list: [], lead: 'スマートフォンで daisukelephant-momo.github.io/yorimichimap-web を開くと、追加のしかたが出ます。' },
+  };
+  var pad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), phone = /iPhone|iPod/.test(ua), v = +(/Version\/(\d+)/.exec(ua) || [])[1];
+  var kind = / Line\/|Instagram|Barcelona|FBA[NV]|Twitter|musical_ly|Bytedance|TikTok|; wv\)/.test(ua) ? 'inside' : pad ? 'ipad' : phone ? (/CriOS/.test(ua) ? 'chrome' : /FxiOS|EdgiOS/.test(ua) ? 'other' : v >= 27 ? 'ios27' : v >= 26 ? 'ios26' : 'ios') : /Android/.test(ua) ? 'android' : 'pc';
+  var way = WAYS[kind];
+  $('way').innerHTML = way.list.map(function (x) {
+    return '<li><p><b>' + x[0] + '</b>' + x[1] + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</p>' + (x[3] ? '<i>' + (x[3] === 'icon' ? '<img src="icon-sunset.png" alt="" />' : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ART[x[3]] + '</svg>') + '</i>' : '') + '</li>';
+  }).join('');
+  if (way.title) $('title').textContent = way.title;
+  if (way.lead) $('lead').textContent = way.lead;
+  if (way.here) { $('here').textContent = way.here; $('here').className = way.at; $('here').hidden = false; }
+  $('faq').hidden = !(phone || pad) || kind === 'inside';
+  if (!(window.CSS && CSS.supports('height', '100svh'))) document.querySelector('.first').style.minHeight = innerHeight + 'px'; // iOS 15.3 まで
+  var pic = document.querySelector('.pic'); pic.hidden = pic.clientHeight < 90; // 低い画面では、絵より、押す順番を1画面に収める
+  // Android の Chrome：ボタン1つで追加できるときに、知らせが来る。同じ知らせは1回しか使えない
+  var ask; addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; $('one').hidden = false; $('way').hidden = true; });
+  $('one').onclick = function () { ask.prompt(); ask.userChoice.then(function () { $('one').hidden = true; $('way').hidden = false; }); };
+  addEventListener('appinstalled', function () { $('one').hidden = $('way').hidden = true; $('lead').textContent = '追加しました。ホーム画面のアイコンから開いてください。'; });
+})();
+</script>
+</body>
+</html>

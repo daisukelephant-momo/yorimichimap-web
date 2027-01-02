@@ -1,0 +1,11 @@
+{
+  "name": "遠回りナビ",
+  "short_name": "遠回りナビ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff1d7",
+  "theme_color": "#17262b",
+  "icons": [{ "src": "icon-sunset.png", "sizes": "360x360", "type": "image/png" }]
+}
