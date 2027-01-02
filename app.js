@@ -1,9 +1,9 @@
-import { goal as finishLine, hop, play, rest, tally } from './jump.js?v=7ff2b48bcc'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=7ff2b48bcc'
-import { courses, steer, SAME } from './courses.js?v=7ff2b48bcc'
-import { pack, unpack } from './share.js?v=7ff2b48bcc'
-import { record, same, put, shape, when } from './log.js?v=7ff2b48bcc'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=7ff2b48bcc'
+import { goal as finishLine, hop, play, rest, tally } from './jump.js?v=22fd67eed2'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=22fd67eed2'
+import { courses, steer, SAME } from './courses.js?v=22fd67eed2'
+import { pack, unpack } from './share.js?v=22fd67eed2'
+import { record, same, put, shape, when } from './log.js?v=22fd67eed2'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=22fd67eed2'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -699,7 +699,7 @@ function backward() {
 function sure(ask, about, yes, action, no = 'やめる', other) {
   $('askTitle').textContent = ask; $('askText').textContent = about
   const ok = $('ask').querySelector('.main:last-child')
-  for (const [b, label] of [[ok, yes], [ok.previousElementSibling, no]]) b.classList.toggle('red', /^(消す|保存せず)/.test(label))
+  for (const [b, label] of [[ok, yes], [ok.previousElementSibling, no]]) b.classList.toggle('red', /^(消す|保存せず終了)/.test(label))
   $('ask').querySelector('.shut').hidden = !other
   ok.replaceChildren(...signed(yes)); ok.onclick = () => { $('ask').close(); action() }
   const not = ok.previousElementSibling
