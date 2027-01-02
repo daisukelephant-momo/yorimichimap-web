@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=0947566271'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, pull, ringLine } from './planner.js?v=0947566271'
-import { courses, steer, SAME } from './courses.js?v=0947566271'
-import { pack, unpack } from './share.js?v=0947566271'
-import { record, same, put, shape, when } from './log.js?v=0947566271'
-import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=0947566271'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=aecfdd5cc4'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, pull, ringLine } from './planner.js?v=aecfdd5cc4'
+import { courses, steer, SAME } from './courses.js?v=aecfdd5cc4'
+import { pack, unpack } from './share.js?v=aecfdd5cc4'
+import { record, same, put, shape, when } from './log.js?v=aecfdd5cc4'
+import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=aecfdd5cc4'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -363,7 +363,7 @@ function drawRing() {
   const now = glide ? glide.from * (reach() / glide.from) ** glide.p : reach()
   if (glide) ringNow = now
   const [dx, dy] = leaving() ? offset(c || spotOf(map.getCenter()), leaving()).map(m => m / now) : [0, 0], half = now / meters((c || map.getCenter()).lat, map.getZoom())
-  $('ring').toggleAttribute('data-flip', dy * half > half - (innerHeight > 700 ? 60 : 90) && Math.abs(dx * half) < 140) // ピンが上のふちに来たら、時間の札を下へよける
+  $('ring').toggleAttribute('data-flip', dy * half > half - (innerHeight > 700 ? 60 : 90) - (together() ? 30 : 0) && Math.abs(dx * half) < 140) // ピンが上のふちに来たら、時間の札を下へよける
   css.setProperty('--ring', `${2 * half}px`)
   if (!c) { css.removeProperty('--rx'); css.removeProperty('--ry'); return } // 決める前は、いつも真ん中
   const { x, y } = map.project([c.lon, c.lat])
@@ -839,8 +839,12 @@ const HOURS = [[1, '1時間'], [2, '2時間'], [3, '3時間'], [5, '半日']]
 // 最初の画面に重ねて出す画面。設定は歯車のボタンから広がり、履歴は右から、ほかは下から出す
 const MODALS = { plan: planView, from: fromView, where: whereView, fun: funView, feel: feelView, settings: settingsView, guide: () => guideView(), help: () => helpView(), log: logView }
 const SIDES = { settings: 'pop', help: 'pop', log: 'right' }
-const ends = () => [leaving() && { ...leaving(), kind: 'from named', mark: named(true) }, s.dest && { ...s.dest, kind: 'goal named', mark: named() }].filter(Boolean)
+const ends = () => [leaving() && { ...leaving(), kind: startKind(), mark: startMark() }, s.dest && { ...s.dest, kind: 'goal named', mark: named() }].filter(Boolean)
 const START = { kind: 'from', mark: '発' }, named = from => [icon('flag'), from ? '出発地' : '到着地']
+/** 出発と到着が同じところなら、1つのピンに「出発地」「到着地」を縦に並べる */
+const together = () => !s.apart && !s.dest
+const startKind = () => together() ? 'from named both' : 'from named'
+const startMark = () => together() ? [el('div', { className: 'pin named from' }, ...named(true)), el('div', { className: 'pin named goal' }, ...named())] : named(true)
 const option = (i, name, about, onclick, on) => el('button', { type: 'button', className: 'option', onclick, attrs: on == null ? {} : { 'aria-pressed': on } }, pic(i), el('span', {}, el('b', {}, name), el('small', {}, about)))
 function settingsView() {
   return { body: [title('設定'), el('div', { className: 'options' },
@@ -937,7 +941,7 @@ function pickView() {
   pins(list)
   fitted = fitKey(list) // 出発地は丸の中にあって、もう見えているので、地図は動かさない
   const from = s.end === 'from', pin = $('aim')?.firstChild
-  if (pin) { pin.className = `pin named ${from ? 'from' : 'goal'}`; pin.replaceChildren(...named(from)) }
+  if (pin) { pin.className = `pin ${from ? startKind() : 'goal named'}`; pin.replaceChildren(...from ? startMark() : named()) }
   const ask = still && !from && !(deciding && s.apart), known = !!leaving() // 「別のところ」と答えた人には、同じかどうかは聞かない
   const label = from ? still && known && !s.from ? '今いる場所から出発' : 'ここから出発' : ask ? '到着地は出発地と同じ' : 'ここに到着'
   return { body: [title(`${from ? '出発地' : '到着地'}を決めてください`, ask ? '別の場所なら、地図を動かしてピンを合わせます' : from ? still && known ? '違う時は、地図を動かしてピンを合わせます' : still && !lost ? '今いる場所を調べています' : '地図を動かしてピンを合わせます' : `緑の丸（片道${hoursText(s.hours, s.timed)}の目安）の中に、ピンを合わせます`)],
