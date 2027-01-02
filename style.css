@@ -341,7 +341,7 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 #over[data-page=plan] > :first-child { gap: 14px }
 /* 基本設定の間は、地図は見るだけ。触れないと分かるように、地図だけ色をなくす（丸と札は緑のまま） */
 #map canvas { transition: filter .4s }
-[data-screen=plan] #map canvas { filter: grayscale(.55) brightness(.85) } /* 色を45%だけ残し、黒を15%重ねた明るさ */
+[data-screen=plan] #map canvas { filter: grayscale(.3) brightness(.85) } /* 色を70%残し、黒を15%重ねた明るさ */
 [data-screen=plan] #area .icon { display: none }
 #over[data-page=plan] h2 { font-size: min(15px, 4.1vw) } /* 見出しは「基本設定」。その下の小さい見出し */
 #history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 17px); width: 46px; height: 50px; padding: 0; display: none; place-items: center; filter: drop-shadow(0 2px 3px #17262b59) } /* 看板と上端・下端をそろえる */
