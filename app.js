@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=50c883ffd8'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=50c883ffd8'
-import { courses, steer, SAME } from './courses.js?v=50c883ffd8'
-import { pack, unpack } from './share.js?v=50c883ffd8'
-import { record, same, put, shape, when } from './log.js?v=50c883ffd8'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=50c883ffd8'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=5ff5aa53f9'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=5ff5aa53f9'
+import { courses, steer, SAME } from './courses.js?v=5ff5aa53f9'
+import { pack, unpack } from './share.js?v=5ff5aa53f9'
+import { record, same, put, shape, when } from './log.js?v=5ff5aa53f9'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=5ff5aa53f9'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -680,7 +680,7 @@ function parting(action, verb) {
 }
 const again = () => parting(() => {
   const kept = logged(courseRecord(s.course)) // 「保存せず」なら、もう外れている
-  slide(() => { s.course = null; go('start'); if (kept) { s.sent = `さっきの地図は、${kept.fav ? 'お気に入り' : '履歴'}に入っています`; drawSay() } })
+  slide(() => { s.course = null; go('start'); if (kept) { s.sent = `作成したコースは、${kept.fav ? 'お気に入り' : '履歴'}に保存されています`; drawSay() } })
 }, '選び直す')
 /** 一番最初の画面（時間と乗りもの）。戻るボタンも✕も置かず、外側を押しても閉じない。画面の端から指で戻った時は、スタート画面へ */
 const first = () => s.page === 'plan' && !set
