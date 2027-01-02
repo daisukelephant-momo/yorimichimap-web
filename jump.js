@@ -1,17 +1,21 @@
 // コースを作っている間のおまけ。枠の中を押すとカタツムリが跳ねて、コインを取り、穴と石ころをよける。長さはpx、高さは地面から
 export const PACE = { motorcycle: 310, car: 290, bicycle: 220, walk: 150 } // 1秒に進む長さ
-const TALL = 116, JUMP = 620, FALL = 2400 // カタツムリの背、跳ねる強さ、落ちる強さ。約80px、0.5秒跳ぶ
+const TALL = 116, JUMP = 705, FALL = 2400 // カタツムリの背、跳ねる強さ、落ちる強さ。押し続けると約100px、0.6秒跳ぶ
+const SMALL = 40, CUT = 100 // 指を離すと上がる勢いをCUTまで落とす。どんなに短く押しても、SMALLまでは跳ぶ（約50px、0.3秒）
 const AT = .32 // カタツムリの場所。左に寄せて、先が見えるようにする
 const LOW = { hole: 6, stone: 20 }, LOSE = 2 // これより低いと、穴に落ちる・石に当たる。その時に落とすコインの数
 // things＝流れてくるもの、run＝続けて出すコインの残り、hurt＝落ちたり当たったりして止まっている残りの秒数。on＝1度でも跳ねた
-export const begin = (mode, width) => ({ pace: PACE[mode], width, at: width * AT, up: 0, speed: 0, gap: 0, things: [], run: 0, got: 0, hurt: 0, on: false })
-export const jump = g => { if (!g.up && !g.done && !g.hurt) { g.speed = JUMP; g.on = true } }
+export const begin = (mode, width) => ({ pace: PACE[mode], width, at: width * AT, up: 0, speed: 0, gap: 0, held: false, things: [], run: 0, got: 0, hurt: 0, on: false })
+export const jump = g => { if (!g.up && !g.done && !g.hurt) { g.speed = JUMP; g.on = g.held = true } }
+/** 指を離した。早く離すほど、低いジャンプになる */
+export const release = g => { g.held = false }
 /** ゴール。もう跳ねず、何も流れてこない */
 export const arrive = g => { g.done = true; g.things = []; g.gap = Infinity }
 /** 1回遊んだ後の記録。best＝1回でいちばん多く取った数、total＝今までの合計 */
 export const tally = ({ best, total }, got) => ({ best: Math.max(best, got), total: total + got })
-/** dt秒だけ進める。コインは1〜3枚続く。穴と石ころは、1度跳ねてから出てくる（遊ばない人の邪魔をしない） */
+/** dt秒だけ進める。コインは1〜3枚続き、高い所のものは長く押さないと届かない。穴と石ころは、1度跳ねてから出てくる（遊ばない人の邪魔をしない） */
 export function step(g, dt, random = Math.random) {
+  if (!g.held && g.up > SMALL) g.speed = Math.min(g.speed, CUT)
   g.up = Math.max(0, g.up + g.speed * dt); g.speed = g.up ? g.speed - FALL * dt : 0
   const go = g.hurt ? 0 : g.pace * dt
   g.hurt = Math.max(0, g.hurt - dt)
@@ -27,13 +31,14 @@ export function step(g, dt, random = Math.random) {
   const x = g.width + 30
   if (!g.run && g.on && random() < .5) g.things.push({ x, kind: random() < .5 ? 'hole' : 'stone' })
   else {
-    if (!g.run) { g.run = 1 + Math.floor(random() * 3); g.y = 146 + random() * 34 }
+    if (!g.run) { g.run = 1 + Math.floor(random() * 3); g.y = random() < .4 ? 186 + random() * 12 : 146 + random() * 18 }
     g.run--; g.things.push({ x, kind: 'coin', y: g.y })
   }
   g.gap = g.run ? 30 : 90 + g.pace * (.3 + random() * .35) // 跳んで下りて、また跳べるだけの間は必ず空ける
 }
 
 let game, frame
+export const drop = () => { if (game) release(game) }
 export const hop = () => { if (game) { jump(game); document.getElementById('track').classList.add('on') } }
 /** 次の画面のボタンまで押してしまわないよう、コースが出る少し前に遊びを終わらせる */
 export function goal() {
