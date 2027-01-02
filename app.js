@@ -1,9 +1,9 @@
-import { goal as finishLine, hop, play, rest } from './jump.js?v=aef98fb0f8'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=aef98fb0f8'
-import { courses, steer, SAME } from './courses.js?v=aef98fb0f8'
-import { pack, unpack } from './share.js?v=aef98fb0f8'
-import { record, same, put, shape, when } from './log.js?v=aef98fb0f8'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=aef98fb0f8'
+import { goal as finishLine, hop, play, rest } from './jump.js?v=94501bb0e0'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=94501bb0e0'
+import { courses, steer, SAME } from './courses.js?v=94501bb0e0'
+import { pack, unpack } from './share.js?v=94501bb0e0'
+import { record, same, put, shape, when } from './log.js?v=94501bb0e0'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=94501bb0e0'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -677,7 +677,7 @@ function drawSay() {
   hushing = setTimeout(hushSay, stay)
 }
 /** 左上のボタンの文字。「戻る」ではなく、押すと何をするかを書く */
-const backLabel = () => s.shared ? '閉じる' : s.trip ? 'プレビューに戻る' : s.course ? 'コースを編集' : deciding && s.end === deciding ? '閉じる' : s.page === 'search' || s.page === 'pick' ? '選び直す' : s.page === 'help' ? '設定' : '閉じる'
+const backLabel = () => s.shared ? '閉じる' : s.trip ? 'プレビューに戻る' : s.course ? '条件を編集' : deciding && s.end === deciding ? '閉じる' : s.page === 'search' || s.page === 'pick' ? '選び直す' : s.page === 'help' ? '設定' : '閉じる'
 /** 1つ前に戻るボタンは、どの画面でも地図の左上。白い画面の一番上は、その画面でたまに使うものだけ */
 function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
@@ -690,7 +690,7 @@ function drawNav() {
   $('back').ariaLabel = close ? '閉じる' : null
   $('back').classList.toggle('close', close)
   document.body.toggleAttribute('data-back', !$('back').hidden)
-  document.body.toggleAttribute('data-two', !!back && ['コースを編集', 'プレビューに戻る'].includes(backLabel())) // 看板に当たらないよう、少し小さくするボタン
+  document.body.toggleAttribute('data-two', !!back && ['条件を編集', 'プレビューに戻る'].includes(backLabel())) // 看板に当たらないよう、少し小さくするボタン
   // 今、何をしている所か
   const area = home && step === 'down' && !set
   const now = area ? `${OUTING[s.mode].replace('お', '')}するエリア` : home ? 'コース作成中' : s.shared ? (s.shared.mine ? '履歴を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
@@ -833,7 +833,7 @@ const helpView = () => ({
   body: [title('使い方'),
     quiet('絵で見る', () => go('guide')),
     el('ol', { className: 'help' }, ['時間と乗りものを選びます。次に、地図を動かして輪を行きたい辺りに合わせ、「このエリアにする」を押します。続けて、到着地を決めます。', '「コースを作る」を押すと、寄り道コースが3つまで出ます。時間は目安で、選んだ時間より短くなることもあります。', '好きなコースをGoogleマップに送ると、道を案内してくれます。車のコースは、「設定」でAppleマップに変えられます。', '作ったコースは、最初の画面の右上にある、時計のボタンから見られます。ハートを押すと、お気に入りになります。'].map(x => el('li', {}, x))),
-    el('div', {}, el('h2', {}, '間違えた時は'), note('最初の画面のほかは、左上のボタンで1つ前に戻ります。「コースを編集」を押すと、時間や場所を選び直して、新しいコースを作れます。「設定をリセット」を押すと、選んだものが最初の状態に戻ります。')),
+    el('div', {}, el('h2', {}, '間違えた時は'), note('最初の画面のほかは、左上のボタンで1つ前に戻ります。「条件を編集」を押すと、時間や場所を選び直して、新しいコースを作れます。「設定をリセット」を押すと、選んだものが最初の状態に戻ります。')),
     el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。検索や現在地は、地図の無料サービス（OpenStreetMapなど）に送られます。')),
     quiet('このアプリを友達に教える', () => send('遠回りナビ：時間と場所を選ぶと遠回りコースができて、Googleマップに送れます', PAGE))],
 })

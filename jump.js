@@ -35,7 +35,7 @@ export function play(mode) {
   purse.textContent = 0; rider.style.transform = ''; track.classList.remove('goal', 'on'); document.getElementById('tip').textContent = ''
   track.style.setProperty('--lap', `${40 / PACE[mode]}s`) // 地面もコインと同じ速さで流す
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  document.getElementById('tip').textContent = '枠の中を押すと、ジャンプしてコインを取れます'
+  document.getElementById('tip').textContent = 'できるまで、コインを集めて遊んでね！'
   const g = game = begin(mode, track.clientWidth)
   let last = performance.now()
   const tick = now => {

@@ -146,7 +146,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #pole::after { content: ""; position: absolute; left: 5px; top: 3px; width: 48px; height: 32px; border: 2px solid var(--ink, #17262b); border-radius: 0 4px 4px 0; background: repeating-conic-gradient(#17262b 0 25%, #fff 0 50%) 0 0 / 16px 16px }
 @keyframes cheer { from { transform: scale(.4); opacity: 0 } }
 @keyframes pole { from { transform: translateX(110px) } }
-#tip { display: block; margin-top: 3px; color: var(--slate); font-size: 12px; font-weight: 500 }
+#tip { display: block; margin-top: 3px; color: var(--slate); font-size: 13px; font-weight: 600 }
 @keyframes puff { from { transform: scale(.9) } to { transform: scale(1.12) } }
 @keyframes slide { to { transform: translateX(-40px) } }
 #busy img[src^=ride]:not([src*=walk]) { animation: bump .32s ease-in-out infinite alternate } /* 乗りものは、伸び縮みせず小さく揺れる */
