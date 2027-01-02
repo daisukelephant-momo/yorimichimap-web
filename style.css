@@ -6,7 +6,7 @@ body { font: 16px/1.5 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif
 button, input { font: inherit; color: inherit; border: 0; background: none }
 button, a, label { touch-action: manipulation }
 button { cursor: pointer }
-button, #map, #nav { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+button, #map { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px }
 html, body { height: 100%; overflow: hidden }
 #page { position: fixed; inset: 0; max-width: 520px; margin: auto; overflow: hidden; overflow: clip; --high: calc(100dvh - env(safe-area-inset-top) - 60px) }
@@ -14,9 +14,6 @@ html { overscroll-behavior: none }
 #page { background: #e5ecec }
 #map { position: absolute !important; z-index: 0; inset: 0 0 auto; height: calc(100dvh - var(--low, 300px) + var(--pad, 0px) + 24px); background: #e5ecec }
 /* どの画面でも、左上が戻る、右上がたまに使うもの、一番下の緑が次へ進む */
-#nav { flex: none; display: flex; justify-content: space-between; gap: 8px; padding: 0 20px 10px }
-#nav .quiet:only-child { margin-left: auto }
-#nav:empty { display: none }
 [data-screen=search] #grip { visibility: hidden }
 [data-screen=search] #bottom { display: none }
 /* ホーム画面から開くと時計の裏まで地図になる。白い時計が読めるよう上だけ少し暗くする */
@@ -69,6 +66,12 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .choice b { font-size: 15px; line-height: 1.2 }
 .choice.many { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr) }
 .choice .tall { min-height: 64px; gap: 1px }
+/* 作ったコースの右端に、別のコースを作るボタンを並べる */
+.choice.courses { display: flex; gap: 6px }
+.courses button { flex: 1 }
+.courses button, .courses b { font-size: min(15px, 4vw) }
+.courses #other { flex: 0 0 62px; gap: 5px; border: 1.5px solid #b9d3cc; background: #fff; color: var(--go); font-size: 11px }
+.courses #other .icon { width: 20px; height: 20px }
 .choice button:disabled { opacity: .4; cursor: default }
 .choice [aria-pressed=true] { background: var(--ink); color: #fff }
 .choice + .note, [role=group] + .note { margin-top: 8px }
@@ -272,6 +275,10 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .thumb circle { fill: var(--ink); stroke: #fff; stroke-width: 4 }
 .log b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 .heart { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--go) }
+/* コースの名前の右にハート */
+.named { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.named .heart { margin-right: -8px; transition: scale .2s cubic-bezier(.3, 1.6, .5, 1) }
+.named .heart:active { scale: .82 }
 .tools .heart { display: inline-flex; width: auto; height: auto }
 .heart .icon { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 18; stroke-linejoin: round }
 .tools .heart .icon { width: 18px; height: 18px; stroke-width: 24 }
@@ -294,7 +301,7 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 #gear .icon { width: 24px; height: 24px }
 [data-base=start] #gear { display: grid }
 @media (prefers-reduced-motion: reduce) { #say { animation: none } }
-@media (max-width: 350px) { #nav .quiet { padding: 0 10px; font-size: 14px } #say { padding-inline: 10px } #title, :is(#zone, #ready) h1 { font-size: 18px } [data-base=start] #state b { font-size: 15px !important } }
+@media (max-width: 350px) { #say { padding-inline: 10px } #title, :is(#zone, #ready) h1 { font-size: 18px } [data-base=start] #state b { font-size: 15px !important } }
 /* 左上＝1つ前へ戻る、右上＝履歴（最初の画面だけ）。*/
 body { --under: 8px }
 #back { position: absolute; z-index: 6; left: 12px; top: calc(env(safe-area-inset-top) + var(--under)); display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px 0 12px; border: 1.5px solid var(--go); border-radius: 23px; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40; font-size: 16px; font-weight: 600; white-space: nowrap }
@@ -329,14 +336,14 @@ body { --under: 8px }
 [data-base=start] #map .maplibregl-compact-show { margin-top: 62px }
 [data-base=start] #map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { font-size: 10px; line-height: 20px; white-space: nowrap }
 /* 薄い赤＝設定をリセット。「コースを作る」と押し間違えないよう、小さく控えめに */
-#reset { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 8px; padding: 0 14px; border-radius: 16px; background: #fdeeec; color: #b93226; font-size: 13px; font-weight: 600 }
+#reset { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 32px; margin-bottom: 8px; padding: 0 14px; border-radius: 16px; background: var(--tile); color: var(--go); font-size: 13px; font-weight: 600 }
 #reset::after { content: ""; position: absolute; inset: -9px -12px -3px } /* 見た目より広く押せるように */
 #reset[hidden] { display: inline-flex !important; visibility: hidden } /* 後から出ても、画面の高さが変わらないように場所だけ取っておく */
-#sheet > :is(#nav, #body) { transition: opacity .15s }
+#body { transition: opacity .15s }
 [data-base=start] #sheet { transition: transform .42s cubic-bezier(.3, 1.45, .5, 1) }
 [data-drag] #sheet { transform: translateY(calc(var(--high) - var(--down))); transition: transform .22s ease-out }
-[data-drag] #sheet > :is(#nav, #body) { opacity: 0 }
-@media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #sheet > :is(#nav, #body) { transition: none } }
+[data-drag] #body { opacity: 0 }
+@media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #body { transition: none } }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }
 :is(#zone, #ready) { width: 100%; text-align: left }
 #ready .line { min-height: 48px; margin: 12px 0 8px }
@@ -344,16 +351,15 @@ body { --under: 8px }
 [data-base=start][data-sheet=down] #grip { height: 20px }
 /* 地図アプリに送るボタンを2つ並べる時 */
 .main.line:not(:disabled) { border: 2px solid var(--go); background: #fff; color: var(--go) }
-/* 終わるボタンは、「設定をリセット」と同じ薄い赤 */
-#finish, #bottom #leave { border: 0; background: #fdeeec; color: #b93226 }
+/* 薄い赤は、終わるボタンと消すボタンだけ */
+#finish, .pair .red, #ask .red { border: 0; background: #fdeeec; color: #b93226 }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
 /* 決定ボタンの下に置く、控えめなボタン */
 .under, #bottom > :is(.under, #finish) { display: flex; justify-content: center; width: 100%; height: 44px; min-height: 0; margin: 2px 0 calc(var(--slot) * -1); border-radius: 14px; font-size: 15px }
 p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-size: 13px !important; text-align: center }
 /* 1段に2つ並べる時 */
 .pair { gap: 8px }
-.pair .quiet { flex: 1; justify-content: center; gap: 6px; height: 100%; min-height: 0; margin: 0; padding: 0 6px; border-radius: 14px; font-size: min(15px, 3.8vw) }
-.pair .icon { width: 17px; height: 17px }
+.pair .quiet { flex: 1; justify-content: center; gap: 6px; min-height: 0; height: 100%; padding: 0 6px; border-radius: 14px; font-size: min(15px, 3.8vw) }
 #zone .under, #ready .under { margin-top: 8px }
 #over .under { margin-top: -12px }
 [data-screen=plan] #over .under { margin-top: -6px }
