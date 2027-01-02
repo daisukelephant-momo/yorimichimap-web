@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=b3212b3fcf'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=b3212b3fcf'
-import { courses, steer, SAME } from './courses.js?v=b3212b3fcf'
-import { pack, unpack } from './share.js?v=b3212b3fcf'
-import { record, same, put, shape, when } from './log.js?v=b3212b3fcf'
-import { search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=b3212b3fcf'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=7bc51e5f1d'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=7bc51e5f1d'
+import { courses, steer, SAME } from './courses.js?v=7bc51e5f1d'
+import { pack, unpack } from './share.js?v=7bc51e5f1d'
+import { record, same, put, shape, when } from './log.js?v=7bc51e5f1d'
+import { search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=7bc51e5f1d'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -830,14 +830,15 @@ function backward() {
   if (s.page === 'guide') return endGuide
   return s.page === 'start' ? null : () => go(s.page === 'pick' ? s.end ?? 'where' : s.page === 'help' ? 'settings' : untold() || s.page === 'log' && fromPlan ? 'plan' : 'start')
 }
-/** 取り返しがつかないことの前に、真ん中で確かめる。左も何かをするボタン（other）の時は、やめるための✕を付ける */
+/** 取り返しがつかないことの前に、真ん中で確かめる。左も何かをするボタン（other）の時と、左のボタンがない時（no が空）は、やめるための✕を付ける */
 function sure(ask, about, yes, action, no = 'やめる', other) {
   $('askTitle').replaceChildren(...ask.split('|').flatMap((x, i) => i ? [el('br'), x] : [x])); $('askText').textContent = about
   const ok = $('ask').querySelector('.main:last-child')
   for (const [b, label] of [[ok, yes], [ok.previousElementSibling, no]]) b.classList.toggle('red', /^(消す|保存せず)/.test(label))
-  $('ask').querySelector('.shut').hidden = !other
+  $('ask').querySelector('.shut').hidden = !other && !!no
   ok.replaceChildren(...signed(yes)); ok.onclick = () => { $('ask').close(); action() }
   const not = ok.previousElementSibling
+  not.hidden = !no; $('ask').classList.toggle('bye', !no)
   not.replaceChildren(...signed(no)); not.onclick = () => { $('ask').close(); other?.() }
   $('ask').showModal()
 }
@@ -870,7 +871,7 @@ function drawNav() {
   // 今、何をしている所か
   const area = home && step === 'down' && !set
   const steps = STEPS, nth = area ? 3 : home ? 4 : deciding && !set ? s.end === 'from' ? 1 : 2 : 0 // 今、何番目の画面か
-  const now = home && untold() || picking() ? '' : nth ? 'steps' : s.shared ? (s.shared.mine ? '履歴を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
+  const now = home && untold() || picking() ? '' : nth ? 'steps' : s.shared ? (s.shared.mine ? '履歴を表示中' : '届いたコース') : s.trip ? `${s.trip.app === 'apple' ? 'Apple' : 'Google'}マップで案内中` : s.course ? 'プレビュー中'
     : s.page === 'search' || s.page === 'pick' ? `${s.end === 'from' ? '出発地' : '到着地'}を決める` : ''
   $('state').hidden = !now
   const before = $('state').dataset.now, key = nth ? `${nth}/${steps.length}` : now
@@ -1136,15 +1137,17 @@ const IOS = /iPhone|iPad/.test(navigator.userAgent) || navigator.maxTouchPoints 
 function tripView() {
   const c = s.course, { at, app } = s.trip, times = arrivals(c, at)
   pins([...c.from && !c.loop ? [{ ...c.from, ...START }] : [], ...c.stops.map((x, i) => ({ ...x.place, kind: 'stop', mark: String(i + 1) })), { ...c.dest, kind: 'goal' }], [{ path: c.path, color: c.color, on: true }])
-  const scheme = app === 'apple' ? 'maps://' : IOS && 'comgooglemaps://', label = [icon(app), words('マップアプリに戻る')] // 道を渡さずに開くと、案内の続きがそのまま出る
+  const over = main(`${OUTING[c.mode]}終了`, () => { if (Date.now() - opened > 400) sure('お疲れさまでした', '今回のコースは、ブックマークからいつでも見返せます', 'OK', finish, '') })
+  over.classList.add('over'); over.prepend(icon('flag'))
+  const scheme = app === 'apple' ? 'maps://' : IOS && 'comgooglemaps://', label = [el('b', {}, icon(app), icon('back')), el('small', {}, 'マップ')], back = scheme ? el('a', { className: 'main send', href: scheme }, label) : link(label, 'main send', mapsLink(c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from))) // 道を渡さずに開くと、案内の続きがそのまま出る
+  const row = duo(stepBack(), over); row.append(back); back.ariaLabel = 'マップアプリに戻る' // 左＝戻る、真ん中＝終わる、右＝地図アプリへ進む
   return {
     body: [el('ol', { className: 'stops', attrs: { 'aria-label': '立ち寄る順番' } }, stopRow(c.from?.name ?? '出発した場所', `${clock(at)} 出発`, '発'),
       c.stops.map((x, i) => stopRow(x.place.name, `${times[i]}ごろ着${x.stay ? ` ・ ${minutes(x.stay)}くらい過ごす` : ''}`, String(i + 1), x.place)), stopRow(c.loop ? `${c.dest.name}に戻る` : c.dest.name, `${times.at(-1)}ごろ着`)),
       walkGuide(c),
       note('寄り道はすべて地図アプリに渡してあります。この画面を触らなくても、案内は続きます。案内が消えてしまった時は、「戻る」から送り直せます。')],
     peek: 1,
-    bottom: [duo(stepBack(),
-      scheme ? el('a', { className: 'main send', href: scheme }, label) : link(label, 'main send', mapsLink(c.dest, guide(c.path, c.stops, c.mode, c.keep), c.mode, c.avoid, origin(c.from)))), homeLink()],
+    bottom: [row, homeLink()],
   }
 }
 
