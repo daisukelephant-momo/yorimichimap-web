@@ -4,8 +4,9 @@ const TALL = 116, JUMP = 705, FALL = 2400 // カタツムリの背、跳ねる�
 const SMALL = 40, CUT = 100 // 指を離すと上がる勢いをCUTまで落とす。どんなに短く押しても、SMALLまでは跳ぶ（約50px、0.3秒）
 const AT = .32 // カタツムリの場所。左に寄せて、先が見えるようにする
 const LOW = { hole: 6, stone: 20 }, LOSE = 2 // これより低いと、穴に落ちる・石に当たる。その時に落とすコインの数
-// things＝流れてくるもの、run＝続けて出すコインの残り、hurt＝落ちたり当たったりして止まっている残りの秒数。on＝1度でも跳ねた
-export const begin = (mode, width) => ({ pace: PACE[mode], width, at: width * AT, up: 0, speed: 0, gap: 0, held: false, things: [], run: 0, got: 0, hurt: 0, on: false })
+const UPS = [5, 10, 20] // この枚数で、見た目が1段ずつ強くなる
+// things＝流れてくるもの、level＝今の強さ（コインを落としても、遊び終わるまで下がらない）、run＝続けて出すコインの残り、hurt＝落ちたり当たったりして止まっている残りの秒数。on＝1度でも跳ねた
+export const begin = (mode, width) => ({ pace: PACE[mode], width, at: width * AT, up: 0, speed: 0, gap: 0, held: false, things: [], run: 0, got: 0, level: 0, hurt: 0, on: false })
 export const jump = g => { if (!g.up && !g.done && !g.hurt) { g.speed = JUMP; g.on = g.held = true } }
 /** 指を離した。早く離すほど、低いジャンプになる */
 export const release = g => { g.held = false }
@@ -23,7 +24,7 @@ export function step(g, dt, random = Math.random) {
     c.x -= go
     const off = Math.abs(c.x - g.at)
     if (c.hit) continue
-    if (c.kind === 'coin') { if (off < 34 && TALL + g.up > c.y - 11) { c.hit = true; g.got++ } }
+    if (c.kind === 'coin') { if (off < 34 && TALL + g.up > c.y - 11) { c.hit = true; g.got++; if (g.got >= UPS[g.level]) g.level++ } }
     else if (!g.hurt && off < g.pace * .1 && g.up < LOW[c.kind]) { c.hit = true; g.hurt = .5; g.got = Math.max(0, g.got - LOSE) }
   }
   g.things = g.things.filter(c => c.x > -40)
@@ -38,6 +39,12 @@ export function step(g, dt, random = Math.random) {
 }
 
 let game, frame
+/** 乗りものと強さに合わせた絵。金とリアルのカタツムリが当たった時は、そのまま */
+export function dress(mode) {
+  const snail = document.querySelector('#rider img'), level = game?.level ?? 0, src = `ride-${mode}${level ? `-${level}` : ''}.webp`
+  if (document.body.matches('.gold, .rare') || snail.getAttribute('src') === src) return
+  snail.src = src; snail.classList.toggle('up', level > 0)
+}
 export const drop = () => { if (game) release(game) }
 export const hop = () => { if (game) { jump(game); document.getElementById('track').classList.add('on') } }
 /** 次の画面のボタンまで押してしまわないよう、コースが出る少し前に遊びを終わらせる */
@@ -50,18 +57,25 @@ export function goal() {
 export function rest() { const got = game?.got ?? 0; cancelAnimationFrame(frame); game = null; document.querySelectorAll('#track > :is(.coin, .hole, .stone)').forEach(c => c.remove()); document.getElementById('track').classList.remove('oops'); return got }
 export function play(mode) {
   rest()
-  const track = document.getElementById('track'), rider = document.getElementById('rider'), purse = document.getElementById('purse'), shown = new Map()
+  const track = document.getElementById('track'), rider = document.getElementById('rider'), purse = document.getElementById('purse'), up = document.getElementById('up'), shown = new Map()
   purse.textContent = 0; rider.style.transform = ''; track.classList.remove('goal', 'on'); document.getElementById('tip').textContent = ''
   track.style.setProperty('--at', `${AT * 100}%`)
   track.style.setProperty('--lap', `${40 / PACE[mode]}s`) // 地面もコインと同じ速さで流す
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   document.getElementById('tip').textContent = 'できるまで、コインを集めて遊んでね！'
-  const g = game = begin(mode, track.clientWidth)
+  const g = game = begin(mode, track.clientWidth), plain = document.body.matches('.gold, .rare')
+  const ready = n => { if (n <= UPS.length && !plain) new Image().src = `ride-${mode}-${n}.webp` } // 次の絵だけ先に読み込む
+  ready(1); let level = 0
   let last = performance.now()
   const tick = now => {
     step(g, Math.min(.05, Math.max(0, now - last) / 1000)); last = now
     rider.style.transform = `translateY(${-g.up}px)`
     track.classList.toggle('oops', g.hurt > 0)
+    if (g.level > level && !plain) {
+      level = g.level; dress(mode); ready(level + 1)
+      rider.animate([{ scale: .75, filter: 'brightness(3)' }, { scale: 1.06, filter: 'brightness(1.6)', offset: .45 }, {}], { duration: 450, easing: 'ease-out' })
+      up.textContent = 'パワーアップ！'; up.getAnimations().forEach(a => a.cancel()); up.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.1)', offset: .2 }, { opacity: 1, transform: 'none', offset: .8 }, { opacity: 0 }], 1100)
+    }
     for (const c of g.things) {
       const coin = c.kind === 'coin'
       if (!shown.has(c)) { const e = document.createElement('i'); e.className = c.kind; if (coin) e.style.bottom = `calc(var(--soil) + ${c.y}px)`; if (c.kind === 'hole') e.style.width = `${Math.max(46, g.pace * .2)}px`; track.append(e); shown.set(c, e) }

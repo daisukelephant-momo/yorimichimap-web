@@ -142,6 +142,10 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 [data-think] #rider { position: absolute; left: var(--at, 50%); bottom: calc(11px + var(--soil)); margin-left: -58px }
 [data-think] #track svg { position: absolute; left: 0; bottom: var(--soil) }
 #rider { display: block }
+/* 強くなった絵は、マントや羽の分だけ大きい。体の大きさと場所は、元の絵とぴったり重なる */
+[data-think] #rider { width: 116px; height: 116px }
+#rider .up { position: absolute; left: -45px; bottom: -10.2px; width: 174.7px; height: 174.7px; max-width: none }
+#up { position: absolute; z-index: 2; right: 8px; bottom: 104px; color: var(--route); font-size: 18px; white-space: nowrap; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; opacity: 0; pointer-events: none } /* カタツムリの右、コインの下の空いた所 */
 /* 跳ねて取るコインと、取った数 */
 .coin, #purse::before { width: 30px; height: 30px; background: url(coin.webp) center / contain no-repeat }
 .coin { position: absolute; margin: 0 0 -15px -15px; animation: spin .55s ease-in-out infinite alternate }

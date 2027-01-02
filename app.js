@@ -1,9 +1,9 @@
-import { drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=076db912f4'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=076db912f4'
-import { courses, steer, SAME } from './courses.js?v=076db912f4'
-import { pack, unpack } from './share.js?v=076db912f4'
-import { record, same, put, shape, when } from './log.js?v=076db912f4'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=076db912f4'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=b3994e644e'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=b3994e644e'
+import { courses, steer, SAME } from './courses.js?v=b3994e644e'
+import { pack, unpack } from './share.js?v=b3994e644e'
+import { record, same, put, shape, when } from './log.js?v=b3994e644e'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=b3994e644e'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -1139,9 +1139,8 @@ function draw() {
   shownStep = base
   drawOver(over)
   $('busy').hidden = !s.busy; $('busyText').textContent = s.busy
-  const snail = $('busy').querySelector('img'), ride = `ride-${s.mode}.webp` // 選んだ乗りものに乗る。金とリアルが当たった時は、そのまま。隠れている間に読み込んでおく
-  if (snail.getAttribute('src') !== ride && !document.body.matches('.gold, .rare')) snail.src = ride
   if (!s.busy) { $('busy').removeAttribute('data-think'); bank(rest()) }
+  dress(s.mode) // 選んだ乗りものに乗る。隠れている間に読み込んでおく
   $('page').inert = !!s.busy || Date.now() < calm
   if (focus) ($('over').open ? $('over') : document).querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true })
 }
