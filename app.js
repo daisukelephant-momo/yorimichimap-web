@@ -1,9 +1,9 @@
-import { goal as finishLine, hop, play, rest, tally } from './jump.js?v=22fd67eed2'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=22fd67eed2'
-import { courses, steer, SAME } from './courses.js?v=22fd67eed2'
-import { pack, unpack } from './share.js?v=22fd67eed2'
-import { record, same, put, shape, when } from './log.js?v=22fd67eed2'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=22fd67eed2'
+import { goal as finishLine, hop, play, rest, tally } from './jump.js?v=e8f03a805c'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=e8f03a805c'
+import { courses, steer, SAME } from './courses.js?v=e8f03a805c'
+import { pack, unpack } from './share.js?v=e8f03a805c'
+import { record, same, put, shape, when } from './log.js?v=e8f03a805c'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=e8f03a805c'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -680,9 +680,9 @@ function parting(action, verb) {
   const held = s.log.find(x => same(x, courseRecord(s.course)))
   if (held?.fav || held?.at) return action()
   const drop = () => { const made = s.courses.map(courseRecord); setLog(s.log.filter(x => x.fav || x.at || !made.some(r => same(x, r)))); action() }
-  sure('履歴に保存しますか？', '右上のブックマークから、いつでも開けます', `保存して${verb}`, action, `保存せず${verb}`, drop)
+  sure('履歴に保存しますか？', '右上のブックマークから、いつでも開けます', `履歴に保存して|${verb}`, action, `保存せず|${verb}`, drop)
 }
-const again = () => parting(() => slide(() => { s.course = null; go('start') }), '|選び直す')
+const again = () => parting(() => slide(() => { s.course = null; go('start') }), '選び直す')
 /** 一番最初の画面（時間と乗りもの）。戻るボタンも✕も置かず、外側を押しても閉じない。画面の端から指で戻った時は、スタート画面へ */
 const first = () => s.page === 'plan' && !set
 /** 1つ前に戻る動き。戻る先がない画面ではnull */
@@ -699,7 +699,7 @@ function backward() {
 function sure(ask, about, yes, action, no = 'やめる', other) {
   $('askTitle').textContent = ask; $('askText').textContent = about
   const ok = $('ask').querySelector('.main:last-child')
-  for (const [b, label] of [[ok, yes], [ok.previousElementSibling, no]]) b.classList.toggle('red', /^(消す|保存せず終了)/.test(label))
+  for (const [b, label] of [[ok, yes], [ok.previousElementSibling, no]]) b.classList.toggle('red', /^(消す|保存せず\|終了)/.test(label))
   $('ask').querySelector('.shut').hidden = !other
   ok.replaceChildren(...signed(yes)); ok.onclick = () => { $('ask').close(); action() }
   const not = ok.previousElementSibling
