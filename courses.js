@@ -1,6 +1,6 @@
 // 候補の場所から、同じ道をなるべく戻らないコースを選ぶ。
-import { plans, shortlist, retrace, along, misses, around, tidy, long, split, distance, closed, coffee, coffeeBreak, opens, MAX_RIDE_POINTS } from './planner.js?v=c0b5057c18'
-import { timeTable, travel, line, drive, mustAvoid, noHighway, Trouble } from './services.js?v=c0b5057c18'
+import { plans, shortlist, retrace, along, misses, around, tidy, long, split, distance, closed, coffee, coffeeBreak, opens, MAX_RIDE_POINTS } from './planner.js?v=352a15af90'
+import { timeTable, travel, line, drive, mustAvoid, noHighway, Trouble } from './services.js?v=352a15af90'
 
 const FEW = 0.2, MANY = 0.35 // 同じ道を通る割合。FEWまでなら気にせず、MANYを超えたら他にない時だけ出す
 
@@ -77,8 +77,8 @@ async function* rounds(places, { o, dest, mode, avoid, area, budget, turn, cup }
   }
 }
 
-/** tellには、どこまで進んだかを0〜1で知らせる。cafesがあれば、各コースの途中に1軒ずつ入れ、そこで休む時間を先に取っておく */
-export async function courses(places, { o, dest, mode, ride, avoid, detour, now, area, count, turn = 0, cafes = [], tell = () => {} }) {
+/** paceは、目安の時間に対する本当の時間の割合（高速を使う遠出では小さい）。tellには、どこまで進んだかを0〜1で知らせる。cafesがあれば、各コースの途中に1軒ずつ入れ、そこで休む時間を先に取っておく */
+export async function courses(places, { o, dest, mode, ride, avoid, detour, now, area, count, turn = 0, pace = 1, cafes = [], tell = () => {} }) {
   const stay = coffeeBreak(detour), cups = []
   cafes = cafes.filter(p => [.2, .35, .5, .65, .8].some(x => opens(p, new Date(+now + x * detour * 1000), stay)))
   const pause = cafes.length ? stay : 0
@@ -90,7 +90,7 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
   const made = [], good = () => made.filter(c => c.rank <= FEW)
   const enough = () => good().length >= count || made.length >= count * 3 // 待たせすぎない
   for (let i = 0; i < (ring ? 1 : 3) && !enough(); i++) {
-    const set = shortlist(pool, o, dest, { mode, ride, detour, ...(area && { reach: .9, spread: true }) })
+    const set = shortlist(pool, o, dest, { mode, ride, detour: detour / pace, ...(area && { reach: area.share ?? .9, spread: true }) })
     if (!set.length) break
     pool = pool.filter(p => !set.includes(p))
     const times = await timeTable([o, dest, ...set], mode, avoid).catch(e => { if (made.length) return null; throw e })

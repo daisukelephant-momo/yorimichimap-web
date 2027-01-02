@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split, coffee, opens } from './planner.js?v=c0b5057c18'
+import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split, coffee, opens } from './planner.js?v=352a15af90'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
@@ -341,4 +341,11 @@ test('カフェは、同じ名前の店も全部残し、営業時間を読む',
   const list = [1, 2].map(n => ({ lat: n, lon: 100, tags: { amenity: 'cafe', name: 'Cafe A', opening_hours: '08:30-18:00' } }))
   assert.deepEqual(toPlaces(list, false, true).map(p => [p.lat, p.open, p.group]).sort(), [[1, [8.5, 18], 'cafe'], [2, [8.5, 18], 'cafe']])
   assert.equal(toPlaces(list).length, 1)
+})
+
+test('片道の丸は、時間が長いほど・高速を使うほど大きく、無料サービスの上限は超えない', async () => {
+  const { oneWay } = await import('./planner.js')
+  assert.equal(oneWay(7200, 'car'), 56000)
+  assert.ok(oneWay(7200, 'car', true) > oneWay(7200, 'car') && oneWay(3600, 'walk') < 5000)
+  assert.ok(oneWay(12 * 3600, 'motorcycle') < 100000 && oneWay(12 * 3600, 'car', true) < 150000 && oneWay(12 * 3600, 'bicycle') < 60000)
 })

@@ -1,5 +1,5 @@
 // 無料の公開サービスとのやり取り。どれも登録・鍵なしで、好意で動いているので回数を抑える。
-import { distance, interleave } from './planner.js?v=c0b5057c18'
+import { distance, interleave } from './planner.js?v=352a15af90'
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 const VALHALLA = 'https://valhalla1.openstreetmap.de/'
@@ -181,7 +181,7 @@ export async function spots(themes, center, radius) {
 /** 種類ごとの結果。無料サービスに頼む回数を増やさないよう1回で聞き、間に入れた件数（count）で区切る */
 async function nearby(themes, center, radius) {
   // 現在地の細かいゆれで聞き直さないよう、約100m単位に丸める
-  const around = `(around:${Math.round(radius)},${center.lat.toFixed(3)},${center.lon.toFixed(3)})`
+  const around = `(around:${Math.round(radius)},${[center].flat().map(p => `${p.lat.toFixed(3)},${p.lon.toFixed(3)}`).join()})` // centerが2点なら、その間の線の近く
   const data = `[out:json][timeout:20];${themes.map(theme => `(${(KINDS[theme] ?? [...KINDS.water, ...KINDS.view, ...KINDS.town]).map(k => `nwr${k}${around};`).join('')});out center tags 1500;out count;`).join('')}`
   if (asked.has(data)) return asked.get(data)
   let error
@@ -240,6 +240,14 @@ export async function timeTable(points, mode, avoid) {
 export async function travel(from, to, mode, avoid) {
   const r = await ask('route', { locations: [from, to].map(at), directions_type: 'none', ...costing(mode, mustAvoid(mode, avoid, from)) })
   return r?.trip.summary.time ?? Infinity
+}
+
+/** ほかの道とつながっていない細い道のそばに立てた旗を、1km以内の、行ける道の上へ移す。なければ null */
+export async function onRoad(from, to, mode, avoid) {
+  const r = await ask('route', { locations: [at(from), { ...at(to), radius: 1000 }], directions_type: 'none', ...costing(mode, mustAvoid(mode, avoid, from)) })
+  if (!r) return null
+  const [lon, lat] = decode(r.trip.legs.at(-1).shape).at(-1)
+  return { lat, lon, time: r.trip.summary.time }
 }
 
 /** 地図に引く道の線 [[lon, lat], ...]。shortestは、早さを気にせず一番短い道 */

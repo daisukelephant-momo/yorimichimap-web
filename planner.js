@@ -42,6 +42,11 @@ export function shortlist(places, from, to, { mode, ride, detour, count = 8, rea
 /** 選んだ時間で回るのにちょうどよい丸の半径（m）。割る数は、京都とバンコクで測って決めた目安 */
 export const circle = (detour, mode, ride) =>
   Math.min(MAX_RADIUS[mode], Math.max(700, detour * SPEED[mode] / 3.6 / (!ride || mode === 'walk' ? 14 : mode === 'bicycle' ? 8 : 10)))
+// 1時間で一番遠くまで行ける直線距離（km）。バンコクと京都で、このアプリが使う道を測って決めた。fast＝高速も使う
+const FAR = { car: 28, motorcycle: 32, bicycle: 15, walk: 4.7 }, FAST = 55
+const FAR_MOST = { car: 140000, motorcycle: 95000, bicycle: 55000, walk: 40000 } // 道の無料サービスが1度に調べられる長さ（車150km・バイク100km・自転車60km）の手前
+/** 選んだ時間で、片道で行ける一番遠い直線距離（m） */
+export const oneWay = (time, mode, fast = false) => Math.min(FAR_MOST[mode], time / 3.6 * (fast ? FAST : FAR[mode]))
 /** 丸が離れている時、行き帰りに余分にかかる時間 */
 export const approach = (from, to, { center, radius }, mode) =>
   Math.max(0, estimate(from, center, mode) + estimate(center, to, mode) - estimate(from, to, mode) - 2 * radius * 1.4 / (SPEED[mode] / 3.6))
