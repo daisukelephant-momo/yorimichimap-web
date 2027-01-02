@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=aecfdd5cc4'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, pull, ringLine } from './planner.js?v=aecfdd5cc4'
-import { courses, steer, SAME } from './courses.js?v=aecfdd5cc4'
-import { pack, unpack } from './share.js?v=aecfdd5cc4'
-import { record, same, put, shape, when } from './log.js?v=aecfdd5cc4'
-import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=aecfdd5cc4'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=b336697932'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, pull, ringLine } from './planner.js?v=b336697932'
+import { courses, steer, SAME } from './courses.js?v=b336697932'
+import { pack, unpack } from './share.js?v=b336697932'
+import { record, same, put, shape, when } from './log.js?v=b336697932'
+import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=b336697932'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -187,7 +187,7 @@ async function straightTime(o = leaving()) {
   return time
 }
 const SLACK = 1200 // 選んだ時間から前後20分は誤差なので、止めも知らせもしない
-const beyond = p => Math.hypot(...offset(hub(), p)) > reach() * 1.1 // ふちに置いた後に、現在地が少しずれるのは構わない
+const beyond = p => Math.hypot(...offset(hub(), p)) > reach() * 1.15 // 少しのはみ出しは構わない。ふちに置いた後に、現在地が少しずれた時も
 const tooFar = time => time === Infinity || time > s.hours * 3600 + SLACK && beyond(s.dest) // 丸の中なら、少し長くなっても止めない
 const noTime = time => `まっすぐ行くだけで、約${minutes(Math.ceil(time / 600) * 600)}かかります。選んだ時間は、${hoursText(s.hours, s.timed)}です。`
 /** 選んだ時間で到着地に着けるか確かめる。無理なら伝えて、時間か到着地を変えてもらう */
@@ -222,8 +222,8 @@ function catchEdge(c) {
   document.body.toggleAttribute('data-edge', kept !== c)
   return kept
 }
-/** 到着地のピンの先が、丸のふちを越えている */
-const astray = () => !!map && !still && s.page === 'pick' && s.end === 'where' && !!hub() && Math.hypot(...offset(hub(), spotOf(map.getCenter()))) > reach()
+/** 到着地のピンの先が、丸のふちを大きく越えている */
+const astray = () => !!map && !still && s.page === 'pick' && s.end === 'where' && !!hub() && beyond(spotOf(map.getCenter()))
 /** はみ出している間は、赤い知らせを出して、そこには置けないようにする */
 function checkGoal() {
   const out = astray()
@@ -763,7 +763,7 @@ function parting(action, verb) {
   const held = s.log.find(x => same(x, courseRecord(s.course)))
   if (held?.fav || held?.at) return action()
   const drop = () => { const made = s.courses.map(courseRecord); setLog(s.log.filter(x => x.fav || x.at || !made.some(r => same(x, r)))); action() }
-  sure('履歴に保存しますか？', '右上のブックマークから、いつでも開けます', `履歴に保存して|${verb}`, () => { keepMade(s.course); action() }, `保存せず|${verb}`, drop)
+  sure('このルートを履歴に保存しますか？', '右上のブックマークから、いつでも開けます', `履歴に保存して|${verb}`, () => { keepMade(s.course); action() }, `保存せず|${verb}`, drop)
 }
 const again = () => parting(() => slide(() => { s.course = null; go('start') }), '選び直す')
 /** 一番最初の画面（時間と乗りもの）。戻るボタンも✕も置かず、外側を押しても閉じない。画面の端から指で戻った時は、スタート画面へ */
@@ -811,18 +811,22 @@ function drawSay() {
   hushing = setTimeout(hushSay, stay)
 }
 /** 看板と、選ぶ画面の✕。戻るボタンは地図の上には置かず、一番下の左（stepBack）だけ */
+const STEPS = ['出発地を|決める', 'エリアを|決める', '到着地を|決める', 'コースを|作る']
 function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
   $('back').hidden = !back || !document.body.hasAttribute('data-over') || s.page === 'help' || first()
   $('back').onclick = back
   // 今、何をしている所か
   const area = home && step === 'down' && !set && !first()
-  const now = first() ? '' : area ? `${OUTING[s.mode].replace('お', '')}するエリア` : home ? 'コース作成中' : s.shared ? (s.shared.mine ? '履歴を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
+  const steps = STEPS.filter((x, i) => s.apart || i !== 2), nth = area ? 2 : home ? steps.length : deciding && !set ? s.end === 'from' ? 1 : 3 : 0 // 今、何番目の画面か
+  const now = first() ? '' : nth ? 'steps' : s.shared ? (s.shared.mine ? '履歴を表示中' : '届いたコース') : s.trip ? '案内中' : s.course ? 'プレビュー中'
     : s.page === 'search' || s.page === 'pick' ? `${s.end === 'from' ? '出発地' : '到着地'}を決める` : ''
   $('state').hidden = !now
-  const before = $('state').dataset.now
-  const all = 3 + s.apart, nth = area ? 2 : home ? all : deciding && !set ? s.end === 'from' ? 1 : 3 : 0 // 今、何番目の画面か
-  $('state').replaceChildren(el('b', {}, ...nth ? [el('i', { attrs: { role: 'img', 'aria-label': `全部で${all}つのうち${nth}つ目` } }, `${nth}/${all}`)] : [], now), ...area ? [el('small', {}, '地図を動かして決めます')] : home ? [el('small', {}, `${hoursText(s.hours, s.timed)}・${MODES[s.mode]}・${feelingsText()}`)] : [])
+  const before = $('state').dataset.now, key = nth ? `${nth}/${steps.length}` : now
+  $('state').classList.toggle('steps', !!nth)
+  if ($('state').dataset.key !== key) $('state').replaceChildren(nth ? el('ol', { attrs: { 'aria-label': `全部で${steps.length}つのうち${nth}つ目` } }, steps.map((x, i) => // 何をする順番かと、今どこにいるか
+    el('li', { className: i + 1 < nth ? 'done' : '', attrs: i + 1 === nth ? { 'aria-current': 'step' } : {} }, el('i', {}, i + 1 < nth ? icon('check') : `${i + 1}`), el('span', {}, x.split('|')[0], el('br'), x.split('|')[1])))) : el('b', {}, now))
+  $('state').dataset.key = key
   $('state').dataset.now = now
   if (now !== before) { // 看板が変わる時は、上から揺れながら下りてくる
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('state').animate([{ transform: 'translateY(-70px) rotate(-12deg)', opacity: 0 }, { transform: 'rotate(8deg)', opacity: 1, offset: .45 }, { transform: 'rotate(-4deg)', offset: .7 }, { transform: 'none' }], { duration: 750, easing: 'ease-out' })
@@ -1115,7 +1119,7 @@ function sheet(to) {
   $('sheet').style.transform = ''
   // 丸を合わせる画面では、地図を下の画面の裏（pad）まで広げておく。動かす間だけ下の画面を下げても、丸の位置がずれないように
   const low = to === 'down' ? heights.down : heights.low, under = placing() ? Math.max(0, low - heights.down) : 0
-  const over = placing() && (innerHeight > 700 || step === 'down') ? 76 : 0 // 上の看板の分。丸をその下に置く
+  const over = placing() && (innerHeight > 700 || step === 'down') ? 86 : 0 // 上の看板の分。丸をその下に置く
   const corner = map?.unproject([0, 0]), mid = map?.getCenter(), tall = map?.getContainer().clientHeight, moving = glide || flying, bound = heading
   for (const [k, v] of Object.entries({ low, pad: under, head: over, down: heights.down })) $('page').style.setProperty(`--${k}`, `${v}px`)
   $('body').inert = to === 'down'
