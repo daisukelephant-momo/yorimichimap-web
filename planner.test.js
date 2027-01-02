@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split } from './planner.js?v=b3994e644e'
+import { stopsFor, plan, stayFor, radius, interleave, distance, shortlist, around as ringOf, tidy, long, split, coffee, opens } from './planner.js?v=ea18b52ed7'
 
 const o = { lat: 13.75, lon: 100.53 }
 const at = (dLat, dLon, more = {}) => ({ name: `${dLat},${dLon}`, lat: o.lat + dLat, lon: o.lon + dLon, ...more })
@@ -319,4 +319,26 @@ test('地図のデータだけで、場所のひとことを作る', async () =>
   assert.equal(hint({ leisure: 'park', opening_hours: 'Mo-Su 05:00-19:00' }), '公園 ・ 営業 5:00〜19:00')
   assert.equal(hint({ leisure: 'park', opening_hours: 'Sa-Su 08:00-17:00' }), '公園')
   assert.equal(hint({ amenity: 'place_of_worship' }), 'お寺・神社・教会など')
+})
+
+test('カフェは、遠回りが少なく、真ん中に近い1軒を途中に入れる', () => {
+  const stops = [at(.03, 0), at(.03, .03), at(0, .03)], points = [o, ...stops, o], opt = { mode: 'motorcycle', now: day(10), rest: 1800 }
+  const start = at(.002, 0), middle = at(.031, .029), far = at(.2, .2)
+  const c = coffee(points, [start, far, middle], opt)
+  assert.deepEqual([c.place, c.i >= 2 && c.i <= 3], [middle, true])
+  assert.equal(coffee(points, [start, far, middle], { ...opt, taken: [middle] }).place, start) // 次のコースは別の店
+  assert.equal(coffee(points, [far], opt), null)
+  assert.equal(coffee(points, [middle], { ...opt, now: day(20) }), null) // 夜は閉まっている
+  assert.equal(coffee(points, [{ ...middle, open: [7, 23] }], { ...opt, now: day(20) }).i, c.i)
+})
+test('カフェが開いているか。営業時間が分からなければ8時から18時とみなす', () => {
+  assert.deepEqual([7, 8, 17, 18].map(h => opens({}, day(h), 1800)), [false, true, true, false])
+  assert.deepEqual([1, 3, 12, 18].map(h => opens({ open: [18, 2] }, day(h), 1800)), [true, false, false, true])
+  assert.equal(opens({ open: [0, 24] }, day(3), 1800), true)
+})
+test('カフェは、同じ名前の店も全部残し、営業時間を読む', async () => {
+  const { toPlaces } = await import('./services.js')
+  const list = [1, 2].map(n => ({ lat: n, lon: 100, tags: { amenity: 'cafe', name: 'Cafe A', opening_hours: '08:30-18:00' } }))
+  assert.deepEqual(toPlaces(list, false, true).map(p => [p.lat, p.open, p.group]).sort(), [[1, [8.5, 18], 'cafe'], [2, [8.5, 18], 'cafe']])
+  assert.equal(toPlaces(list).length, 1)
 })

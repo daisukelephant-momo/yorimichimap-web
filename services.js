@@ -1,5 +1,5 @@
 // 無料の公開サービスとのやり取り。どれも登録・鍵なしで、好意で動いているので回数を抑える。
-import { distance, interleave } from './planner.js?v=b3994e644e'
+import { distance, interleave } from './planner.js?v=ea18b52ed7'
 
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
 const VALHALLA = 'https://valhalla1.openstreetmap.de/'
@@ -60,25 +60,29 @@ const KINDS = {
   // 飲食店を除いた人気の場所。到着地の候補にも使う
   popular: ['[tourism~"^(attraction|museum|zoo|aquarium|theme_park|viewpoint)$"][name][wikidata]', '[amenity=place_of_worship][name][wikidata]', '[amenity=marketplace][name][wikidata]', '[shop=mall][name][wikidata]', '[leisure=park][name][wikidata]'],
   // 名所のない住宅街などで「おまかせ」の時に使う、近所の立ち寄り先
+  cafe: ['[amenity=cafe][name][cuisine!~"bubble_tea|ice_cream|dessert"]'],
   near: ['[leisure~"^(park|playground|nature_reserve)$"][name]', '[amenity=place_of_worship][name]', '[amenity~"^(marketplace|library|cafe)$"][name]', '[natural=water][name]', '[historic][name]', '[tourism~"^(attraction|artwork|viewpoint|museum|gallery|picnic_site)$"][name]', '[shop~"^(mall|bakery|books)$"][name]'],
 }
 const groupOf = t => t.amenity === 'place_of_worship' ? 'worship' : t.amenity === 'marketplace' ? 'market' : t.shop === 'mall' ? 'mall'
   : /^(cafe|library)$/.test(t.amenity) ? t.amenity : /^(bakery|books)$/.test(t.shop) ? t.shop
   : t.amenity === 'ferry_terminal' ? 'pier' : t.natural || t.waterway || (t.tourism === 'viewpoint' ? 'viewpoint' : t.leisure) || (t.amenity === 'public_bath' && 'bath') || (t.shop === 'massage' && 'massage') || 'sight'
-// 歓楽街と治療院
-const SKIP = /整骨|接骨|整体|鍼灸|patpong|พัฒน์พงษ์|nana plaza|soi cowboy|歌舞伎町/i
+// 歓楽街と治療院、コンビニの中のコーヒー売り場
+const SKIP = /整骨|接骨|整体|鍼灸|patpong|พัฒน์พงษ์|nana plaza|soi cowboy|歌舞伎町|\ball caf[eé]/i
 const NIGHT = /night|กลางคืน|ナイト|夜市/i
 
+/** 毎日同じ営業時間なら ['8:00', '18:00']。曜日で変わるような書き方は、間違えて伝えないよう使わない */
+const hoursOf = t => t.opening_hours?.trim() === '24/7' ? ['0:00', '24:00'] : t.opening_hours?.trim().match(/^(?:Mo-Su )?0?(\d+:\d\d)-0?(\d+:\d\d)$/)?.slice(1)
 /** 有名さの目安。多くの言語で書かれ、百科事典に載っている場所ほど高い */
 const fame = t => Object.keys(t).filter(k => k.startsWith('name:')).length + (t.wikidata ? 3 : 0) + (t.wikipedia ? 3 : 0)
 
-export function toPlaces(elements, famousFirst = false) {
+/** everyなら、同じ名前の店（チェーン店）も全部残す */
+export function toPlaces(elements, famousFirst = false, every = false) {
   const seen = new Set(), groups = {}
   const all = elements.flatMap(({ tags: t, lat, lon, center }) => {
     const x = lon ?? center?.lon, y = lat ?? center?.lat, name = nameOf(t ?? {}, x > 122 && y > 24)
     if (!name || SKIP.test(Object.values(t).join(' ')) || /^(private|no)$/.test(t.access) || t.disused || t.abandoned) return []
     return [{
-      name, local: t.name || name, id: /^Q\d+$/.test(t.wikidata ?? '') ? t.wikidata : null, alias: [t['name:ja'], t['name:en'], t.name].join(' '), lat: lat ?? center?.lat, lon: lon ?? center?.lon, group: groupOf(t), hint: hint(t),
+      name, local: t.name || name, id: /^Q\d+$/.test(t.wikidata ?? '') ? t.wikidata : null, alias: [t['name:ja'], t['name:en'], t.name].join(' '), lat: lat ?? center?.lat, lon: lon ?? center?.lon, group: groupOf(t), hint: hint(t), open: hoursOf(t)?.map(x => { const [h, m] = x.split(':'); return +h + m / 60 }),
       // 毎回同じ顔ぶれにならないよう、少しだけ揺らす
       score: fame(t) + Math.random() * 4,
       daytime: (t.amenity === 'place_of_worship' && t.religion !== 'shinto') || !!t.historic?.match(/castle|palace/) || t.leisure === 'garden' || /^(museum|gallery|zoo|aquarium|theme_park)$/.test(t.tourism ?? ''),
@@ -87,7 +91,7 @@ export function toPlaces(elements, famousFirst = false) {
     }]
   }).filter(p => p.lat != null).sort((a, b) => b.score - a.score)
   for (const p of all) {
-    if (seen.has(p.name)) continue
+    if (!every && seen.has(p.name)) continue
     seen.add(p.name);
     (groups[p.group] ??= []).push(p)
   }
@@ -128,8 +132,7 @@ export function hint(t) {
   const market = () => /ตลาดน้ำ|floating/i.test(names) ? '水上マーケット' : NIGHT.test(names) ? '夜に開く市場' : /ตลาดนัด/.test(names) ? '決まった日に店が並ぶ市（タラートナット）'
     : /ตลาดสด|fresh|wet market/i.test(names) ? '肉や魚、野菜などの生鮮市場' : t.building === 'roof' ? '屋根付きの市場' : '食べ物や日用品の店が集まる市場'
   const what = t.amenity === 'marketplace' ? market() : t.amenity === 'place_of_worship' ? FAITH[t.religion] : SIGHT[t.artwork_type] ?? SIGHT[t.historic] ?? SIGHT[t.tourism] ?? (t.tourism === 'artwork' ? 'アート作品' : '')
-  // 曜日で変わるような書き方は、間違えて伝えないよう出さない
-  const open = t.opening_hours?.trim(), hours = open === '24/7' ? '24時間' : open?.match(/^(?:Mo-Su )?0?(\d+:\d\d)-0?(\d+:\d\d)$/)?.slice(1).join('〜')
+  const open = hoursOf(t), hours = open?.[1] === '24:00' && open[0] === '0:00' ? '24時間' : open?.join('〜')
   return [what || KIND[groupOf(t)], hours && `営業 ${hours}`].filter(Boolean).join(' ・ ')
 }
 /** 場所に短い説明と、あれば日本語の名前を付ける。取れなければ種類だけ */
@@ -169,11 +172,11 @@ export async function spots(themes, center, radius) {
   if (!themes.length) themes = ['all']
   const found = await nearby(themes, center, radius), seen = new Set()
   const lists = await Promise.all(themes.map(async (theme, i) => {
-    const places = toPlaces(found[i], BY_FAME.has(theme))
+    const places = toPlaces(found[i], BY_FAME.has(theme), theme === 'cafe')
     return (theme === 'popular' ? await byViews(places).catch(() => places) : places).map(p => ({ ...p, theme }))
   }))
   // 名前違いの二重登録もあるので、百科事典の番号でも見分ける
-  return interleave(lists).filter(p => ![p.local, p.id].some(k => k && seen.has(k)) && seen.add(p.local).add(p.id))
+  return interleave(lists).filter(p => p.theme === 'cafe' || ![p.local, p.id].some(k => k && seen.has(k)) && seen.add(p.local).add(p.id))
 }
 /** 種類ごとの結果。無料サービスに頼む回数を増やさないよう1回で聞き、間に入れた件数（count）で区切る */
 async function nearby(themes, center, radius) {

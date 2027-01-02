@@ -76,7 +76,7 @@ function doubling(order, times, places) {
 }
 
 /** 滞在しない（stays[i]が0の）場所は、閉まっていてもよい */
-function closed(places, legs, stays, now) {
+export function closed(places, legs, stays, now) {
   let t = now
   return places.some((p, i) => {
     const arrive = new Date(+t + legs[i] * 1000)
@@ -103,7 +103,7 @@ export function stayFor(places, legs, now, budget, passing = []) {
  * places[i] は times の i+2 番目。0 が出発地、1 が行き先。
  * 戻り値 { stops: [{ place, travel, stay }], finalTravel }。作れなければ null。
  */
-export function plan(places, times, { ride, now, budget, gap, skip = [] }) {
+export function plan(places, times, { ride, now, budget, gap, skip = [], most = MAX_RIDE_POINTS }) {
   const far = (order, n) => {
     const near = i => i === 0 || i === 1 ? times.points[i] : places[i - 2]
     return [0, 1, ...order].every(i => distance(near(i), places[n - 2]) >= gap)
@@ -116,7 +116,7 @@ export function plan(places, times, { ride, now, budget, gap, skip = [] }) {
   const fresh = n => !order.some(i => places[i - 2].theme === places[n - 2].theme)
   if (ride) {
     // 少しずつ輪を広げ、選んだ時間をほぼ走って使い切る
-    for (let k = 0; k < MAX_RIDE_POINTS; k++) {
+    for (let k = 0; k < most; k++) {
       if (k >= RIDE_POINTS && sum(legsOf(order, times)) >= budget * .9) break
       const share = [0.65, 0.85][k] ?? 1
       const all = nodes.filter(n => !order.includes(n) && far(order, n)).map(n =>
@@ -139,6 +139,29 @@ export function plan(places, times, { ride, now, budget, gap, skip = [] }) {
   const chosen = order.map(i => places[i - 2]), legs = legsOf(order, times)
   const stay = ride ? 0 : stayFor(chosen, legs, now, budget)
   return { stops: chosen.map((place, i) => ({ place, travel: legs[i], stay })), finalTravel: legs.at(-1) }
+}
+
+/** コーヒーを飲んで休む時間 */
+export const coffeeBreak = budget => budget < 2 * 3600 ? MIN_STAY : 30 * 60
+/** atに着いてrest秒いる間、開いているか。営業時間が分からない店は、8時から18時とみなす */
+export function opens({ open = [8, 18] }, at, rest) {
+  const h = at.getHours() + at.getMinutes() / 60, to = open[1] > open[0] ? open[1] : open[1] + 24
+  return [h, h + 24].some(x => x >= open[0] && x + rest / 3600 <= to)
+}
+/** 道順 points（出発地、寄る場所…、到着地）の途中に入れるカフェを1軒選ぶ。遠回りが少なく、真ん中に近いほど良い。
+ * staysは寄る場所の滞在。戻り値の i は「points[i] の前に入れる」。本当の道は目安より遅く着くことが多いので、閉店まで余裕のある店にする。ちょうどよい店がなければ null */
+export function coffee(points, cafes, { mode, now, rest, stays = [], taken = [] }) {
+  const legs = points.slice(1).map((p, i) => estimate(points[i], p, mode)), total = sum(legs) + sum(stays)
+  let best = null, at = 0
+  legs.forEach((leg, n) => {
+    for (const place of cafes) {
+      const go = estimate(points[n], place, mode), extra = go + estimate(place, points[n + 1], mode) - leg
+      const cost = extra + Math.abs((at + go) / total - .5) * total * .3
+      if (extra <= total * .2 && !(best?.cost <= cost) && !taken.includes(place) && opens(place, new Date(+now + (at + go) * 1000), rest + (at + go) * .4)) best = { i: n + 1, place, cost }
+    }
+    at += leg + (stays[n] ?? 0)
+  })
+  return best
 }
 
 /** 同じ場所を使わないコースを、作れるだけ作る */

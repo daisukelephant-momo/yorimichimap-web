@@ -1,6 +1,6 @@
 // 候補の場所から、同じ道をなるべく戻らないコースを選ぶ。
-import { plans, shortlist, retrace, along, misses, around, tidy, long, split, distance } from './planner.js?v=b3994e644e'
-import { timeTable, travel, line, drive, mustAvoid, noHighway, Trouble } from './services.js?v=b3994e644e'
+import { plans, shortlist, retrace, along, misses, around, tidy, long, split, distance, closed, coffee, coffeeBreak, opens, MAX_RIDE_POINTS } from './planner.js?v=ea18b52ed7'
+import { timeTable, travel, line, drive, mustAvoid, noHighway, Trouble } from './services.js?v=ea18b52ed7'
 
 const FEW = 0.2, MANY = 0.35 // 同じ道を通る割合。FEWまでなら気にせず、MANYを超えたら他にない時だけ出す
 
@@ -50,7 +50,7 @@ async function settle(c, o, dest, mode, avoid) {
 }
 
 /** 寄れる場所をつなぐだけでは時間が余る時に、丸の中を大きく一周するコースを作る。輪の大きさを変えて、時間に合わせる */
-async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
+async function* rounds(places, { o, dest, mode, avoid, area, budget, turn, cup }) {
   const taken = []
   let size = 1
   for (const tilt of [0, 60, 120, 30, 90, 150]) {
@@ -58,10 +58,12 @@ async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
     for (let n = 0; n < 4; n++) {
       const seq = around(o, area, places, (tilt + turn) * Math.PI / 180, size, taken), stops = seq.filter(p => p.place).map(p => p.place)
       if (!stops.length) return
-      const { path: raw, time } = await drive([o, ...seq.map(p => p.place ? { ...p.place, thru: true } : { ...p, thru: true }), dest], opened(mode, o), mustAvoid(mode, avoid, o), false, true)
+      const mid = cup([o, ...seq.map(p => p.place ?? p), dest])
+      if (mid) { seq.splice(mid.i - 1, 0, { place: mid.place, stop: true }); stops.splice(0, stops.length, ...seq.filter(p => p.place).map(p => p.place)) }
+      const { path: raw, time } = await drive([o, ...seq.map(p => p.place ? { ...p.place, thru: !p.stop } : { ...p, thru: true }), dest], opened(mode, o), mustAvoid(mode, avoid, o), false, true)
       if (!raw.length) break
       const path = tidy(raw, stops), real = mode === 'bicycle' ? long(path) / (14 / 3.6) : time * long(path) / long(raw), used = real / budget, off = x => Math.abs(x.used - .97)
-      const made = { path, stops, time: real, used }
+      const made = { path, stops, time: real, used, mid }
       if (used <= 1.05 && (!best || off(made) < off(best))) best = made
       if (used > .9 && used <= 1.03) break
       const next = Math.min(1.7, Math.max(.2, size * Math.min(1.6, .97 / used)))
@@ -69,14 +71,19 @@ async function* rounds(places, { o, dest, mode, avoid, area, budget, turn }) {
       size = next
     }
     if (!best) continue
-    taken.push(...best.stops)
+    taken.push(...best.stops); cup.used(best.mid)
     const legs = split(best.path, best.stops, best.time), again = retrace(best.path)
-    yield { stops: best.stops.map((place, i) => ({ place, travel: legs[i], stay: 0 })), finalTravel: legs.at(-1), used: best.used, budget, path: best.path, again, rank: again, round: true }
+    yield { stops: best.stops.map((place, i) => ({ place, travel: legs[i], stay: place === best.mid?.place ? best.mid.stay : 0 })), finalTravel: legs.at(-1), used: best.used, budget, path: best.path, again, rank: again, round: true }
   }
 }
 
-/** tellには、どこまで進んだかを0〜1で知らせる */
-export async function courses(places, { o, dest, mode, ride, avoid, detour, now, area, count, turn = 0, tell = () => {} }) {
+/** tellには、どこまで進んだかを0〜1で知らせる。cafesがあれば、各コースの途中に1軒ずつ入れ、そこで休む時間を先に取っておく */
+export async function courses(places, { o, dest, mode, ride, avoid, detour, now, area, count, turn = 0, cafes = [], tell = () => {} }) {
+  const stay = coffeeBreak(detour), cups = []
+  cafes = cafes.filter(p => [.2, .35, .5, .65, .8].some(x => opens(p, new Date(+now + x * detour * 1000), stay)))
+  const pause = cafes.length ? stay : 0
+  const cup = (points, stays) => { const c = pause && coffee(points, cafes, { mode, now, rest: stay, stays, taken: cups }); return c ? { ...c, stay } : null }
+  cup.used = c => { if (c) cups.push(c.place) }
   const loop = area && distance(o, dest) < 50, ring = ride && loop, turnable = loop && (ride || mode === 'walk'), began = Date.now()
   // 経路のサービスは1回10地点までなので、候補を8か所ずつ3組に分ける
   let pool = places, direct
@@ -92,11 +99,18 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
     direct ??= Number.isFinite(times[0][1]) ? times[0][1] : await travel(o, dest, mode, avoid)
     if (!Number.isFinite(direct)) throw new Trouble('到着地までの道が見つかりませんでした。移動手段か到着地を変えてお試しください。')
     // 本当の道を引いてみて、どれくらい戻るかを測る
-    for (const c of plans(set, times, { ride, now, budget: direct + detour, gap: mode === 'walk' || area ? 150 : 500 })) {
+    for (const c of plans(set, times, { ride, now, budget: direct + detour - pause * 1.2, gap: mode === 'walk' || area ? 150 : 500, most: MAX_RIDE_POINTS - !!pause })) { // 経路のサービスに一度に渡せる数を超えないよう、カフェの分を空けておく。時間も、カフェまでの遠回りの分を少し多めに空ける
       if (enough()) break
       tell(.3 * Math.min(1, Math.max(good().length / count, made.length / (count * 3))))
-      const points = [o, ...c.stops.map(x => x.place), dest]
-      const path = await line(points, mode, avoid).catch(() => [])
+      let points = [o, ...c.stops.map(x => x.place), dest], path = []
+      const mid = cup(points, c.stops.map(x => x.stay))
+      if (mid) {
+        const stops = c.stops.toSpliced(mid.i - 1, 0, { place: mid.place, stay }), via = stops.map(x => x.place)
+        const way = await drive([o, ...via, dest], mode, avoid).catch(() => ({ path: [] })), legs = way.path.length ? split(way.path, via, way.time) : []
+        // カフェに寄ると次の場所が閉まるなら、寄らない
+        if (legs.length && !closed(via, legs, stops.map(x => x.stay), now)) { c.stops = stops.map((x, i) => ({ ...x, travel: legs[i] })); c.finalTravel = legs.at(-1); path = way.path; points = [o, ...via, dest]; cup.used(mid) }
+      }
+      if (!path.length) path = await line(points, mode, avoid).catch(() => [])
       if (!path.length && noHighway(mode, o)) continue // 高速を通らないと確かめられないコースは出さない
       const again = path.length ? retrace(path) : FEW
       // 時間がだいぶ余るコースは後回し
@@ -117,7 +131,7 @@ export async function courses(places, { o, dest, mode, ride, avoid, detour, now,
   if (turnable && list.filter(full).length < count) {
     try {
       tell(.3 + .7 * list.filter(full).length / count)
-      for await (const c of rounds(places, { o, dest, mode, avoid, area, budget: direct + detour, turn })) {
+      for await (const c of rounds(places, { o, dest, mode, avoid, area, budget: direct + detour - pause, turn, cup })) {
         if (c.again > MANY || list.some(x => full(x) && misses(c.path, x.path).share < .2)) continue // 出すコースと似すぎ
         list.push(await settle({ ...c, ...await steer(c.path, c.stops, mode, avoid, true) }, o, dest, mode, avoid))
         if (list.filter(full).length >= count || Date.now() - began > 45000) break // 待たせすぎない

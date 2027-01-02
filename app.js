@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=b3994e644e'
-import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=b3994e644e'
-import { courses, steer, SAME } from './courses.js?v=b3994e644e'
-import { pack, unpack } from './share.js?v=b3994e644e'
-import { record, same, put, shape, when } from './log.js?v=b3994e644e'
-import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=b3994e644e'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=ea18b52ed7'
+import { radius, buffer, estimate, distance, circle, approach, guide } from './planner.js?v=ea18b52ed7'
+import { courses, steer, SAME } from './courses.js?v=ea18b52ed7'
+import { pack, unpack } from './share.js?v=ea18b52ed7'
+import { record, same, put, shape, when } from './log.js?v=ea18b52ed7'
+import { areaName, search, suggest, plain, spots, describe, line, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=ea18b52ed7'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -20,7 +20,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d } catch {
 const save = (k, v) => { try { localStorage[k] = JSON.stringify(v) } catch { /* 保存できなくても使える */ } }
 
 // 初めて開いた時の状態。fromが空なら今いる場所から出発、destが空なら出発した場所に戻ってくる
-const FRESH = { from: null, hours: 2, timed: false, feelings: [], mode: 'motorcycle', ride: true, avoid: true, dest: null, center: null, course: null, courses: [], checked: [] } // checked＝「これでOK」を押した「その他の設定」
+const FRESH = { from: null, hours: 2, timed: false, feelings: [], coffee: [], mode: 'motorcycle', ride: true, avoid: true, dest: null, center: null, course: null, courses: [], checked: [] } // checked＝「これでOK」を押した「その他の設定」
 const { feeling: old, v, ...settings } = load('settings', {}) // 1つだけ選べた頃の設定も引き継ぐ
 if (v !== 2) delete settings.ride // 「通るだけ」が最初の設定になる前（2027-01-01）のものは、選び直したことにしない
 const s = {
@@ -48,6 +48,7 @@ function icon(name) {
 const PICS = ['car', 'motorcycle', 'bicycle', 'walk', 'camera', 'road', 'shuffle', 'popular', 'sights', 'view', 'water', 'town', 'temple', 'history', 'art', 'market', 'play', 'bath', 'here', 'search', 'flag', 'loop', 'log', 'help']
 function pic(name) {
   const i = PICS.indexOf(name), e = el('i', { className: 'pic', attrs: { 'aria-hidden': 'true' } })
+  if (i < 0) { e.style.background = `url(${name}.webp) center / contain no-repeat`; return e }
   e.style.backgroundPosition = `${i % 6 * 20}% ${Math.floor(i / 6) * 100 / 3}%`
   return e
 }
@@ -69,7 +70,7 @@ const main = (label, onclick, disabled = false) => el('button', { type: 'button'
 const note = (text, className = 'note') => el('p', { className }, text)
 const link = (label, className, href, onclick) => el('a', { className, href, target: '_blank', rel: 'noopener', onclick }, label)
 
-const saveSettings = () => save('settings', { v: 2, hours: s.hours, timed: s.timed, feelings: s.feelings, mode: s.mode, ride: s.ride, avoid: s.avoid, maps: s.maps })
+const saveSettings = () => save('settings', { v: 2, hours: s.hours, timed: s.timed, feelings: s.feelings, coffee: s.coffee, mode: s.mode, ride: s.ride, avoid: s.avoid, maps: s.maps })
 /** maxを渡すと、その数まで選べる。値が空の選択肢は「何も選ばない」 */
 function choice(title, options, key, max, then) {
   const id = title ? `c-${key}` : 'title', now = s[key]
@@ -462,13 +463,15 @@ const find = (more = false) => run('コースを最大3つ作っています', a
   const area = s.center && { center: s.center, radius: reach() }, extra = area ? approach(o, dest, area, mode) : 0
   step(5, 20)
   const within = async themes => (await spots(themes, area.center, area.radius)).filter(p => distance(p, area.center) <= area.radius)
-  const places = area ? await within(s.feelings.length ? s.feelings : AREA_THEMES).then(async a => s.feelings.length || a.length >= 6 ? a // 名所が少ない辺りの「おまかせ」は、近所の公園やお寺、カフェなども入れる
-    : [...a, ...(await within(['near']).catch(e => { if (a.length) return []; throw e })).filter(p => !a.some(q => q.local === p.local))]) : await spots(s.feelings, center, radius(want, mode, ride))
+  const kinds = [...s.feelings.length ? s.feelings : area ? AREA_THEMES : ['all'], ...s.coffee], cafe = p => s.coffee.length && p.group === 'cafe'
+  const all = area ? await within(kinds).then(async a => s.feelings.length || a.filter(p => !cafe(p)).length >= 6 ? a // 名所が少ない辺りの「おまかせ」は、近所の公園やお寺、カフェなども入れる
+    : [...a, ...(await within(['near']).catch(e => { if (a.length) return []; throw e })).filter(p => !a.some(q => q.local === p.local))]) : await spots(kinds, center, radius(want, mode, ride))
+  const places = all.filter(p => !cafe(p)), cafes = all.filter(cafe)
   const detour = want + extra
   step(20, 30)
   if (area && !places.length) throw new Trouble('この輪の中に、寄れる場所が見つかりませんでした。輪を別の辺りに動かすか、「寄りたい所」を変えてみてください。')
   const turn = more ? Math.random() * 180 : 0 // 「別の案」では、一周する輪の向きも変える
-  const make = used => courses(places.filter(p => !used.includes(p.local)), { o, dest, mode, ride, avoid, detour, now, area, count: COLORS.length, turn, tell: x => step(20 + 70 * x, Math.min(90, 40 + 70 * x)) })
+  const make = used => courses(places.filter(p => !used.includes(p.local)), { o, dest, mode, ride, avoid, detour, now, area, count: COLORS.length, turn, cafes, tell: x => step(20 + 70 * x, Math.min(90, 40 + 70 * x)) })
   let used = more ? [...s.used, ...s.courses.flatMap(c => c.stops.map(x => x.place.local))] : []
   let { direct, list } = await make(used)
   if (!list.length && used.length) ({ direct, list } = await make(used = [])) // 一巡したら最初から
@@ -481,7 +484,8 @@ const find = (more = false) => run('コースを最大3つ作っています', a
   step(100)
   await new Promise(ok => setTimeout(ok, 350)) // 100%が見えてから開く
   unless(mine)
-  s.sent = list.length < COLORS.length ? `${COLORS.length}つ作れず、${list.length}つだけになりました。輪を動かすか、時間や「寄りたい所」を変えると、増えることがあります` : more ? '別のコースにしました' : ''
+  const dry = s.coffee.length && list.filter(c => !c.stops.some(x => cafe(x.place))).length // カフェを入れられなかったコースの数
+  s.sent = dry ? `開いているカフェが近くになく、${dry < list.length ? 'カフェに寄らないコースもあります' : 'カフェなしのコースにしました'}` : list.length < COLORS.length ? `${COLORS.length}つ作れず、${list.length}つだけになりました。輪を動かすか、時間や「寄りたい所」を変えると、増えることがあります` : more ? '別のコースにしました' : ''
   s.used = used
   s.courses = list.map((c, i) => ({ ...c, extra, hours: s.hours, timed: s.timed, plan: want + (s.dest ? direct : 0), from: s.from, dest, loop: !s.dest, ride, mode, avoid, color: COLORS[i], madeAt: +now, arriveBy: +now + (direct + detour + buffer(direct)) * 1000 }))
   s.course = s.courses[0]; keepMade(s.course)
@@ -819,7 +823,8 @@ function feelView() {
   return {
     body: [title('どんな所に寄りたいですか？', full ? `${MAX_FEELINGS}つ選びました。外すには、もう一度押してください` : `${MAX_FEELINGS}つまで選べます。迷ったら「おまかせ」で`),
       choice('', [['', 'おまかせ', 'shuffle'], ...Object.entries(THEMES).map(([k, v]) => [k, v, k])], 'feelings', MAX_FEELINGS),
-      ...s.feelings.filter(f => ABOUT[f]).map(f => note(`${THEMES[f]}：${ABOUT[f]}`))],
+      ...s.feelings.filter(f => ABOUT[f]).map(f => note(`${THEMES[f]}：${ABOUT[f]}`)),
+      choice('コーヒー休憩', [['cafe', '途中で1か所、カフェに寄る', 'coffee']], 'coffee', 1)],
     bottom: [duo(stepBack(), agree('feel')), under(ANYTIME)],
   }
 }
@@ -857,10 +862,10 @@ function startView() {
   return {
     body: [!map && note('地図を表示できないため、今いる場所の近くで探します'),
       map && group('どの辺りへ出かけますか？', el('button', { type: 'button', className: 'tile done area', onclick: () => { if (Date.now() - opened > 500) rezone() }, attrs: { 'data-key': 'area' } }, el('i', { attrs: { 'aria-hidden': 'true' } }), el('b', {}, areaText), el('span', {}, '選び直す'), icon('back'))), ...planChoices(),
-      el('div', { className: 'places' }, group('どこからどこへ？', tile('出発地', s.from?.name ?? '今いる場所', 'from', s.from ? 'flag' : 'here', true), tile('到着地', s.dest?.name ?? (s.from ? '出発地に戻る' : ['今いる場所', el('wbr'), 'に戻る']), 'where', s.dest ? 'flag' : 'loop', true)), group(['その他の設定', el('small', {}, '（オプション）')], s.mode !== 'walk' && tile('楽しみ方', s.ride ? [OUTING[s.mode], el('wbr'), 'のみ'] : '各場所で観光', 'fun', s.ride ? 'road' : 'camera', s.checked.includes('fun')), tile('寄りたい所', feelingsText(), 'feel', s.feelings[0] ?? 'shuffle', s.checked.includes('feel'))))],
+      el('div', { className: 'places' }, group('どこからどこへ？', tile('出発地', s.from?.name ?? '今いる場所', 'from', s.from ? 'flag' : 'here', true), tile('到着地', s.dest?.name ?? (s.from ? '出発地に戻る' : ['今いる場所', el('wbr'), 'に戻る']), 'where', s.dest ? 'flag' : 'loop', true)), group(['その他の設定', el('small', {}, '（オプション）')], s.mode !== 'walk' && tile('楽しみ方', s.ride ? [OUTING[s.mode], el('wbr'), 'のみ'] : '各場所で観光', 'fun', s.ride ? 'road' : 'camera', s.checked.includes('fun')), tile('寄りたい所', s.coffee.length ? [feelingsText(), el('wbr'), '＋', el('i', { className: 'cup', attrs: { role: 'img', 'aria-label': 'カフェ' } })] : feelingsText(), 'feel', s.feelings[0] ?? 'shuffle', s.checked.includes('feel'))))],
     bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))),
       el('div', { id: 'zone' }, el('h1', {}, 'エリアを決めてください'), duo(backTo(unzone), main('このエリアにする', () => { if (Date.now() - opened > 400) expand() })), homeLink()),
-      el('div', { id: 'ready' }, el('h1', {}, size), note(`${s.from?.name ?? '今いる場所'} → ${s.dest?.name ?? (s.from ? '出発地に戻る' : '今いる場所に戻る')} ・ ${feelingsText()}`),
+      el('div', { id: 'ready' }, el('h1', {}, size), note(`${s.from?.name ?? '今いる場所'} → ${s.dest?.name ?? (s.from ? '出発地に戻る' : '今いる場所に戻る')} ・ ${feelingsText()}${s.coffee.length ? '＋カフェ' : ''}`),
         quiet('設定を編集する', raise), duo(backTo(unpick), main('コースを作る', () => away ? decide() : find())), homeLink()),
       duo(backTo(unpick), main('コースを作る', () => { if (Date.now() - opened > 500) away ? decide() : find() })), homeLink()], // 「このエリアにする」の続けて2回押しで、作り始めないように
   }
@@ -934,7 +939,7 @@ const moreText = () => high() ? '閉じる' : 'コースの詳細を見る'
 const arrivals = (c, at = c.madeAt) => { const start = at; return [...c.stops, { travel: c.finalTravel, stay: 0 }].map(x => { const then = at + x.travel * 1000; at = then + x.stay * 1000; return clock(then, start) }) }
 
 function courseView() {
-  const c = s.course, stays = c.stops.some(x => x.stay), swap = i => { const n = toggleStay(c, i); s.courses = s.courses.map(x => x === c ? n : x); s.course = n; draw() }, spent = courseTime, times = arrivals(c)
+  const c = s.course, stays = c.stops.some(x => x.stay), sights = c.stops.some(x => x.stay && x.place.group !== 'cafe'), swap = i => { const n = toggleStay(c, i); s.courses = s.courses.map(x => x === c ? n : x); s.course = n; draw() }, spent = courseTime, times = arrivals(c)
   pins([...c.from && !c.loop ? [{ ...c.from, ...START }] : [], ...c.stops.map((x, i) => ({ ...x.place, kind: 'stop', mark: String(i + 1) })), { ...c.dest, kind: 'goal' }], s.courses.map(x => ({ path: x.path, color: x.color, on: x === c })))
   return {
     body: [el('div', { className: 'choice courses', attrs: { role: 'group', 'aria-label': 'コースを選ぶ' } }, s.courses.map((x, i) => {
@@ -942,7 +947,7 @@ function courseView() {
         b.style.setProperty('--c', x.color)
         return b
       }), el('button', { id: 'other', type: 'button', className: 'tall', attrs: { 'aria-label': '別のコースを作る' }, onclick: () => sure('新しくコースを\n作り直しますか？', '時間や乗りものの設定は残ります', '作り直す', () => find(true)) }, icon('shuffle'), '別のコース')),
-      el('div', {}, el('h1', { className: 'via' }, c.stops.map(x => x.place.name).join(' → ')), note(`${stays ? `${MODES[c.mode]}で観光` : `${OUTING[c.mode]}のみ`} ・ ${clock(c.madeAt + spent(c) * 1000, c.madeAt)}ごろ${c.loop ? 'に戻る' : '到着'}`), c.extra > 600 && note(`丸までの行き帰り 約${minutes(c.extra)}を足しています`), gap(c)),
+      el('div', {}, el('h1', { className: 'via' }, c.stops.map(x => x.place.name).join(' → ')), note(`${sights ? `${MODES[c.mode]}で観光` : OUTING[c.mode] + (stays ? '＋コーヒー休憩' : 'のみ')} ・ ${clock(c.madeAt + spent(c) * 1000, c.madeAt)}ごろ${c.loop ? 'に戻る' : '到着'}`), c.extra > 600 && note(`丸までの行き帰り 約${minutes(c.extra)}を足しています`), gap(c)),
       el('ol', { className: 'stops' }, stopRow(c.from?.name ?? '出発する場所', `${clock(c.madeAt)} 出発`, '発'), c.stops.map((x, i) => stopRow(x.place.name, `${times[i]}ごろ着 ・ 移動${minutes(x.travel)}${x.stay ? ` ・ 滞在${minutes(x.stay)}` : ''}`, String(i + 1), x.place, stayChoice(x, i, () => swap(i)))),
         stopRow(c.loop ? `${c.dest.name}に戻る` : c.dest.name, `${times.at(-1)}ごろ着 ・ 移動${minutes(c.finalTravel)}`)),
       fromNote(c),
