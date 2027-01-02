@@ -92,9 +92,14 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; margin-bottom: 8px }
 .search .quiet { align-self: center }
 .maplibregl-ctrl-attrib-button::before { content: ""; position: absolute; inset: -10px } /* 小さい絵でも、指で押しやすいように */
 .search .icon { color: var(--slate) }
-button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: left } /* 旗の画面の一番上。下の画面を上げた時も、同じ所に残る */
+button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: left } /* 旗の画面の、見出しの下。下の画面を上げた時も、同じ所に残る */
 .search:focus-within { outline: 2px solid var(--go); outline-offset: -2px }
-#body .search { position: sticky; top: 0; z-index: 1; flex: none; box-shadow: 0 0 0 20px #fff } /* 一覧を動かしても、検索の箱は上に残す */
+.tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -8px }
+.tags button { position: relative; display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 18px; background: var(--tile); font-size: 14px; font-weight: 600 }
+.tags .icon { width: 16px; height: 16px; color: var(--go) }
+.tags button::after { content: ""; position: absolute; inset: -4px }
+.tags button:disabled { opacity: .5 }
+#body form.search { position: sticky; top: 0; z-index: 1; flex: none; box-shadow: 0 0 0 20px #fff; clip-path: inset(0 -20px -20px) } /* 一覧を動かしても、検索の箱は上に残す */
 [data-keys][data-screen=search] #page { inset: var(--pan) 0 auto; height: var(--seen); --high: calc(var(--seen) - env(safe-area-inset-top) - 60px); --slot: 0px }
 [data-keys][data-screen=search] #bottom .under { display: none }
 .search input { flex: 1; min-width: 0; min-height: 52px; outline: 0; appearance: none }
@@ -171,6 +176,7 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 /* 跳ねて取るコインと、取った数 */
 .coin, #purse::before { width: 30px; height: 30px; background: url(coin.webp) center / contain no-repeat }
 .coin { position: absolute; margin: 0 0 -15px -15px; animation: spin .55s ease-in-out infinite alternate }
+.coin.lost { z-index: 2 } /* こぼれるのが見えるよう、カタツムリの手前に */
 .coin.got { animation: got .35s ease-out both }
 /* よける穴と石ころ。道の上、カタツムリの後ろ */
 .hole { position: absolute; bottom: 0; height: 35px; box-sizing: border-box; translate: -50% 0; border: solid #7d4f25; border-width: 0 4px; background: linear-gradient(#f6faf3 7px, #4a3120 7px, #120b07 70%) }
@@ -214,6 +220,11 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 [data-kind=rich] #cheer small { font-size: 22px }
 #rider { transform-origin: 50% 100% }
 /* 雨の日。空を暗くして、手前に雨を降らせる */
+.coin.big { scale: 1.6 } /* まねきねこの、5枚分のコイン */
+/* 大群モード。仲間のカタツムリは、乗りものの後ろに描く */
+[data-kind=herd] #track { --sky: linear-gradient(100deg, #ffd9d0, #ffeec0 28%, #d8f2cd 52%, #cde7f8 76%, #e6d8f6) !important }
+.pal { position: absolute; left: -58px; bottom: calc(11px + var(--soil)); width: 116px; height: 116px; transform-origin: 50% 100% }
+.pal img { position: absolute; left: -45px; bottom: -10.2px; width: 174.7px; height: 174.7px; max-width: none; animation: bump .26s ease-in-out infinite alternate }
 [data-kind=rain] #track { --sky: linear-gradient(#aebfcb, #dbe5ea) !important; background: linear-gradient(#9f8a74, #75604c) bottom / 100% 27px no-repeat, var(--sky) }
 [data-kind=rain] #track:not(.goal)::after { content: ""; position: absolute; z-index: 1; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='72'%3E%3Cpath d='M12 4l-4 15M34 20l-4 15M20 44l-4 15M44 54l-4 15' stroke='%23587890' stroke-opacity='.55' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); animation: rain .32s linear infinite; pointer-events: none }
 @keyframes rain { to { background-position: -19px 72px } }
@@ -255,6 +266,7 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 #veil { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; justify-content: center; align-items: end; height: 112px; padding-bottom: 12px; background: linear-gradient(#fff0, #fffffff2 62%, #fff); pointer-events: none; transform: translateY(calc(var(--low, 300px) - var(--room, 168px) - 104px)); transition: transform .24s cubic-bezier(.2, .9, .25, 1) }
 [data-sheet=high] #veil { transform: translateY(calc(var(--high) - var(--room, 168px) - 104px)) }
 [data-sheet=down] #veil { visibility: hidden }
+[data-sheet=down]:not([data-base=start]) #bottom::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 48px; background: linear-gradient(#fff0, #ffffffe6 85%, #fff); pointer-events: none } /* 下げている間も、続きがあると分かるように、少しのぞかせて薄く消す */
 #sheet:has(#veil:not([hidden])) #body::after { height: calc(var(--room) + 70px) }
 /* 開け閉めは、決定のボタンと見分けが付くように小さなピルにする。押せる範囲は広いまま */
 #more { position: relative; align-self: end; pointer-events: auto; gap: 7px; min-height: 34px; padding: 0 14px; border: 1.5px solid var(--go); border-radius: 17px; background: #fff; font-size: 14px } /* 画面を移らず、その場で開くだけなので、ほかのボタンと違う緑の線 */
@@ -380,7 +392,7 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { top: calc(100% - 20px) } 
 [data-base=start] #gear { display: grid }
 body:has(#body .gauge):has(#bottom:not([data-zone])) :is(#gear, #locate) { visibility: hidden } /* ゲージが出て地図が狭い時は、右上のブックマークと重なるので隠す */
 @media (prefers-reduced-motion: reduce) { #say, #far { animation: none } }
-@media (max-width: 350px) { #say { padding-inline: 10px } #title, :is(#zone, #ready) h1 { font-size: 18px } .step { gap: 6px } .step .pic { width: 36px; height: 36px } .step ~ .note { font-size: 12px } }
+@media (max-width: 350px) { #zone .step .pic { display: none } .tags { gap: 6px } .tags button { gap: 4px; padding: 0 8px; font-size: 13px } .tags .icon { width: 14px; height: 14px } #say { padding-inline: 10px } #title, :is(#zone, #ready) h1 { font-size: 18px } .step { gap: 6px } .step .pic { width: 36px; height: 36px } .step ~ .note { font-size: 12px } }
 #zone h1 { font-size: min(4.15vw, 24px) } /* 長いので、どの幅でも1行に収める */
 /* 左上＝1つ前へ戻る、右上＝履歴（最初の画面）。*/
 body { --under: 8px }
