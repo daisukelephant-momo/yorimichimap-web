@@ -36,10 +36,10 @@ try {
 <link rel="preload" as="image" href="title.webp">
 <link rel="preload" as="image" href="begin.webp">
 <link rel="preload" as="image" href="pics.webp">
-<link rel="stylesheet" href="style.css?v=8aabbf5c26">
-<link rel="stylesheet" href="opening.css?v=8aabbf5c26">
+<link rel="stylesheet" href="style.css?v=eae6d89256">
+<link rel="stylesheet" href="opening.css?v=eae6d89256">
 <script defer src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha384-X6kbdejl82fAIaiA17OIV7LfhWyT6rQvwuUjE6h1+vcrMM+DMjVkzy6lgHDrNksF" crossorigin="anonymous"></script>
-<script type="module" src="app.js?v=8aabbf5c26"></script>
+<script type="module" src="app.js?v=eae6d89256"></script>
 </head>
 <body data-screen="start" data-base="start">
 <!-- 絵: Phosphor Icons (MIT) -->
@@ -124,11 +124,11 @@ try {
 <!-- 初めて開いた時のチュートリアル。本物の画面と同じ色と形の、小さな動く絵で見せる -->
 <template id="guide">
 <section><div class="demo picks" aria-hidden="true"><span>1時間</span><span class="hit">2時間</span><span>3時間</span><span>半日</span><span><i class="pic" style="background-position:0% 0%"></i>車</span><span><i class="pic" style="background-position:20% 0%"></i>バイク</span><span class="hit"><i class="pic" style="background-position:40% 0%"></i>自転車</span><span><i class="pic" style="background-position:60% 0%"></i>徒歩</span><i class="touch"></i></div><h2>時間と乗りものを選ぶ</h2><p class="note">選んだ時間だけ、わざと遠回りします</p></section>
-<section><div class="demo paper aims" aria-hidden="true"><div class="drift"><svg><use href="#i-land"/></svg><b>行きたい辺り</b></div><i class="hoop"></i><i class="touch"></i></div><h2>出発地・到着地・可動範囲を決める</h2><p class="note">地図を指で動かして合わせます</p></section>
+<section><div class="demo paper aims" aria-hidden="true"><div class="drift"><svg><use href="#i-land"/></svg><b>行きたい辺り</b></div><i class="hoop"></i><i class="touch"></i></div><h2>出発地・到着地・範囲を決める</h2><p class="note">地図を指で動かして合わせます</p></section>
 <section><div class="demo paper three" aria-hidden="true"><svg><use href="#i-land"/></svg><svg viewBox="0 0 320 130" fill="none" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path pathLength="1" stroke="#8b3fc4" d="M160 98h96V40h-58V20h-38Z"/><path pathLength="1" stroke="#2563c9" d="M160 98v20H72V74H40V44h120Z"/><path pathLength="1" stroke="#cc4919" d="M160 98H98V58H76V24h66v34h66v40Z"/></svg><p><span class="hit"><i style="background:#cc4919"></i>コース1</span><span><i style="background:#2563c9"></i>コース2</span><span><i style="background:#8b3fc4"></i>コース3</span></p></div><h2>コースを1つ選ぶ</h2><p class="note">最大3つ。待つ間はコイン取りで遊べます</p></section>
 <section><div class="demo paper leave" aria-hidden="true"><svg><use href="#i-land"/></svg><b><svg class="icon"><use href="#i-google"/></svg>Googleマップに送る</b><i class="road"></i><img src="ride-bicycle.webp" alt=""><svg class="icon goal"><use href="#i-flag"/></svg><i class="touch"></i></div><h2>地図アプリに送って、出発</h2><p class="note">道案内は地図アプリがします</p></section>
 </template>
-<dialog id="over" aria-labelledby="title"><div tabindex="-1" autofocus></div><p id="legend" hidden>緑の丸が、下の時間と乗りもので<br>回れる範囲（可動範囲）です</p></dialog>
+<dialog id="over" aria-labelledby="title"><div tabindex="-1" autofocus></div><p id="legend" hidden>緑の丸が、下の時間と乗りもので<br>回れる範囲です</p></dialog>
 <div id="busy" role="status" hidden><div><svg id="think" viewBox="0 0 200 112" aria-hidden="true"><g><circle cx="52" cy="48" r="26"/><circle cx="80" cy="30" r="27"/><circle cx="116" cy="28" r="26"/><circle cx="148" cy="46" r="27"/><circle cx="120" cy="62" r="25"/><circle cx="82" cy="63" r="25"/><circle cx="100" cy="46" r="32"/><circle cx="146" cy="88" r="8"/><circle cx="142" cy="105" r="5"/></g><text id="percent" x="100" y="57" text-anchor="middle"></text></svg><b id="purse" aria-hidden="true">0</b><div id="track"><b id="cheer">ゴール！</b><b id="up"></b><i id="pole" aria-hidden="true"></i><b id="here">ここをタップ！<small>長押しで大ジャンプ</small></b><span id="rider"><i class="wheel"></i><i class="wheel"></i><img src="snail.webp" alt="" width="116" height="116"></span><svg viewBox="0 0 300 14" aria-hidden="true"><path d="M0 8q10-9 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0"/></svg></div><span id="busyText"></span><small id="tip"></small></div></div>
 <script>
   // お楽しみ：1万回に1回は大群、1500回に1回は金ピカ、20回に1回はリアルなカタツムリが出る

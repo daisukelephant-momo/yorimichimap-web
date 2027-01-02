@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=8aabbf5c26'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=8aabbf5c26'
-import { courses, steer, SAME } from './courses.js?v=8aabbf5c26'
-import { pack, unpack } from './share.js?v=8aabbf5c26'
-import { record, same, put, shape, when } from './log.js?v=8aabbf5c26'
-import { search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble, addressOf } from './services.js?v=8aabbf5c26'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=eae6d89256'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=eae6d89256'
+import { courses, steer, SAME } from './courses.js?v=eae6d89256'
+import { pack, unpack } from './share.js?v=eae6d89256'
+import { record, same, put, shape, when } from './log.js?v=eae6d89256'
+import { search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble, addressOf } from './services.js?v=eae6d89256'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const MODES = { car: '車', motorcycle: 'バイク', bicycle: '自転車', walk: '徒歩' }
@@ -57,7 +57,7 @@ const minutes = t => {
   return m < 60 ? `${m}分` : `${Math.floor(m / 60)}時間${m % 60 ? `${m % 60}分` : ''}`
 }
 /** ボタンの言葉に付けるアイコン。同じ言葉には、どの画面でも同じものが付く。絵（pic）は設定の項目だけに使う */
-const SIGNS = { 'これでOK': 'check', 'ここにする': 'flag', 'ここから出発': 'pin', '今いる場所から出発': 'pin', '地図にピンを立てる': 'flag', 'この範囲にする': 'ring', '設定を編集する': 'tune',
+const SIGNS = { 'これでOK': 'check', 'ここにする': 'flag', 'ここから出発': 'pin', '今いる場所から出発': 'pin', '地図にピンを立てる': 'flag', 'この範囲にする': 'ring',
   'この条件でコースを作る': 'route', '自分でコースを作る': 'route', 'やめる': 'close', '作らずに戻る': 'back', '再生成する': 'redo', '消す': 'trash', '履歴から消す': 'trash', '編集する': 'pencil', '戻る': 'back', 'もう一度条件を選ぶ': 'tune', '選び直す': 'tune', 'はじめる': 'check', '友達に送る': 'send', 'このアプリを友達に教える': 'send' }
 /** 「|」の所で2行にする言葉。ほかでは折り返さない */
 const words = text => el('span', {}, text.split('|').flatMap((x, i) => i ? [el('wbr'), x] : [x]))
@@ -300,7 +300,6 @@ function settle() {
 }
 /** エリアが決まったら、下の画面を出す */
 function expand() {
-  if (!zoning()) return raise()
   s.center ??= hub() ?? null; set = true; draw(); raise()
 }
 /** コースを作る。着けない時間なら、その場で変えてもらう */
@@ -889,7 +888,7 @@ function drawSay() {
   hushing = setTimeout(hushSay, stay)
 }
 /** 看板と、選ぶ画面の✕。戻るボタンは地図の上には置かず、一番下の左（stepBack）だけ */
-const STEPS = ['基本|設定', '出発地を|決める', '到着地を|決める', '可動範囲を|動かす', '設定を|確認する']
+const STEPS = ['基本|設定', '出発地を|決める', '到着地を|決める', '範囲を|決める', '設定を|確認する']
 function drawNav() {
   const back = backward(), home = placing(), rec = s.shared?.mine && s.shared.rec
   $('back').hidden = !back || !document.body.hasAttribute('data-over') || s.page === 'help' || first()
@@ -1056,9 +1055,9 @@ function startView() {
       ...planChoices(),
       el('div', { className: 'places' }, group('どこからどこへ？', tile('出発地', s.from ? shortName(s.from) : '今いる場所', 'from', s.from ? 'step-leave' : 'here', true), tile('到着地', s.dest ? shortName(s.dest) : (s.from ? '出発地に戻る' : ['今いる場所', el('wbr'), 'に戻る']), 'where', s.dest ? 'flag' : 'round', true)), group(['その他の設定', el('small', {}, '（オプション）')], s.mode !== 'walk' && tile('楽しみ方', s.ride ? [OUTING[s.mode], el('wbr'), 'のみ'] : '各場所で観光', 'fun', s.ride ? 'road' : 'camera', s.checked.includes('fun')), tile('寄りたい所', s.coffee.length ? [feelingsText(), el('wbr'), '＋', el('i', { className: 'cup', attrs: { role: 'img', 'aria-label': 'カフェ' } })] : feelingsText(), 'feel', s.feelings[0] ?? 'shuffle', s.checked.includes('feel'))))],
     bottom: [s.trouble && el('div', { className: 'row' }, [['東京駅から試す', TOKYO], ['バンコクから試す', BANGKOK]].map(([label, p]) => quiet(label, () => { s.start = p; me = null; s.center = p; showMe(p); s.error = ''; s.trouble = false; draw() }))),
-      el('div', { id: 'zone' }, stepTitle('area', 4, '可動範囲を動かしてください'), note('緑の丸の中で、遠回りのコースを作ります'), duo(backTo(() => decide('where')), main('この範囲にする', () => { if (Date.now() - opened > 400) expand() })), homeLink()),
+      el('div', { id: 'zone' }, stepTitle('area', 4, '遠回りする範囲を決めてください'), note('地図を動かして、緑の丸を合わせてください'), duo(backTo(() => decide('where')), main('この範囲にする', () => { if (Date.now() - opened > 400) expand() })), homeLink()),
       el('div', { id: 'ready' }, stepTitle('check', 5, size), el('p', { className: 'note' }, s.from ? shortName(s.from) : '今いる場所', ' → ', s.dest ? shortName(s.dest) : s.from ? '出発地に戻る' : '今いる場所に戻る', ` ・ ${feelingsText()}${s.coffee.length ? '＋カフェ' : ''}`),
-        quiet('設定を編集する', raise), duo(backTo(unpick), main('この条件でコースを作る', build)), homeLink()),
+        duo(backTo(unpick), main('この条件でコースを作る', build)), homeLink()),
       duo(backTo(unpick), main('この条件でコースを作る', () => { if (Date.now() - opened > 500) build() })), homeLink()], // 「この範囲にする」の続けて2回押しで、作り始めないように
   }
 }
@@ -1085,7 +1084,7 @@ const helpView = () => ({
     quiet('絵で見る', () => go('guide')),
     el('ol', { className: 'help' }, ['時間と乗りものを選ぶ', '出発地と到着地を決める', '緑の丸を、行きたい辺りに合わせる', '好きなコースを地図アプリに送る'].map(x => el('li', {}, x))),
     el('div', {}, el('h2', {}, '間違えた時は'), note('「戻る」で、1つずつ戻れます。出発地・到着地・緑の丸は、長押しでも動かせます。')),
-    el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。'), note('検索した言葉と現在地は、地図の無料サービス（OpenStreetMapや国土地理院など）に送られます。'), note('履歴は、このスマホの中だけに残ります。')),
+    el('div', {}, el('h2', {}, '気をつけること'), note('運転中や歩行中は操作しないでください。自転車では、通れない道や階段を避けてください。'), note('検索した言葉と現在地は、地図の無料サービス（OpenStreetMapや国土地理院など）に送られます。'), note('履歴は、このスマホの中だけに残ります。')),
     quiet('このアプリを友達に教える', () => send('遠回りナビ：時間と場所を選ぶと遠回りコースができて、Googleマップに送れます', PAGE))],
   bottom: [duo(stepBack())],
 })
@@ -1099,7 +1098,7 @@ function gap(c) {
 }
 /** 地図アプリへ送り出す前に、知っておいてほしいこと。画面には並べず、送る時のダイアログだけに出す */
 const heeds = ([to, , mode, , from]) => [
-  mode === 'bicycle' ? '自転車は「徒歩」の案内で開きます。実際はもっと早く着きます。通れない道や階段は避けてください' : mapsMode(mode, to) !== mode && `この国では、${MODES[mode]}も「${MODES[mapsMode(mode, to)]}」の案内で開きます`,
+  mode === 'bicycle' ? '自転車は「徒歩」の案内で開きます\n実際は、もっと早く着きます' : mapsMode(mode, to) !== mode && `この国では、${MODES[mode]}も「${MODES[mapsMode(mode, to)]}」の案内で開きます`,
   from && '出発地に着いてから、案内を始めてください'].filter(Boolean).map(x => el('b', {}, x))
 const APPLE = /iPhone|iPad|Macintosh/.test(navigator.userAgent)
 /** 「設定」でAppleマップを選んでいても、Appleマップは車しか案内できないので、ほかはGoogleマップに送る */
@@ -1257,10 +1256,10 @@ function startSheet() {
   const box = $('sheet')
   box.append(el('button', { id: 'gear', type: 'button', onclick: () => go('settings'), attrs: { 'aria-label': '設定' } }, icon('gear')), el('button', { id: 'locate', type: 'button', onclick: locate, attrs: { 'aria-label': '現在地を表示' } }, icon('here')))
   let y0 = null, t0, base, drag
-  box.addEventListener('click', e => { if (placing() && step === 'down' && !e.target.closest('button, a')) expand() }) // 下げてある時は、余白を押しても広がる
-  $('grip').onclick = () => searching() ? lowerSearch() : document.body.hasAttribute('data-drag') ? rise() : lowered() ? expand() : sheet(step === 'down' ? steps.at(-2) : step === 'high' && steps.includes('low') ? 'low' : steps.at(-1))
+  box.addEventListener('click', e => { if (set && placing() && step === 'down' && !e.target.closest('button, a')) raise() }) // 下げてある時は、余白を押しても広がる。4番（範囲を決める）では、ボタンを押すまで5番へ進まない
+  $('grip').onclick = () => searching() ? lowerSearch() : document.body.hasAttribute('data-drag') ? rise() : zoning() ? null : lowered() ? raise() : sheet(step === 'down' ? steps.at(-2) : step === 'high' && steps.includes('low') ? 'low' : steps.at(-1))
   const grab = e => {
-    if (steps.length < 2 && !searching() || e.touches.length > 1) return
+    if (steps.length < 2 && !searching() || e.touches.length > 1 || zoning()) return
     for (const type of ['touchmove', 'touchend', 'touchcancel']) e.target.addEventListener(type, stray, { passive: false })
     y0 = e.touches[0].clientY; t0 = e.timeStamp; drag = 0; base = new DOMMatrix(getComputedStyle(box).transform).m42
     heights.high = box.offsetHeight // キーボードが出入りして、変わっていることがある
@@ -1286,7 +1285,7 @@ function startSheet() {
       const next = go && ahead.length ? ahead.reduce((a, b) => off(b) < off(a) ? b : a) : step
       if (go && drag > 0 && searching()) lowerSearch()
       else if (go && drag < 0 && !ahead.length && s.page === 'pick') openSearch(false) // 旗の画面をもっと上げると、検索になる
-      else if (next !== 'down' && zoning()) expand(); else sheet(next)
+      else sheet(next)
     }
     y0 = null
   }

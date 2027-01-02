@@ -290,7 +290,7 @@ button.search { width: 100%; min-height: 52px; color: var(--slate); text-align: 
 #legend { position: fixed; left: 50%; width: max-content; margin: 0; padding: 7px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.45; text-align: center; translate: -50% 0; box-shadow: 0 2px 8px #17262b59; animation: dim .5s .25s ease-out backwards }
 #over:not([data-first]) #legend { visibility: hidden }
 #legend[hidden] { display: none }
-#over[data-first]::backdrop { background: #17262b24 } /* 時間と乗りものの画面は、丸がどう変わるか見えるように、地図をあまり暗くしない */
+#over[data-first]::backdrop { background: none } /* 時間と乗りものの画面は、丸がどう変わるか見えるように、地図を暗くしない */
 #over #history { position: fixed; right: max(12px, calc(50vw - 248px)) }
 /* 消える前の確認。画面の真ん中に出す */
 #ask { width: min(340px, calc(100% - 40px)); margin: auto; padding: 24px 16px 16px; border: 0; border-radius: 24px; background: #fff; color: inherit; text-align: center }
@@ -341,7 +341,7 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 #over[data-page=plan] > :first-child { gap: 14px }
 /* 基本設定の間は、地図は見るだけ。触れないと分かるように、地図だけ色をなくす（丸と札は緑のまま） */
 #map canvas { transition: filter .4s }
-[data-screen=plan] #map canvas { filter: grayscale(.3) brightness(.85) } /* 色を70%残し、黒を15%重ねた明るさ */
+[data-screen=plan] #map canvas { filter: grayscale(.3) } /* 色を70%残す */
 [data-screen=plan] #area .icon { display: none }
 #over[data-page=plan] h2 { font-size: min(15px, 4.1vw) } /* 見出しは「基本設定」。その下の小さい見出し */
 #history { position: absolute; z-index: 3; right: 12px; top: calc(env(safe-area-inset-top) + 17px); width: 46px; height: 50px; padding: 0; display: none; place-items: center; filter: drop-shadow(0 2px 3px #17262b59) } /* 看板と上端・下端をそろえる */
@@ -391,7 +391,7 @@ body:has(#bottom:not([data-zone])) [data-flip] #area { visibility: hidden } /* �
 body:has(#body .gauge):has(#bottom:not([data-zone])) :is(#gear, #locate) { visibility: hidden } /* ゲージが出て地図が狭い時は、右上のブックマークと重なるので隠す */
 @media (prefers-reduced-motion: reduce) { #say, #far { animation: none } }
 @media (max-width: 350px) { #say { padding-inline: 10px } #title, :is(#zone, #ready) h1 { font-size: 18px } .step { gap: 6px } .step .pic { width: 36px; height: 36px } .step ~ .note { font-size: 12px } }
-#zone h1 { font-size: min(4.9vw, 24px) } /* 長いので、どの幅でも1行に収める */
+#zone h1 { font-size: min(4.6vw, 24px) } /* 長いので、どの幅でも1行に収める */
 /* 左上＝1つ前へ戻る、右上＝履歴（最初の画面）。*/
 body { --under: 8px }
 #back { position: absolute; z-index: 6; left: 12px; top: calc(env(safe-area-inset-top) + var(--under)); display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 16px 0 12px; border: 1.5px solid var(--go); border-radius: 23px; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40; font-size: 16px; font-weight: 600; white-space: nowrap }
@@ -424,8 +424,9 @@ body { --under: 8px }
 @media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #body { transition: none } }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }
 :is(#zone, #ready) { width: 100%; text-align: left }
-#ready > .quiet, .quiet.wide { display: flex; justify-content: center; width: 100%; min-height: 48px; margin: 12px 0 8px; border: 1.5px solid var(--go); border-radius: 16px; background: #fff; font-size: 16px } /* #moreと同じ、その場で開くボタンの緑の線 */
-#zone .duo { margin-top: 14px }
+.quiet.wide { display: flex; justify-content: center; width: 100%; min-height: 48px; margin: 12px 0 8px; border: 1.5px solid var(--go); border-radius: 16px; background: #fff; font-size: 16px } /* #moreと同じ、その場で開くボタンの緑の線 */
+body:has(#bottom[data-zone=area]) #grip { visibility: hidden } /* 4番は上げ下げできないので、つまみを出さない */
+:is(#zone, #ready) .duo { margin-top: 14px }
 /* 地図アプリに送るボタンを2つ並べる時 */
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
 /* 決定ボタンの下に置く、控えめなボタン */
@@ -583,7 +584,7 @@ p.under { align-items: flex-start; padding-top: 4px; color: var(--slate); font-s
 /* 地図アプリへ送り出す時の絵 */
 #ask.off::before { content: ""; display: block; height: 132px; margin-bottom: 14px; background: url(send-off.webp) center / contain no-repeat }
 #ask.off h2 { font-size: min(20px, 5vw) }
-#ask.off .note { white-space: pre-line; word-break: keep-all }
+#ask.off .note { white-space: pre-line; overflow-wrap: anywhere } /* keep-all は使わない。iPhoneでは「。」の後でも折り返さず、はみ出す */
 #ask.off .note b { display: block; margin-top: 10px; color: var(--route); line-height: 1.5 }
 #ask .send { white-space: nowrap }
 #ask .shut .icon { width: 18px; height: 18px }
