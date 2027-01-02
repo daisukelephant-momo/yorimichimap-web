@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=868725b10f'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=868725b10f'
-import { courses, steer, SAME } from './courses.js?v=868725b10f'
-import { pack, unpack } from './share.js?v=868725b10f'
-import { record, same, put, shape, when } from './log.js?v=868725b10f'
-import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=868725b10f'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=8f7a215d9b'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=8f7a215d9b'
+import { courses, steer, SAME } from './courses.js?v=8f7a215d9b'
+import { pack, unpack } from './share.js?v=8f7a215d9b'
+import { record, same, put, shape, when } from './log.js?v=8f7a215d9b'
+import { areaName, search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble } from './services.js?v=8f7a215d9b'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const ABOUT = { popular: '飲食店を除いて、Wikipediaでよく見られている順に選びます', play: '動物園・水族館・遊園地など', bath: '温泉・銭湯・マッサージなど' }
@@ -324,7 +324,8 @@ function nameArea() {
 const lowered = () => placing() && (step === 'down' || document.body.hasAttribute('data-drag'))
 const zoning = () => !set && lowered()
 /** 下げた画面に出すもの。決める前は「このエリアにする」、決めた後は設定のまとめ */
-const drawZone = () => lowered() ? $('bottom').dataset.zone = set ? 'ready' : 'area' : delete $('bottom').dataset.zone
+// data-lift＝下げた所から指で上げている間。上がってくる中身と見出しが二重にならないよう、まとめは先に消す
+const drawZone = () => lowered() && !document.body.hasAttribute('data-lift') ? $('bottom').dataset.zone = set ? 'ready' : 'area' : delete $('bottom').dataset.zone
 /** 下の画面を出す */
 function raise() {
   placed = false; set = true; opened = Date.now(); nameArea()
@@ -404,11 +405,12 @@ function drawRing() {
   const now = carry ? carried() : glide ? glide.from * (reach() / glide.from) ** glide.p : reach()
   if (glide || carry) ringNow = now
   const half = now / meters((c || map.getCenter()).lat, map.getZoom())
-  const low = placing() ? lowNames(c || spotOf(map.getCenter()), now, half) : lows
+  const last = glide ? ringSize() / 2 : half // 札の上下は、動き終わった後の大きさで決める。途中で行ったり来たりしないように
+  const low = placing() ? lowNames(c || spotOf(map.getCenter()), now, last) : lows
   if (low !== lows) { lows = low; pins(ends()) }
   $('ring').toggleAttribute('data-flip', ends().filter(p => !p.hang).some(p => { // ピンが上のふちに来たら、時間の札を下へよける
-    const [dx, dy] = offset(c || spotOf(map.getCenter()), p).map(m => m / now * half)
-    return dy > half - (innerHeight > 700 ? 60 : 90) - (together() ? 30 : 0) && Math.abs(dx) < 140
+    const [dx, dy] = offset(c || spotOf(map.getCenter()), p).map(m => m / now * last)
+    return dy > last - (innerHeight > 700 ? 60 : 90) - (together() ? 30 : 0) && Math.abs(dx) < 140
   }))
   css.setProperty('--ring', `${2 * half}px`)
   if (!c) { css.removeProperty('--rx'); css.removeProperty('--ry'); return } // 決める前は、いつも真ん中
@@ -440,7 +442,7 @@ function frame() {
     if (framed && !SLOW.matches && Math.hypot(p.x - w / 2, p.y - h / 2) < 2 * h) { // 遠くへ移る時は、途中の地図を読み込まないよう、すぐに替える
       map.stop(); glide = { from: ringNow || reach(), p: 0, at: c, to }
       // 輪が先に大きさを変え、地図が後から追いかける
-      map.easeTo({ ...to, duration: 650, easing: t => { if (glide) glide.p = 1 - (1 - t) ** 2; return t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2 } })
+      map.easeTo({ ...to, duration: 650, easing: t => { if (glide) glide.p = 1 - (1 - t) ** 4; return 1 - (1 - t) ** 3 } })
     } else { glide = null; map.jumpTo(to) }
   }
   framed = key
@@ -496,9 +498,17 @@ function pins(list, lines = []) {
   map.getSource('path')?.setData(pathData)
 }
 /** 印と線が全部見える所へ。シートの高さが決まってから呼ぶ */
+/** 地図の枠の大きさが変わった時だけ、地図を作り直す。作り直すと絵が一度消えるので、続けてpaint()で描く */
+function refit() {
+  const box = map.getContainer(), old = map.getCanvas()
+  if (old.clientWidth === box.clientWidth && old.clientHeight === box.clientHeight) return false
+  map.resize()
+  return true
+}
+const paint = () => { try { map.redraw() } catch { /* 地図が描いている途中なら、そのまま続きで描かれる */ } }
 function fit() {
   if (!map) return
-  map.resize()
+  if (refit()) paint()
   const [list, lines] = shown
   const all = [...list.map(p => [p.lon, p.lat]), ...lines.flatMap(l => l.path)]
   const key = fitKey(list, lines), first = !fitted // 開いた時は、遠くから飛ばずにすぐ合わせる
@@ -506,7 +516,7 @@ function fit() {
   fitted = key
   if (!all.length || placing()) return // 場所を選ぶ画面では、丸に合わせる（frame）
   if (list.length === 1 && me) all.push([me.lon, me.lat])
-  const h = map.getContainer().clientHeight
+  const h = map.getContainer().clientHeight - pad
   const b = all.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(all[0], all[0]))
   const move = !first && !SLOW.matches
   map.stop(); flying = move
@@ -815,7 +825,8 @@ function parting(action, verb) {
 }
 const again = () => parting(() => slide(() => { s.course = null; go('start') }), '選び直す')
 /** 一番最初の画面（時間と乗りもの）。戻るボタンも✕も置かず、外側を押しても閉じない。画面の端から指で戻った時は、スタート画面へ */
-const first = () => s.page === 'plan' && !set && (deciding ? deciding === 'from' : !asked)
+const untold = () => !set && (deciding ? deciding === 'from' : !asked) // 出発地も到着地も、まだ決めていない
+const first = () => s.page === 'plan' && untold()
 /** 1つ前に戻る動き。戻る先がない画面ではnull */
 function backward() {
   if (s.shared) return closeShared
@@ -898,7 +909,7 @@ const HOURS = [[1, '1時間'], [2, '2時間'], [3, '3時間'], [5, '半日']]
 const MODALS = { plan: planView, from: fromView, where: whereView, fun: funView, feel: feelView, settings: settingsView, guide: () => guideView(), help: () => helpView(), log: logView }
 const SIDES = { settings: 'pop', help: 'pop', log: 'right' }
 /** 出発地と到着地のピン */
-const ends = () => [leaving() && { ...leaving(), end: 'from', kind: startKind(), mark: startMark() }, s.dest && { ...s.dest, end: 'goal', kind: 'goal named', mark: named() }].filter(Boolean)
+const ends = () => untold() ? [] : [leaving() && { ...leaving(), end: 'from', kind: startKind(), mark: startMark() }, s.dest && { ...s.dest, end: 'goal', kind: 'goal named', mark: named() }].filter(Boolean)
   .map(p => lows.includes(p.end) ? { ...p, kind: `${p.kind} hang`, hang: true } : p)
 const START = { kind: 'from', mark: '発' }, named = from => [icon('flag'), from ? '出発地' : '到着地']
 /** 出発と到着が同じところなら、1つのピンに「出発地」「到着地」を縦に並べる */
@@ -1182,13 +1193,14 @@ function sheet(to) {
   step = to
   document.body.dataset.sheet = to
   $('sheet').style.transform = ''
-  // 丸を合わせる画面では、地図を下の画面の裏（pad）まで広げておく。動かす間だけ下の画面を下げても、丸の位置がずれないように
-  const low = to === 'down' ? heights.down : heights.low, under = placing() ? Math.max(0, low - heights.down) : 0
+  // 地図は、いつも下の画面の裏（pad）まで広げておく。上げ下げの途中で、地図が消えたり、すき間が見えたりしないように
+  const base = document.body.dataset.base, layered = base === 'search' // 検索は旗の画面に重なるだけ。地図には触らない
+  const low = to === 'down' && base !== 'pick' ? heights.down : heights.low, under = Math.max(0, low - heights.down) // 旗の画面は、下げても旗と地図を動かさない
   const clock = Math.max(0, innerHeight - 60 - heights.high), small = innerHeight <= 700 // 時計の帯の高さ
   const room = innerHeight - low - 86 - clock > 150 // 確認の画面は、丸が小さくなりすぎない時だけ、時計の帯の分も下げる
-  const over = placing() && (to === 'down' || !small && room) || small && document.body.dataset.base === 'pick' ? 86 + clock : placing() && !small ? 86 : 0 // 上の看板の分。丸や旗をその下に置く
+  const over = placing() && (to === 'down' || !small && room) || small && base === 'pick' ? 86 + clock : placing() && !small ? 86 : 0 // 上の看板の分。丸や旗をその下に置く
   const corner = map?.unproject([0, 0]), mid = map?.getCenter(), tall = map?.getContainer().clientHeight, moving = glide || flying, bound = heading
-  for (const [k, v] of Object.entries({ low, pad: under, head: over, down: heights.down })) $('page').style.setProperty(`--${k}`, `${v}px`)
+  if (!layered) for (const [k, v] of Object.entries({ low, pad: under, head: over, down: heights.down })) $('page').style.setProperty(`--${k}`, `${v}px`)
   $('body').inert = to === 'down'
   drawZone()
   if (to !== 'high') $('body').scrollTop = 0
@@ -1196,15 +1208,16 @@ function sheet(to) {
   $('grip').replaceChildren(...to === 'down' && !placing() && !finder() ? [icon('back'), '引き上げて、メニューを出す'] : [])
   if (to !== 'down' || placing() || finder()) $('grip').ariaLabel = to === 'down' ? 'メニューを上げる' : 'メニューを下げて、地図を広く見る'; else $('grip').removeAttribute('aria-label')
   $('more').firstChild.textContent = moreText()
-  map?.resize()
-  if (map && (under !== pad || over !== head || map.getContainer().clientHeight !== tall)) { // 地図の枠の大きさが変わっても、見えている地図はその場から動かさない。動かすのは、下のframeとfit
+  const redone = map && refit()
+  if (map && !layered && (under !== pad || over !== head || map.getContainer().clientHeight !== tall)) { // 地図の枠の大きさが変わっても、見えている地図はその場から動かさない。動かすのは、下のframeとfit
     const keep = set && looked && to === 'down' // 見て回っている間は、そのまま
     map.jumpTo({ padding: { top: head = over, left: 0, right: 0, bottom: pad = under } })
     const p = map.project(corner)
     map.panBy([p.x, p.y], { duration: 0 })
-    if (['pick', 'search'].includes(document.body.dataset.base)) aimAt(bound ?? { center: mid, duration: SLOW.matches ? 0 : 350 }) // 旗の場所は変えない。検索から戻った時も
+    if (base === 'pick') aimAt(bound ?? { center: mid, duration: SLOW.matches ? 0 : 350 }) // 旗の場所は変えない
     if (keep) framed = view(); else if (moving) { framed = 'again'; if (!placing()) { fitted = 'again'; fit() } } // 動いている途中だったら、もう一度動かす
   }
+  if (redone) paint()
   if (to !== 'down') looked = false
   if (map) placing() ? frame() : drawRing()
   if (placing()) drawNav() // 看板の言葉を、今していることに合わせる
@@ -1257,11 +1270,12 @@ function startSheet() {
     if (!drag && (Math.abs(dy) < 6 || (high() && (dy < 0 || $('body').scrollTop > 0)))) { if (Math.abs(dy) >= 6) y0 = null; return }
     if (e.cancelable) e.preventDefault()
     drag = dy
+    if (dy < 0 && lowered() && !document.body.hasAttribute('data-lift')) { document.body.setAttribute('data-lift', ''); drawZone() }
     box.style.transition = 'none'
     box.style.transform = `translateY(${Math.min(heights.high - heights.down, Math.max(s.page === 'pick' ? 0 : heights.high - heights[steps[0]], base + dy))}px)`
   }, { passive: false })
   const end = e => {
-    box.style.transition = ''
+    box.style.transition = ''; document.body.removeAttribute('data-lift')
     if (y0 != null && drag) {
       rise()
       // 速く払うか60px以上動かしたら、その向きにある段のうち、離した所に一番近い段へ

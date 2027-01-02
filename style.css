@@ -18,12 +18,13 @@ html { overscroll-behavior: none }
 #map::after { content: ""; position: absolute; inset: 0 0 auto; z-index: 3; height: env(safe-area-inset-top); background: linear-gradient(#17262b99, #17262b00); pointer-events: none }
 /* 下の画面の右上に乗せる。上げ下げにそのまま付いていく */
 #locate { position: absolute; right: 12px; bottom: calc(100% + 12px); width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--go); box-shadow: 0 2px 8px #17262b40 }
-#aim { position: absolute; z-index: 3; left: 50%; top: calc(50% + var(--head, 0px) / 2); display: none; justify-content: center; width: max-content; height: 50px; transform: translate(-50%, -100%); pointer-events: none }
+#aim { position: absolute; z-index: 3; left: 50%; top: calc(50% + (var(--head, 0px) - var(--pad, 0px)) / 2); display: none; justify-content: center; width: max-content; height: 50px; transform: translate(-50%, -100%); pointer-events: none }
 #aim::after { content: ""; position: absolute; left: calc(50% - 1.5px); top: 32px; bottom: 0; width: 3px; background: var(--ink) }
-[data-base=pick] #aim { display: flex }
+:is([data-base=pick], [data-base=search]) #aim { display: flex }
 .me { width: 20px; height: 20px; border-radius: 50%; background: #1f74e0; border: 3px solid #fff; box-shadow: 0 0 0 7px #1f74e033, 0 1px 5px #17262b80 }
 .maplibregl-ctrl-bottom-right { bottom: 24px }
 #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: var(--high); display: flex; flex-direction: column; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -2px 14px #17262b1f; transform: translateY(calc(var(--high) - var(--low, 300px))); transition: transform .4s var(--soft); will-change: transform }
+[data-sheet=down] #sheet { transform: translateY(calc(var(--high) - var(--down))) }
 [data-sheet=high] #sheet { transform: none }
 #grip { flex: none; height: 20px; width: 100%; display: grid; place-items: center }
 #grip::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: #c9d2d3 }
@@ -395,7 +396,8 @@ body { --under: 8px }
 #body { transition: opacity .15s }
 [data-base=start] #sheet { transition-duration: .65s } /* 地図の動きと同じ長さ */
 [data-drag] #sheet { transform: translateY(calc(var(--high) - var(--down))); transition-duration: .3s }
-[data-drag] #body { opacity: 0 }
+[data-drag] #body, [data-base=start][data-sheet=down] #body { opacity: 0 } /* 下げている間は、まとめ（#ready）だけ見せる */
+[data-lift] #body { opacity: 1 !important }
 @media (prefers-reduced-motion: reduce) { #sheet, [data-base=start] #sheet, #body { transition: none } }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }
 :is(#zone, #ready) { width: 100%; text-align: left }
