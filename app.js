@@ -1,9 +1,9 @@
-import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=1d47d3ab4c'
-import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=1d47d3ab4c'
-import { courses, steer, SAME } from './courses.js?v=1d47d3ab4c'
-import { pack, unpack } from './share.js?v=1d47d3ab4c'
-import { record, same, put, shape, when } from './log.js?v=1d47d3ab4c'
-import { search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble, addressOf } from './services.js?v=1d47d3ab4c'
+import { dress, drop as letGo, goal as finishLine, hop, play, rest, tally } from './jump.js?v=6f49f97c0e'
+import { radius, buffer, estimate, distance, circle, oneWay, approach, guide, offset, hold, ringLine } from './planner.js?v=6f49f97c0e'
+import { courses, steer, SAME } from './courses.js?v=6f49f97c0e'
+import { pack, unpack } from './share.js?v=6f49f97c0e'
+import { record, same, put, shape, when } from './log.js?v=6f49f97c0e'
+import { search, suggest, address, plain, spots, describe, line, travel, onRoad, mapsLink, appleLink, mapsMode, reviewLink, mustAvoid, noHighway, Trouble, addressOf } from './services.js?v=6f49f97c0e'
 
 const THEMES = { popular: '人気', sights: '観光名所', view: '眺めと自然', water: '水辺', town: '町歩き', temple: 'お寺・神社', history: '歴史', art: 'アート', market: '市場・買物', play: '遊び場', bath: '温泉・癒し' }
 const MODES = { car: '車', motorcycle: 'バイク', bicycle: '自転車', walk: '徒歩' }
@@ -689,12 +689,12 @@ function showHints(found = s.results) {
 let sought // 検索を開いた画面
 /** 検索の画面を下げる。検索の箱を一番上に残したまま、旗の画面に縮む */
 const lowerSearch = () => sought === 'pick' ? go('pick') : plant()
-/** 検索の箱を押した時は、すぐ打てるようにする */
-function openSearch() {
+/** 検索の箱を押した時は、すぐ打てるようにする。指で上げただけの時（type＝false）は、キーボードを出さない */
+function openSearch(type = true) {
   sought = s.page
   s.text = ''; s.results = []
   go('search')
-  $('q').focus({ preventScroll: true }) // せり上がる途中の位置に合わせて、画面ごと上へずらされないように
+  if (type) $('q').focus({ preventScroll: true }) // せり上がる途中の位置に合わせて、画面ごと上へずらされないように
   loadPopular()
   showHints()
 }
@@ -949,7 +949,7 @@ function placeView(end, text, first) {
     body: [title(text), el('div', { className: 'options' },
       ...first.map(x => option(...x)),
       option('flag', '地図にピンを立てる', plant),
-      option('search', '名前や住所で探す', openSearch))],
+      option('search', '名前や住所で探す', () => openSearch()))],
   }
 }
 function fromView() { return placeView('from', 'どこから出発しますか？', [
@@ -1037,7 +1037,7 @@ function pickView() {
     else choosePoint(map.getCenter())
   }
   const line = note(goalNote()); line.id = 'goalNote'
-  const box = el('button', { type: 'button', className: 'search', onclick: openSearch, attrs: { 'aria-label': '名前や住所で探す' } }, icon('search'), FIND)
+  const box = el('button', { type: 'button', className: 'search', onclick: () => openSearch(), attrs: { 'aria-label': '名前や住所で探す' } }, icon('search'), FIND)
   return { body: [box, el('div', {}, stepTitle(s.end, deciding && !set && (from ? 2 : 3), `${from ? '出発地' : '到着地'}を決めてください`, 'title'),
       from ? note(still && !known && !lost ? '今いる場所を調べています' : '地図を動かして、ピンを合わせてください') : line)],
     bottom: [duo(stepBack(), main(label, done, !map || from && still && !known)),
@@ -1239,9 +1239,8 @@ let peeking, opened = 0, cover = 0, panorama = false // cover＝最初の画面�
 function layout(first = false, peek = peeking) {
   peeking = peek
   const tall = measure(peek)
-  const base = document.body.dataset.base
-  steps = base === 'search' ? ['high'] : base === 'pick' ? [tall ? 'high' : 'low'] : peek ? ['high', 'low', 'down'] : [tall ? 'high' : 'low', 'down']
-  sheet(first && placing() && map && !set ? 'down' : first || !steps.includes(step) ? steps.at(-2) ?? steps[0] : step) // エリアを決めるまでは、地図を広く見せる
+  steps = document.body.dataset.screen === 'search' ? ['high'] : peek ? ['high', 'low', 'down'] : [tall ? 'high' : 'low', 'down']
+  sheet(first && placing() && map && !set ? 'down' : first || !steps.includes(step) ? steps.at(-2) ?? 'high' : step) // エリアを決めるまでは、地図を広く見せる
 }
 // 画面下の余白は、開いた直後は0で後から決まることがある。中身の大きさが変わるたびに測り直さないと、下の項目がボタンに隠れる
 const sizes = new ResizeObserver(() => requestAnimationFrame(() => { const old = JSON.stringify(heights); measure(peeking); if (JSON.stringify(heights) !== old) layout() }))
@@ -1274,7 +1273,7 @@ function startSheet() {
     drag = dy; pulling = true
     if (dy < 0 && lowered() && !document.body.hasAttribute('data-lift')) { document.body.setAttribute('data-lift', ''); drawZone() }
     box.style.transition = 'none'
-    box.style.transform = `translateY(${Math.min(heights.high - heights.down, Math.max(heights.high - heights[steps[0]], base + dy))}px)`
+    box.style.transform = `translateY(${Math.min(heights.high - heights.down, Math.max(s.page === 'pick' ? 0 : heights.high - heights[steps[0]], base + dy))}px)`
   }
   const end = e => {
     pulling = false; box.style.transition = ''; document.body.removeAttribute('data-lift')
@@ -1285,6 +1284,7 @@ function startSheet() {
       const ahead = steps.filter(x => drag < 0 ? at(x) < base - 1 : at(x) > base + 1), off = x => Math.abs(at(x) - base - drag)
       const next = go && ahead.length ? ahead.reduce((a, b) => off(b) < off(a) ? b : a) : step
       if (go && drag > 0 && searching()) lowerSearch()
+      else if (go && drag < 0 && !ahead.length && s.page === 'pick') openSearch(false) // 旗の画面をもっと上げると、検索になる
       else sheet(next)
     }
     y0 = null

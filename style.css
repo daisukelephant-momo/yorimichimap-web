@@ -426,7 +426,7 @@ body { --under: 8px }
 #bottom[data-zone=area] > :not(#zone), #bottom[data-zone=ready] > :not(#ready), #bottom:not([data-zone]) > :is(#zone, #ready) { display: none !important }
 :is(#zone, #ready) { width: 100%; text-align: left }
 .quiet.wide { display: flex; justify-content: center; width: 100%; min-height: 48px; margin: 12px 0 8px; border: 1.5px solid var(--go); border-radius: 16px; background: #fff; font-size: 16px } /* #moreと同じ、その場で開くボタンの緑の線 */
-:is([data-base=pick], body:has(#bottom[data-zone=area])) #grip { visibility: hidden } /* 2・3・4番は上げ下げできないので、つまみを出さない */
+body:has(#bottom[data-zone=area]) #grip { visibility: hidden } /* 4番は上げ下げできないので、つまみを出さない */
 :is(#zone, #ready) .duo { margin-top: 14px }
 /* 地図アプリに送るボタンを2つ並べる時 */
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100% }
